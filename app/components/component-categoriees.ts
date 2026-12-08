@@ -128,6 +128,7 @@ export interface AgentPayload {
   user_id: string;
   category?: string;
   is_enabled?: boolean;
+  customer_id?: string | number | null;
 }
 
 export const CATEGORIES: Record<string, Category> = {

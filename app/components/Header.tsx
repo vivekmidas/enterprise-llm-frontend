@@ -32,7 +32,7 @@ export default function Header() {
   useEffect(() => {
     loadRoutePermissionsFromDB().catch(console.error);
     const checkAuth = async () => {
-      const token = getCookie('token'); // Read token from cookie
+      const token = getCookie('token')|| getCookie('gateway-api-key'); // Read token from cookie
       setIsAuthenticated(!!token);
       if (token) {
         try {

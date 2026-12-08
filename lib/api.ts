@@ -321,9 +321,20 @@ export const api = {
     return handleResponse(res, 'Failed to export workflows');
   },
 
-  /** Restores / imports workflows from a backup JSON */
-  importWorkflows: async (payload: any) => {
-    const res = await fetch(`${BACKEND_URL}/workflows/import`, {
+  /** Restores / imports workflows from a backup JSON (supports target customer_id for system_admin) */
+  importWorkflows: async (payload: any, customerId?: string | number | null) => {
+    const url = new URL(`${BACKEND_URL}/workflows/import`);
+    if (
+      customerId !== undefined &&
+      customerId !== null &&
+      String(customerId) !== '' &&
+      String(customerId) !== 'all' &&
+      String(customerId) !== 'null' &&
+      String(customerId) !== 'undefined'
+    ) {
+      url.searchParams.append('customer_id', String(customerId));
+    }
+    const res = await fetch(url.toString(), {
       method: 'POST',
       headers: getHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(payload),

@@ -1,8 +1,14 @@
 'use client';
 
-import { Edit2, Trash2, Plus } from 'lucide-react';
+import { Edit2, Trash2, Plus, Building2 } from 'lucide-react';
 
 import WorkflowToolbar from '../../components/WorkflowToolbar';
+
+type CustomerOption = {
+  id: string;
+  name: string;
+  domain?: string | null;
+};
 
 type WorkflowHeaderProps = {
   agentId: string;
@@ -15,6 +21,10 @@ type WorkflowHeaderProps = {
   isExecuting: boolean;
   status: string;
   canDelete: boolean;
+  isSystemAdmin?: boolean;
+  customersList?: CustomerOption[];
+  customerId?: string | number | null;
+  onCustomerIdChange?: (customerId: string) => void;
   onAgentNameChange: (name: string) => void;
   onAgentEnabledChange: (enabled: boolean) => void;
   onEditingNameChange: (isEditing: boolean) => void;
@@ -40,6 +50,10 @@ export default function WorkflowHeader({
   isExecuting,
   status,
   canDelete,
+  isSystemAdmin,
+  customersList = [],
+  customerId,
+  onCustomerIdChange,
   agentDescription,
   onAgentNameChange,
   onAgentEnabledChange,
@@ -103,20 +117,46 @@ export default function WorkflowHeader({
             </button>
           </div>
 
-          <div className="text-xs text-slate-500 flex items-center gap-3">
-            {agentId && (
+          <div className="text-xs text-slate-500 flex items-center gap-1">
+            {/* {agentId && (
               <span className="font-mono text-slate-400 bg-slate-50 px-2 py-0.5 rounded border border-slate-100">
                 {agentId}
               </span>
-            )}
+            )} */}
             <span className="text-slate-300">•</span>
-            <span className="bg-indigo-50 px-2.5 py-0.5 rounded text-indigo-700 font-mono text-[10px] font-bold border border-indigo-100">
+            <span className="bg-indigo-50 px-1 py-0.5 rounded text-indigo-700 font-mono text-[10px] font-bold border border-indigo-100">
               v{agentVersion ?? 1}
             </span>
+
+            {isSystemAdmin && customersList.length > 0 && (
+              <>
+                <span className="text-slate-300">•</span>
+                <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-md px-2 py-0.5">
+                  <Building2 size={12} className="text-slate-400 shrink-0" />
+                  <select
+                    value={customerId !== null && customerId !== undefined ? String(customerId) : ''}
+                    onChange={(e) => {
+                      onCustomerIdChange?.(e.target.value);
+                      onDirtyChange(true);
+                    }}
+                    title="Target Tenant for Workflow"
+                    className="text-[11px] font-semibold bg-transparent text-slate-700 focus:outline-none cursor-pointer"
+                  >
+                    <option value="">Select Tenant...</option>
+                    {customersList.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </>
+            )}
+
             <span className="text-slate-300">•</span>
 
             {isDirty ? (
-              <span className="flex items-center gap-1.5 text-[10px] text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200 font-semibold animate-pulse">
+              <span className="flex items-center gap-1 text-[10px] text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200 font-semibold animate-pulse">
                 <div className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                 Unsaved changes
               </span>
@@ -153,8 +193,8 @@ export default function WorkflowHeader({
                   className="flex items-center gap-1 text-rose-600 hover:text-rose-700 transition-colors px-2 py-1 rounded-md hover:bg-rose-50 border border-transparent hover:border-rose-100"
                   title="Delete Workflow"
                 >
-                  <Trash2 size={13} />
-                  <span className="font-semibold">Delete</span>
+                  <Trash2 size={20} />
+                  {/* <span className="font-semibold">Delete</span> */}
                 </button>
               </>
             )}

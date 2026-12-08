@@ -105,14 +105,25 @@ export default function ApiKeysPage() {
     }
   };
 
+  /* ==============================================================================
+     BLOCK COMMENT: LEAST-PRIVILEGE ROLE FILTERING FOR TENANT API KEYS
+     Reference: EPIC-AUTH-001 / STORY-TENANT-KEY-OWNERSHIP-001
+     Excludes `system_admin` from selectable API key roles and pre-selects the
+     dedicated `workflow_runner` ("Workflow API Runner") preset by default.
+     ============================================================================== */
   const fetchRolesForTenant = async (tenantId?: string) => {
     setLoadingRoles(true);
     try {
       const roles = await api.getRoles(tenantId || undefined);
-      const safeRoles = Array.isArray(roles) ? roles : [];
+      const safeRoles = (Array.isArray(roles) ? roles : []).filter(
+        (r: RoleOption) => String(r.role_type || '').toLowerCase() !== 'system_admin',
+      );
       setRolesList(safeRoles);
       if (safeRoles.length > 0) {
-        setSelectedRoleId(safeRoles[0].id);
+        const preferredRunner = safeRoles.find(
+          (r: RoleOption) => String(r.role_type || '').toLowerCase() === 'workflow_runner',
+        );
+        setSelectedRoleId(preferredRunner ? preferredRunner.id : safeRoles[0].id);
       } else {
         setSelectedRoleId('');
       }
@@ -125,8 +136,8 @@ export default function ApiKeysPage() {
 
   /* ==============================================================================
      BLOCK COMMENT: ROLE-AWARE TENANT CONTEXT INITIALIZATION (EPIC-AUTH-001)
-     system_admin loads all tenants for cross-tenant filtering and key issuance;
-     tenant_admin is strictly scoped to their assigned customer_id.
+     system_admin loads all tenants for cross-tenant filtering and explicit key
+     issuance; tenant_admin is strictly scoped to their assigned customer_id.
      ============================================================================== */
   const loadInitialContext = async () => {
     try {
@@ -139,14 +150,14 @@ export default function ApiKeysPage() {
       setCustomersList(safeCusts);
 
       let targetTenant = '';
-      if (user?.customer_id) {
+      if (!sysAdmin && user?.customer_id) {
         targetTenant = String(user.customer_id);
         setSelectedTenantForNewKey(targetTenant);
-        if (!sysAdmin) {
-          setSelectedTenantFilter(targetTenant);
-        }
-      } else if (safeCusts.length > 0) {
-        targetTenant = safeCusts[0].id;
+        setSelectedTenantFilter(targetTenant);
+      } else if (sysAdmin && safeCusts.length > 0) {
+        const nonDefaultCust =
+          safeCusts.find((c) => c.name?.toLowerCase() !== 'default customer') || safeCusts[0];
+        targetTenant = nonDefaultCust.id;
         setSelectedTenantForNewKey(targetTenant);
       }
       if (targetTenant) {
@@ -261,6 +272,9 @@ export default function ApiKeysPage() {
         <button
           onClick={() => {
             setErrorMsg(null);
+            if (isSystemAdmin && selectedTenantFilter && selectedTenantFilter !== 'all') {
+              setSelectedTenantForNewKey(selectedTenantFilter);
+            }
             setShowCreateModal(true);
           }}
           className="flex items-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-semibold shadow-sm transition-colors"

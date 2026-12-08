@@ -31,6 +31,10 @@ import { api, getHeaders } from '@/lib/api';
 import { NodePropertyDefinition, PropertyValue, resolveSchemaEntryValue } from './component-categoriees';
 import JsonSchemaGeneratorModal from './JsonSchemaGeneratorModal';
 import ChoiceCheckboxList, { toSelectedList } from './ChoiceCheckboxList';
+import {
+  formatNodeRefExpression,
+  type UpstreamAncestorNode,
+} from '../workflow-builder/utils/upstreamAncestors';
 
 /* Robust choice options parser supporting arrays, objects, comma-separated strings, and nested schemas */
 const parseChoiceOptions = (rawOptions: any): string[] => {
@@ -463,11 +467,81 @@ const JsonObjectPropertyField = ({
 
 // ─────────────────────────────────────────────────────────────────────────────
 
+const PROFILE_READONLY_KEYS = new Set([
+  'temperature',
+  'max_tokens',
+  'top_k',
+  'top_n',
+  'top_p',
+  'context_length',
+  'num_ctx',
+  'num_predict',
+  'timeout_seconds',
+  'model',
+  'model_name',
+  'base_url',
+  'url',
+  'provider',
+]);
+
+const SENSITIVE_PROFILE_KEYS = new Set([
+  'api_key',
+  'llm_api_key',
+  'secret',
+  'password',
+  'auth_token',
+]);
+
+const extractLlmProfileReadOnlyParams = (item: any): Record<string, any> => {
+  if (!item || typeof item !== 'object' || Array.isArray(item)) return {};
+  const settings = item.settings && typeof item.settings === 'object' ? item.settings : {};
+  const section =
+    (settings.generation && typeof settings.generation === 'object' && settings.generation) ||
+    (settings.search && typeof settings.search === 'object' && settings.search) ||
+    (settings.embedding && typeof settings.embedding === 'object' && settings.embedding) ||
+    (settings.reranking && typeof settings.reranking === 'object' && settings.reranking) ||
+    {};
+  const payloadCfg =
+    section.payload_config && typeof section.payload_config === 'object'
+      ? section.payload_config
+      : {};
+
+  const flattened: Record<string, any> = {};
+  const assignIfPresent = (k: string, v: any) => {
+    if (SENSITIVE_PROFILE_KEYS.has(k.toLowerCase())) return;
+    if (v === undefined || v === null || v === '') return;
+    if (typeof v === 'object') return;
+    flattened[k] = v;
+  };
+
+  assignIfPresent('provider', section.provider ?? item.provider);
+  assignIfPresent('model', section.model ?? section.model_name ?? item.model ?? item.model_name);
+  assignIfPresent('url', section.url ?? section.base_url ?? item.url ?? item.base_url);
+  assignIfPresent('temperature', section.temperature ?? payloadCfg.temperature);
+  assignIfPresent('max_tokens', section.max_tokens ?? payloadCfg.max_tokens);
+  assignIfPresent('top_p', section.top_p ?? payloadCfg.top_p);
+  assignIfPresent('top_k', section.top_k ?? payloadCfg.top_k);
+  assignIfPresent('top_n', section.top_n ?? payloadCfg.top_n);
+  assignIfPresent(
+    'context_length',
+    section.context_length ?? payloadCfg.context_length ?? payloadCfg.num_ctx,
+  );
+  assignIfPresent('timeout_seconds', section.timeout_seconds ?? payloadCfg.timeout_seconds);
+
+  // Include any remaining scalar generation/payload_config parameters
+  for (const [k, v] of Object.entries({ ...payloadCfg, ...section })) {
+    if (k in flattened || k === 'enabled' || k === 'endpoint_path' || k === 'system_prompt') continue;
+    assignIfPresent(k, v);
+  }
+  return flattened;
+};
+
 interface SourcePropertyFieldProps {
   field: any;
   isDisabled?: boolean;
   propVal: any;
   handlePropertyChange: (key: string, value: any) => void;
+  onResolvedItemChange?: (params: Record<string, any> | null) => void;
 }
 
 const SourcePropertyField = ({
@@ -475,6 +549,7 @@ const SourcePropertyField = ({
   isDisabled,
   propVal,
   handlePropertyChange,
+  onResolvedItemChange,
 }: SourcePropertyFieldProps) => {
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
@@ -595,15 +670,37 @@ const SourcePropertyField = ({
       ? (resolvedData as Record<string, any>)?.[String(selectValue)]
       : null;
 
+  const isLlmProfileSource =
+    /llm-profiles|\/profiles/i.test(effectiveSourceUrl) ||
+    ['llm_profile_id', 'llm_profile', 'profile_name'].includes(String(field.key || ''));
+
+  const resolvedProfileParams =
+    isLlmProfileSource && selectedItem ? extractLlmProfileReadOnlyParams(selectedItem) : null;
+
+  useEffect(() => {
+    if (!onResolvedItemChange || !isLlmProfileSource) return;
+    onResolvedItemChange(resolvedProfileParams);
+  }, [isLlmProfileSource, selectValue, resolvedData]);
+
   const displayKeyValuePairs =
-    selectedItem && typeof selectedItem === 'object' && !Array.isArray(selectedItem)
-      ? Object.entries(selectedItem).filter(
-          ([k]) =>
-            !['id', 'created_at', 'updated_at', 'customer_id', 'tenant_id', 'created_by'].includes(
-              k.toLowerCase(),
-            ),
-        )
-      : [];
+    resolvedProfileParams && Object.keys(resolvedProfileParams).length > 0
+      ? Object.entries(resolvedProfileParams)
+      : selectedItem && typeof selectedItem === 'object' && !Array.isArray(selectedItem)
+        ? Object.entries(selectedItem).filter(
+            ([k]) =>
+              ![
+                'id',
+                'created_at',
+                'updated_at',
+                'customer_id',
+                'tenant_id',
+                'created_by',
+                'api_key',
+                'password',
+                'secret',
+              ].includes(k.toLowerCase()),
+          )
+        : [];
 
   return (
     <div className="space-y-1.5">
@@ -1237,6 +1334,8 @@ interface PropertiesPanelProps {
   userRole?: string;
   sourceContract?: Record<string, any> | null;
   sourceNodeName?: string;
+  /** Full upstream ancestor tree with both output_contract & input_contract (PRD-EXEC-001 / FE-9) */
+  upstreamAncestors?: UpstreamAncestorNode[];
   workflowVariables?: string[];
   /* ============================================================================
      BLOCK COMMENT: MINIMIZABLE PROPERTIES SIDEBAR PROPS
@@ -1270,6 +1369,7 @@ export default function PropertiesPanel({
   userRole,
   sourceContract,
   sourceNodeName = 'Upstream Node',
+  upstreamAncestors = [],
   workflowVariables = [],
   isMinimized = false,
   onToggleMinimize,
@@ -1304,8 +1404,15 @@ export default function PropertiesPanel({
   const [outputContract, setOutputContract] = useState<any>({});
   const [properties, setProperties] = useState<NodeProperties>({});
   const [systemProperties, setSystemProperties] = useState<NodeProperties>({});
+  const [fetchedPropertySchema, setFetchedPropertySchema] = useState<any[] | null>(null);
+  const [selectedProfileParams, setSelectedProfileParams] = useState<Record<string, any>>({});
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [kbList, setKbList] = useState<{ id: number; name: string }[]>([]);
+
+  useEffect(() => {
+    setSelectedProfileParams({});
+    setFetchedPropertySchema(null);
+  }, [selectedNode?.id]);
 
   useEffect(() => {
     if (!selectedNode) return;
@@ -1324,23 +1431,33 @@ export default function PropertiesPanel({
   const systemKeys = Object.keys(systemProperties);
   const userPropsArray = ensureArray((selectedNode?.data as any)?.user_properties);
   const systemPropsArray = ensureArray((selectedNode?.data as any)?.system_properties);
-  const schemaArray = ensureArray(
+  const localSchemaArray = ensureArray(
     (selectedNode?.data as any)?.propertySchema || (selectedNode?.data as any)?.property_schema,
   );
+  // Prefer authoritative live property_schema fetched from backend (manifest SOT) over stale node JSON
+  const schemaArray = fetchedPropertySchema !== null ? fetchedPropertySchema : localSchemaArray;
 
   /* ============================================================================
-     BLOCK COMMENT: USER_PROPERTIES OVERRIDE PRECEDENCE OVER SYSTEM_PROPERTIES
-     Reference: EPIC-PROPS-CONTRACT-001 / STORY-PROPS-001
+     BLOCK COMMENT: STRICT SCHEMA-DRIVEN PROPERTY GENERATOR (MANIFEST SOT)
      Description:
-       Any property key defined in `user_properties` (or tagged `category: 'user'`
-       in `propertySchema` or present in `properties`) belongs to Node Configuration
-       (`user_properties`) and MUST NOT be hidden inside `Runtime System`, even if
-       a default exists in `system_properties`.
+       Only properties defined in the node's `property_schema` (`category !== 'system'`)
+       or `user_properties` schema are generated in the Properties panel. Stale or
+       undeclared keys present in saved `properties` blobs are never rendered.
      ============================================================================ */
-  const userDefinedKeys = new Set([
-    ...userPropsArray.map((f: any) => f?.key).filter(Boolean),
-    ...schemaArray.filter((f: any) => f?.category === 'user').map((f: any) => f?.key).filter(Boolean),
-  ]);
+  const userDefinedKeys = new Set(
+    fetchedPropertySchema !== null
+      ? schemaArray
+          .filter((f: any) => f?.category !== 'system')
+          .map((f: any) => f?.key)
+          .filter(Boolean)
+      : [
+          ...userPropsArray.map((f: any) => f?.key).filter(Boolean),
+          ...schemaArray
+            .filter((f: any) => f?.category === 'user')
+            .map((f: any) => f?.key)
+            .filter(Boolean),
+        ],
+  );
 
   const onlySystemSchemaKeys = new Set(
     schemaArray
@@ -1361,15 +1478,24 @@ export default function PropertiesPanel({
     {},
   );
 
+  const hasDeclaredSchema = schemaArray.length > 0 || userPropsArray.length > 0;
   const allParamKeys = Array.from(
-    new Set([
-      ...schemaArray
-        .filter((f: any) => f?.category !== 'system' || userDefinedKeys.has(f?.key))
-        .map((f: any) => f?.key)
-        .filter(Boolean),
-      ...userPropsArray.map((f: any) => f?.key).filter(Boolean),
-      ...Object.keys(properties),
-    ]),
+    new Set(
+      hasDeclaredSchema
+        ? fetchedPropertySchema !== null
+          ? schemaArray
+              .filter((f: any) => f?.category !== 'system')
+              .map((f: any) => f?.key)
+              .filter(Boolean)
+          : [
+              ...schemaArray
+                .filter((f: any) => f?.category !== 'system' || userDefinedKeys.has(f?.key))
+                .map((f: any) => f?.key)
+                .filter(Boolean),
+              ...userPropsArray.map((f: any) => f?.key).filter(Boolean),
+            ]
+        : Object.keys(properties),
+    ),
   );
 
   const IGNORED_METADATA_KEYS = new Set([
@@ -1395,9 +1521,11 @@ export default function PropertiesPanel({
         !IGNORED_METADATA_KEYS.has(key.toLowerCase()),
     )
     .map((key) => {
-      // Precedence: resolved properties[key] -> user_properties schema -> property_schema -> systemProperties fallback
-      const raw = properties[key];
-      if (raw !== undefined && raw !== null && raw !== '') return [key, raw] as [string, any];
+      // Preserve explicit empty string "" when user clears an input (do not snap back to schema default).
+      if (Object.prototype.hasOwnProperty.call(properties, key)) {
+        const raw = properties[key];
+        if (raw !== undefined && raw !== null) return [key, raw] as [string, any];
+      }
       const uSch = userSchemaByKey[key];
       if (uSch) {
         const uVal = resolveSchemaEntryValue(uSch);
@@ -1411,12 +1539,16 @@ export default function PropertiesPanel({
       if (systemProperties[key] !== undefined && systemProperties[key] !== null) {
         return [key, systemProperties[key]] as [string, any];
       }
-      return [key, raw ?? ''] as [string, any];
+      return [key, ''] as [string, any];
     });
 
   const systemEntries = Object.entries(systemProperties).filter(
     ([key]) =>
-      !IGNORED_METADATA_KEYS.has(key.toLowerCase()) && !userDefinedKeys.has(key),
+      !IGNORED_METADATA_KEYS.has(key.toLowerCase()) &&
+      !userDefinedKeys.has(key) &&
+      // EPIC-LLM-001: Never display secret_to_non_admin system properties (e.g. system_prompt) in Workflow Builder.
+      !schemaByKey[key]?.secret_to_non_admin &&
+      key !== 'system_prompt',
   );
 
   // Extract input_contract rules for inline Input Parameters configuration (EPIC-PROPS-CONTRACT-001)
@@ -1447,7 +1579,7 @@ export default function PropertiesPanel({
     return [];
   }, [inputContract]);
 
-  // Extract upstream output_contract fields for the {} Output Picker
+  // Extract upstream output_contract fields for legacy single-parent fallback
   const upstreamOutputFields = useMemo(() => {
     if (!sourceContract) return [];
     const schema = normalizeContract(sourceContract);
@@ -1462,6 +1594,30 @@ export default function PropertiesPanel({
     walk(tree);
     return flat;
   }, [sourceContract]);
+
+  // Extract full upstream ancestor tree (Output + Input contracts per ancestor node, PRD-EXEC-001 / FE-9)
+  const upstreamAncestorFieldGroups = useMemo(() => {
+    const extractFlat = (contract: any): { path: string; type: string }[] => {
+      if (!contract) return [];
+      const schema = normalizeContract(contract);
+      const tree = buildTreeFromSchema(schema);
+      const flat: { path: string; type: string }[] = [];
+      const walk = (nodesList: ContractTreeNode[]) => {
+        nodesList.forEach((n) => {
+          flat.push({ path: n.path, type: n.type });
+          if (n.children && n.children.length > 0) walk(n.children);
+        });
+      };
+      walk(tree);
+      return flat;
+    };
+
+    return (upstreamAncestors || []).map((anc) => ({
+      ...anc,
+      outputFields: extractFlat(anc.outputContract),
+      inputFields: extractFlat(anc.inputContract),
+    }));
+  }, [upstreamAncestors]);
 
   const currentMappingBag = useMemo<Record<string, any>>(() => {
     const raw = properties.mapping_template;
@@ -1488,21 +1644,84 @@ export default function PropertiesPanel({
     handlePropertyChange('mapping_template', nextBag as any);
   };
 
-  const handleSaveContract = (type: 'input' | 'output', newSchema: any) => {
+  const handleSaveContract = async (type: 'input' | 'output', newSchema: any) => {
     if (!selectedNode) return;
 
-    const updatedData = {
-      ...(selectedNode.data as any),
-      [type === 'input' ? 'input_contract' : 'output_contract']: newSchema,
-    };
+    const nodeData = selectedNode.data as any;
+    const isTriggerNode =
+      String(nodeData?.node_type || nodeData?.nodeType || '').toUpperCase() === 'TRIGGER';
 
-    if (type === 'input') {
-      setInputContract(newSchema);
+    // For TRIGGER nodes, defining the incoming payload contract also syncs `output_contract`
+    // by preserving built-in `request.*` metadata rules and appending the custom payload rules,
+    // so downstream `{}` field mappers see both immediately (STORY-TRIGGER-CONTRACT-001).
+    let nextInputContract = inputContract;
+    let nextOutputContract = outputContract;
+
+    if (isTriggerNode && type === 'input') {
+      nextInputContract = newSchema;
+      const existingOutRules = Array.isArray(outputContract?.rules) ? outputContract.rules : [];
+      const baselineRequestRules = existingOutRules.filter((r: any) => {
+        const fname = String(r?.field_name || r?.name || '');
+        return fname === 'request' || fname.startsWith('request.');
+      });
+      const customRules = (Array.isArray(newSchema?.rules) ? newSchema.rules : []).filter(
+        (r: any) => {
+          const fname = String(r?.field_name || r?.name || '');
+          return fname && fname !== 'request' && !fname.startsWith('request.');
+        },
+      );
+      nextOutputContract = {
+        version: '1.0',
+        rules: [...baselineRequestRules, ...customRules],
+        additional_fields: true,
+      };
+      setInputContract(nextInputContract);
+      setOutputContract(nextOutputContract);
+    } else if (type === 'input') {
+      nextInputContract = newSchema;
+      setInputContract(nextInputContract);
     } else {
-      setOutputContract(newSchema);
+      nextOutputContract = newSchema;
+      setOutputContract(nextOutputContract);
     }
 
+    const updatedData = {
+      ...nodeData,
+      input_contract: nextInputContract,
+      output_contract: nextOutputContract,
+    };
     onUpdateNode(selectedNode.id, updatedData);
+
+    // Immediately persist trigger contract updates to workflow_node_properties and hydrate
+    // server-merged contracts (baseline manifest `request.*` + custom payload rules).
+    if (isTriggerNode && onSaveInstanceProperties && workflowId) {
+      setIsSaving(true);
+      try {
+        const payload = {
+          ...properties,
+          label: nodeData?.label || nodeData?.name || '',
+          input_contract: nextInputContract,
+          output_contract: nextOutputContract,
+        };
+        await onSaveInstanceProperties(selectedNode.id, payload);
+        const res = await api.getAgentNodeProperties(workflowId, selectedNode.id);
+        if (res) {
+          const hydratedIn = res?.input_contract || res?.inputContract || nextInputContract;
+          const hydratedOut = res?.output_contract || res?.outputContract || nextOutputContract;
+          setInputContract(hydratedIn);
+          setOutputContract(hydratedOut);
+          onUpdateNode(selectedNode.id, {
+            ...updatedData,
+            input_contract: hydratedIn,
+            output_contract: hydratedOut,
+          });
+        }
+      } catch (err) {
+        console.error('Failed to persist trigger contract:', err);
+      } finally {
+        setIsSaving(false);
+      }
+    }
   };
 
   const handleCopy = (key: string, value: any) => {
@@ -1589,6 +1808,10 @@ export default function PropertiesPanel({
           setSystemProperties(
             parseSystemProperties(res?.system_level_properties || res?.system_properties || {}),
           );
+          const apiSchema = res?.property_schema || res?.propertySchema;
+          if (Array.isArray(apiSchema)) {
+            setFetchedPropertySchema(apiSchema);
+          }
         })
         .catch((err) => console.error('Failed to fetch node contracts', err));
     }
@@ -1857,6 +2080,31 @@ export default function PropertiesPanel({
     setIsSaving(true);
     try {
       const localData = selectedNode.data as any;
+      const nodeName = String(localData?.name || '').toLowerCase();
+      const isLlmNode = ['ollama_node', 'openai_node', 'gemini_node'].includes(nodeName);
+      if (isLlmNode) {
+        // EPIC-LLM-001: Compulsory context mapping check for LLM nodes in Workflow Builder.
+        const rawMap = properties.mapping_template;
+        let mapObj: Record<string, any> = {};
+        if (rawMap && typeof rawMap === 'object') {
+          mapObj = rawMap as Record<string, any>;
+        } else if (typeof rawMap === 'string' && rawMap.trim()) {
+          try {
+            mapObj = JSON.parse(rawMap);
+          } catch {
+            mapObj = {};
+          }
+        }
+        const ctxVal = mapObj.context;
+        if (ctxVal === undefined || ctxVal === null || String(ctxVal).trim() === '') {
+          alert(
+            "Context is compulsory for LLM nodes. Please map the 'context' input parameter to an incoming contract field before saving.",
+          );
+          setIsSaving(false);
+          return;
+        }
+      }
+
       const userPropsArray = ensureArray(localData.user_properties);
       const systemPropsArray = ensureArray(localData.system_properties);
       const schemaArray = ensureArray(localData.propertySchema || localData.property_schema);
@@ -2564,9 +2812,15 @@ export default function PropertiesPanel({
             const inputTree = buildTreeFromSchema(normalizeContract(inputContract));
             const outputTree = buildTreeFromSchema(normalizeContract(outputContract));
             const nodeName = String((selectedNode?.data as any)?.name || '');
-            const isWebhookNode =
-              nodeName === 'api_webhook_agent' || nodeName.toLowerCase().includes('webhook');
-            const canEditOutputContract = userRole !== 'user' || isWebhookNode;
+            // STORY-TRIGGER-CONTRACT-001: Gate custom payload contract editing strictly on TRIGGER nodes.
+            const isTriggerNode =
+              String(
+                (selectedNode?.data as any)?.node_type ||
+                  (selectedNode?.data as any)?.nodeType ||
+                  '',
+              ).toUpperCase() === 'TRIGGER';
+            const isNlpNode = nodeName === 'nlp_query_analyzer';
+            const canEditOutputContract = userRole !== 'user' || isTriggerNode || isNlpNode;
 
             return (
               <div className="space-y-5">
@@ -2575,10 +2829,24 @@ export default function PropertiesPanel({
                     <label className="text-[10px] font-bold text-slate-450 uppercase tracking-widest">
                       Input Structure
                     </label>
-                    <span className="flex items-center gap-1 text-[9px] font-bold text-slate-450 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 tracking-wide uppercase">
-                      <Lock className="w-2.5 h-2.5" />
-                      Read-only
-                    </span>
+                    {isTriggerNode ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setGeneratorModalType('input');
+                          setIsGeneratorModalOpen(true);
+                        }}
+                        className="flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100/80 px-2 py-1 rounded transition-colors cursor-pointer border border-emerald-200"
+                      >
+                        <Sparkles className="w-2.5 h-2.5" />
+                        Define from JSON
+                      </button>
+                    ) : (
+                      <span className="flex items-center gap-1 text-[9px] font-bold text-slate-450 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 tracking-wide uppercase">
+                        <Lock className="w-2.5 h-2.5" />
+                        Read-only
+                      </span>
+                    )}
                   </div>
                   <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80 shadow-inner max-h-56 overflow-y-auto custom-scrollbar flex">
                     {inputTree.length > 0 ? (
@@ -2675,7 +2943,7 @@ export default function PropertiesPanel({
                     <div className="flex items-center gap-2">
                       <ArrowRightLeft className="w-3.5 h-3.5 text-indigo-600" />
                       <span className="text-[10px] font-bold text-slate-800 uppercase tracking-widest">
-                        Input Parameters (input_contract)
+                        Input Contract
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5">
@@ -2881,12 +3149,12 @@ export default function PropertiesPanel({
                               />
                             )}
 
-                            {/* Upstream output_contract & state Picker Popover */}
+                            {/* Upstream Ancestor Tree (Output + Input) & Shared State Picker Popover (PRD-EXEC-001 / FE-9) */}
                             {isPickerOpen && (
                               <div className="mt-1.5 rounded-lg border border-emerald-200 bg-white p-2 shadow-md space-y-2">
                                 <div className="flex items-center justify-between border-b border-slate-100 pb-1">
                                   <span className="text-[9px] font-bold uppercase tracking-wider text-emerald-700">
-                                    Map from {sourceNodeName} (output_contract)
+                                    Map from Upstream Nodes ({upstreamAncestorFieldGroups.length || (hasPredecessor ? 1 : 0)})
                                   </span>
                                   <button
                                     type="button"
@@ -2897,7 +3165,88 @@ export default function PropertiesPanel({
                                   </button>
                                 </div>
 
-                                {upstreamOutputFields.length > 0 ? (
+                                {upstreamAncestorFieldGroups.length > 0 ? (
+                                  <div className="max-h-56 overflow-y-auto space-y-2 custom-scrollbar pr-0.5">
+                                    {upstreamAncestorFieldGroups.map((anc) => {
+                                      const hasAny = anc.outputFields.length > 0 || anc.inputFields.length > 0;
+                                      return (
+                                        <div
+                                          key={anc.id}
+                                          className="rounded-md border border-slate-100 bg-slate-50/50 p-1.5 space-y-1"
+                                        >
+                                          <div className="flex items-center justify-between gap-1">
+                                            <span className="text-[10px] font-bold text-slate-800 truncate">
+                                              {anc.label}
+                                            </span>
+                                            <span className="text-[8px] font-mono text-slate-400 truncate max-w-[110px]" title={anc.id}>
+                                              {anc.id}
+                                            </span>
+                                          </div>
+
+                                          {anc.outputFields.length > 0 && (
+                                            <div className="space-y-0.5">
+                                              <span className="block text-[8px] font-bold uppercase tracking-wider text-emerald-600 px-1">
+                                                Output
+                                              </span>
+                                              {anc.outputFields.map((f) => (
+                                                <button
+                                                  key={`${anc.id}-out-${f.path}`}
+                                                  type="button"
+                                                  onClick={() => {
+                                                    handleInputContractParamChange(
+                                                      fieldName,
+                                                      formatNodeRefExpression(anc.id, 'output', f.path),
+                                                    );
+                                                    setActiveOutputPickerField(null);
+                                                  }}
+                                                  className="w-full flex items-center justify-between px-2 py-0.5 rounded text-left text-[10px] font-mono hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 transition-colors cursor-pointer"
+                                                >
+                                                  <span className="truncate font-semibold">{f.path}</span>
+                                                  <span className="text-[8px] uppercase text-slate-400 ml-2 shrink-0">
+                                                    {f.type}
+                                                  </span>
+                                                </button>
+                                              ))}
+                                            </div>
+                                          )}
+
+                                          {anc.inputFields.length > 0 && (
+                                            <div className="space-y-0.5 pt-0.5 border-t border-slate-100">
+                                              <span className="block text-[8px] font-bold uppercase tracking-wider text-blue-600 px-1">
+                                                Input
+                                              </span>
+                                              {anc.inputFields.map((f) => (
+                                                <button
+                                                  key={`${anc.id}-in-${f.path}`}
+                                                  type="button"
+                                                  onClick={() => {
+                                                    handleInputContractParamChange(
+                                                      fieldName,
+                                                      formatNodeRefExpression(anc.id, 'input', f.path),
+                                                    );
+                                                    setActiveOutputPickerField(null);
+                                                  }}
+                                                  className="w-full flex items-center justify-between px-2 py-0.5 rounded text-left text-[10px] font-mono hover:bg-blue-50 text-slate-700 hover:text-blue-800 transition-colors cursor-pointer"
+                                                >
+                                                  <span className="truncate font-semibold">{f.path}</span>
+                                                  <span className="text-[8px] uppercase text-slate-400 ml-2 shrink-0">
+                                                    {f.type}
+                                                  </span>
+                                                </button>
+                                              ))}
+                                            </div>
+                                          )}
+
+                                          {!hasAny && (
+                                            <p className="text-[9px] text-slate-400 italic px-1">
+                                              No input/output contract fields defined.
+                                            </p>
+                                          )}
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                ) : upstreamOutputFields.length > 0 ? (
                                   <div className="max-h-32 overflow-y-auto space-y-1 custom-scrollbar">
                                     {upstreamOutputFields.map((f) => (
                                       <button
@@ -2922,8 +3271,8 @@ export default function PropertiesPanel({
                                 ) : (
                                   <p className="text-[10px] text-slate-400 italic py-1">
                                     {hasPredecessor
-                                      ? 'No output_contract fields defined on upstream node.'
-                                      : 'Connect an upstream node to pick output_contract fields.'}
+                                      ? 'No contract fields defined on upstream nodes.'
+                                      : 'Connect an upstream node to pick fields.'}
                                   </p>
                                 )}
 
@@ -2980,7 +3329,7 @@ export default function PropertiesPanel({
                   <div className="flex items-center gap-2">
                     <Settings className="w-3.5 h-3.5 text-indigo-500" />
                     <span className="text-[10px] font-bold text-slate-700 uppercase tracking-widest">
-                      Parameters (user_properties)
+                      Properties
                     </span>
                   </div>
                   <ChevronDown
@@ -3002,17 +3351,6 @@ export default function PropertiesPanel({
                                 : typeof value === 'object' && value !== null
                                   ? 'object'
                                   : 'string';
-
-                          const userPropsArray = ensureArray(
-                            (selectedNode?.data as any)?.user_properties,
-                          );
-                          const systemPropsArray = ensureArray(
-                            (selectedNode?.data as any)?.system_properties,
-                          );
-                          const schemaArray = ensureArray(
-                            (selectedNode?.data as any)?.propertySchema ||
-                              (selectedNode?.data as any)?.property_schema,
-                          );
 
                           const catalogSchema =
                             schemaArray.find((f: any) => f && f.key === key) || {};
@@ -3059,6 +3397,9 @@ export default function PropertiesPanel({
                                 isDisabled={false}
                                 propVal={propVal}
                                 handlePropertyChange={handlePropertyChange}
+                                onResolvedItemChange={(params) =>
+                                  setSelectedProfileParams(params || {})
+                                }
                               />
                             );
                           }
@@ -3227,31 +3568,60 @@ export default function PropertiesPanel({
                             );
                           }
 
+                          const isProfileReadOnly =
+                            PROFILE_READONLY_KEYS.has(key.toLowerCase()) ||
+                            Boolean(fieldSchema?.readonly || fieldSchema?.readOnly);
+                          const effectiveValue =
+                            isProfileReadOnly &&
+                            selectedProfileParams[key] !== undefined &&
+                            selectedProfileParams[key] !== null
+                              ? selectedProfileParams[key]
+                              : value;
+
                           if (fieldType === 'number' || fieldType === 'integer') {
                             return (
                               <div key={key} className="space-y-1.5">
-                                <label
-                                  className="block text-[10px] font-bold text-slate-455 uppercase tracking-widest"
-                                  title={fieldSchema?.description}
-                                >
-                                  {label}
-                                </label>
+                                <div className="flex items-center justify-between">
+                                  <label
+                                    className="block text-[10px] font-bold text-slate-455 uppercase tracking-widest"
+                                    title={fieldSchema?.description}
+                                  >
+                                    {label}
+                                  </label>
+                                  {isProfileReadOnly && (
+                                    <span className="text-[9px] font-semibold uppercase tracking-wider text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded">
+                                      Read-Only
+                                    </span>
+                                  )}
+                                </div>
                                 <input
                                   type="number"
-                                  value={value !== undefined && value !== null && value !== '' ? Number(value) : ''}
-                                  disabled={false}
-                                  onChange={(e) =>
+                                  value={
+                                    effectiveValue !== undefined &&
+                                    effectiveValue !== null &&
+                                    effectiveValue !== ''
+                                      ? Number(effectiveValue)
+                                      : ''
+                                  }
+                                  readOnly={isProfileReadOnly}
+                                  disabled={isProfileReadOnly}
+                                  onChange={(e) => {
+                                    if (isProfileReadOnly) return;
                                     handlePropertyChange(
                                       key,
                                       e.target.value === '' ? '' : Number(e.target.value),
-                                    )
-                                  }
+                                    );
+                                  }}
                                   placeholder={
                                     fieldSchema?.default !== undefined
                                       ? `Default: ${fieldSchema.default}`
                                       : 'Value'
                                   }
-                                  className="w-full border border-slate-200 focus:border-indigo-400 rounded-xl px-3 py-2 text-xs bg-white text-slate-900 outline-none transition-all shadow-inner-sm"
+                                  className={`w-full border rounded-xl px-3 py-2 text-xs outline-none transition-all shadow-inner-sm ${
+                                    isProfileReadOnly
+                                      ? 'border-slate-200 bg-slate-100 text-slate-600 cursor-not-allowed'
+                                      : 'border-slate-200 focus:border-indigo-400 bg-white text-slate-900'
+                                  }`}
                                 />
                               </div>
                             );
@@ -3276,17 +3646,27 @@ export default function PropertiesPanel({
                           return (
                             <div key={key} className="space-y-1.5">
                               <label
-                                className="block text-[10px] font-bold text-slate-455 uppercase tracking-widest"
+                                className="flex items-center gap-1.5 text-[10px] font-bold text-slate-455 uppercase tracking-widest"
                                 title={fieldSchema?.description}
                               >
-                                {label}
+                                <span>{label}</span>
+                                {fieldSchema?.optional_in_workflow && (
+                                  <span className="text-[9px] font-medium normal-case tracking-normal text-slate-400">
+                                    (optional — blank uses Admin default)
+                                  </span>
+                                )}
                               </label>
                               {isMultiline ? (
                                 <textarea
                                   value={displayStr}
                                   disabled={false}
+                                  autoComplete="off"
                                   onChange={(e) => handlePropertyChange(key, e.target.value)}
-                                  placeholder={fieldSchema?.placeholder || 'Enter text/variables...'}
+                                  placeholder={
+                                    fieldSchema?.optional_in_workflow
+                                      ? 'Optional — leave blank to use the System Admin default prompt (supports {{ context }})'
+                                      : fieldSchema?.placeholder || 'Enter text/variables...'
+                                  }
                                   rows={isTextareaType ? 4 : 3}
                                   className="w-full border border-slate-200 focus:border-indigo-400 rounded-xl px-3 py-2 text-xs font-mono bg-white text-slate-900 outline-none focus:ring-2 focus:ring-indigo-100 transition-all resize-y min-h-20"
                                 />
@@ -3295,6 +3675,7 @@ export default function PropertiesPanel({
                                   type={isSensitive ? 'password' : 'text'}
                                   value={displayStr}
                                   disabled={false}
+                                  autoComplete={isSensitive ? 'new-password' : 'off'}
                                   onChange={(e) => handlePropertyChange(key, e.target.value)}
                                   placeholder={fieldSchema?.placeholder || 'Enter value...'}
                                   className="w-full border border-slate-200 focus:border-indigo-400 rounded-xl px-3 py-2 text-xs bg-white text-slate-900 outline-none focus:ring-2 focus:ring-indigo-100 transition-all shadow-inner-sm"
@@ -3552,6 +3933,13 @@ export default function PropertiesPanel({
         onClose={() => setIsGeneratorModalOpen(false)}
         initialSchema={generatorModalType === 'input' ? inputContract : outputContract}
         onSave={(schema) => handleSaveContract(generatorModalType, schema)}
+        reservedTopLevelKeys={
+          String(
+            (selectedNode?.data as any)?.node_type || (selectedNode?.data as any)?.nodeType || '',
+          ).toUpperCase() === 'TRIGGER'
+            ? ['request']
+            : []
+        }
         title={
           generatorModalType === 'input'
             ? `Define Input Contract for ${(selectedNode?.data as any)?.label || 'Node'}`

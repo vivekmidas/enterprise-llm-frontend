@@ -45,7 +45,33 @@ export default function WorkflowsTab({ userRole, customerId }: WorkflowsTabProps
   const [importing, setImporting] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
   const [importResult, setImportResult] = useState<any | null>(null);
+  const [customersList, setCustomersList] = useState<{ id: string; name: string; domain?: string | null }[]>([]);
+  const [selectedImportTenant, setSelectedImportTenant] = useState<string>('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (userRole === 'system_admin') {
+      api
+        .getCustomers()
+        .then((custs) => {
+          const safeCusts = Array.isArray(custs) ? custs : [];
+          setCustomersList(safeCusts);
+          if (
+            customerId &&
+            customerId !== 'all' &&
+            String(customerId) !== 'null' &&
+            String(customerId) !== 'undefined'
+          ) {
+            setSelectedImportTenant(String(customerId));
+          } else if (safeCusts.length > 0) {
+            const nonDefault =
+              safeCusts.find((c: any) => c.name?.toLowerCase() !== 'default customer') || safeCusts[0];
+            setSelectedImportTenant(nonDefault.id);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [userRole, customerId]);
 
   const fetchWorkflows = useCallback(async () => {
     setLoading(true);
@@ -183,10 +209,17 @@ export default function WorkflowsTab({ userRole, customerId }: WorkflowsTabProps
 
   const handleExecuteImport = async () => {
     if (!importPreview) return;
+    if (userRole === 'system_admin' && !selectedImportTenant) {
+      setImportError('Please select a target tenant to import workflows into.');
+      return;
+    }
     setImporting(true);
     setImportError(null);
     try {
-      const res = await api.importWorkflows(importPreview);
+      const res = await api.importWorkflows(
+        importPreview,
+        userRole === 'system_admin' ? selectedImportTenant : undefined,
+      );
       setImportResult(res);
       await fetchWorkflows();
     } catch (err: any) {
@@ -517,6 +550,26 @@ export default function WorkflowsTab({ userRole, customerId }: WorkflowsTabProps
             {/* Content / Upload Section */}
             {!importResult ? (
               <div className="space-y-4">
+                {userRole === 'system_admin' && (
+                  <div>
+                    <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
+                      Target Tenant <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      value={selectedImportTenant}
+                      onChange={(e) => setSelectedImportTenant(e.target.value)}
+                      className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 focus:border-purple-500 focus:outline-none"
+                    >
+                      <option value="">Select target tenant...</option>
+                      {customersList.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name} {c.domain ? `(${c.domain})` : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
                 <div
                   onClick={() => fileInputRef.current?.click()}
                   className="flex flex-col items-center justify-center border-2 border-dashed border-gray-300 hover:border-purple-400 rounded-xl p-6 text-center cursor-pointer bg-gray-50/50 hover:bg-purple-50/20 transition-all"

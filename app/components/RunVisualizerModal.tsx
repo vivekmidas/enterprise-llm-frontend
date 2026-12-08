@@ -22,15 +22,14 @@ const nodeTypes = {
 };
 
 /* ==============================================================================
-   BLOCK COMMENT: NODE EXECUTION RECORDS (shared state refactor)
-   Backend stores per-node execution info as an ordered list:
-   trace.agents_executed = [{ node_id, agent_name,
-                              data: { input_data, output_data },
+   BLOCK COMMENT: NODE EXECUTION RECORDS (PRD-EXEC-001 / FE-9)
+   Backend stores per-node execution info as an ordered list with direct
+   `input` and `output` JSON fields (no "data" wrapper envelope):
+   trace.agents_executed = [{ node_id, agent_name, label, status,
+                              input: { ... }, output: { ... },
                               metadata: { agent_name, status, latency_ms, start_time(_iso),
                                           end_time(_iso), error, ...node metadata } }]
    Latest record per node_id wins (a node may run more than once).
-   Falls back to legacy trace.context.nodes[nodeId] for traces saved before
-   the refactor (Redis TTL 24h). Shared variables live in trace.context.state.
    ============================================================================== */
 const getNodeEntry = (t: any, nodeId: string) => {
   const records = Array.isArray(t?.agents_executed) ? t.agents_executed : [];
@@ -45,9 +44,10 @@ const getNodeExecution = (t: any, nodeId: string) => {
   const entry = getNodeEntry(t, nodeId);
   if (!entry) return { status: 'idle' as const, output: undefined, error: undefined };
   const meta = entry.metadata || {};
-  if (meta.status === 'running') return { status: 'running' as const, output: undefined, error: undefined };
-  if (meta.status === 'success') return { status: 'success' as const, output: entry.data?.output_data, error: undefined };
-  if (meta.status === 'failure' || meta.status === 'exception') {
+  const status = entry.status || meta.status;
+  if (status === 'running') return { status: 'running' as const, output: undefined, error: undefined };
+  if (status === 'success') return { status: 'success' as const, output: entry.output ?? entry.data?.output_data, error: undefined };
+  if (status === 'failure' || status === 'exception') {
     return { status: 'error' as const, output: undefined, error: meta.error };
   }
   return { status: 'idle' as const, output: undefined, error: undefined };
@@ -217,15 +217,14 @@ export default function RunVisualizerModal({
   const onNodeClick = (_: any, node: Node) => {
     const nodeEntry = getNodeEntry(trace, node.id) || {};
     const nodeMeta = nodeEntry.metadata || {};
-    const nodePayloads = nodeEntry.data || {};
     setSelectedNode({
       id: node.id,
       label: node.data.label,
       node_type: node.data.node_type,
-      status: nodeMeta.status || 'idle',
+      status: nodeEntry.status || nodeMeta.status || 'idle',
       latency_ms: nodeMeta.latency_ms || 0,
-      input: nodePayloads.input_data ?? null,
-      output: nodePayloads.output_data ?? null,
+      input: nodeEntry.input ?? nodeEntry.data?.input_data ?? null,
+      output: nodeEntry.output ?? nodeEntry.data?.output_data ?? null,
       error: nodeMeta.error || null,
       metadata: nodeMeta,
     });

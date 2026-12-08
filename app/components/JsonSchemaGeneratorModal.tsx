@@ -21,6 +21,8 @@ interface JsonSchemaGeneratorModalProps {
   initialSchema: any;
   onSave: (schema: any) => void;
   title: string;
+  /** Top-level keys reserved by the runtime (e.g. `request` on TRIGGER nodes) that cannot be shadowed. */
+  reservedTopLevelKeys?: string[];
 }
 
 interface FlattenedField {
@@ -57,6 +59,7 @@ export default function JsonSchemaGeneratorModal({
   initialSchema,
   onSave,
   title,
+  reservedTopLevelKeys = [],
 }: JsonSchemaGeneratorModalProps) {
   const [rawJson, setRawJson] = useState<string>('');
   const [jsonError, setJsonError] = useState<string | null>(null);
@@ -149,12 +152,10 @@ export default function JsonSchemaGeneratorModal({
             setRawJson(JSON.stringify(sample, null, 2));
           }
         } catch {
-          setRawJson('{\n  "data": "value"\n}');
+          setRawJson('{\n  "query": "value"\n}');
         }
       } else {
-        setRawJson(
-          '{\n  "data": {\n    "chunks": [\n      "hello"\n    ],\n    "chunk_count": 1,\n    "strategy": "recursive",\n    "chunk_size": 1000,\n    "chunk_overlap": 200\n  },\n  "auth_token": "token",\n  "source_system": "localhost"\n}',
-        );
+        setRawJson('{\n  "query": "i need help with my tickets"\n}');
       }
     }
   }, [isOpen, initialSchema]);
@@ -382,7 +383,23 @@ export default function JsonSchemaGeneratorModal({
     });
   };
 
+  // Detect selected fields whose top-level key collides with runtime-reserved keys (e.g. `request`).
+  const reservedKeyConflicts = useMemo(() => {
+    if (!reservedTopLevelKeys.length) return [];
+    const reservedSet = new Set(reservedTopLevelKeys.map((k) => k.toLowerCase()));
+    const conflicts = new Set<string>();
+    Object.keys(fieldsMap).forEach((path) => {
+      if (path === 'root' || !selectedFields[path]) return;
+      const topKey = path.split('.')[0].replace('[]', '');
+      if (reservedSet.has(topKey.toLowerCase())) {
+        conflicts.add(topKey);
+      }
+    });
+    return Array.from(conflicts);
+  }, [fieldsMap, selectedFields, reservedTopLevelKeys]);
+
   const handleApply = () => {
+    if (reservedKeyConflicts.length > 0) return;
     onSave(generatedSchema);
     onClose();
   };
@@ -567,6 +584,13 @@ export default function JsonSchemaGeneratorModal({
                 {jsonError}
               </p>
             )}
+            {reservedKeyConflicts.length > 0 && (
+              <p className="text-[10px] text-red-600 bg-red-50/80 p-2.5 rounded-lg border border-red-200 leading-normal shadow-sm">
+                Top-level key{' '}
+                <span className="font-mono font-bold">{reservedKeyConflicts.join(', ')}</span> is
+                reserved for built-in request metadata. Rename or uncheck it to apply.
+              </p>
+            )}
           </div>
 
           {/* Right panel: Visual tree builder & live schema preview */}
@@ -639,7 +663,7 @@ export default function JsonSchemaGeneratorModal({
           </button>
           <button
             onClick={handleApply}
-            disabled={Object.keys(fieldsMap).length === 0}
+            disabled={Object.keys(fieldsMap).length === 0 || reservedKeyConflicts.length > 0}
             className="px-5 py-2 bg-primary hover:bg-indigo-700 text-xs font-bold text-white rounded-lg shadow-sm shadow-indigo-500/20 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
           >
             Apply & Save Schema

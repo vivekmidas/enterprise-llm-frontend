@@ -18,11 +18,16 @@ import {
   Braces,
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import {
+  buildNodeScopedPath,
+  type UpstreamAncestorNode,
+} from '../workflow-builder/utils/upstreamAncestors';
 
 interface FieldMapperModalProps {
   isOpen: boolean;
   onClose: () => void;
   sourceContract?: any;
+  upstreamAncestors?: UpstreamAncestorNode[];
   targetContract?: any;
   sourceNodeName?: string;
   targetNodeName?: string;
@@ -259,9 +264,19 @@ const extractPathsFromExpression = (expr: any): string[] => {
     } catch {}
   }
 
-  const matches = [...trimmed.matchAll(/\{\{\s*['"]?([^'"}]+)['"]?\s*\}\}/g)];
+  // Support node-scoped expressions including bracketed node IDs like {{ nodes["node-a"].output.field }}
+  const matches = [...trimmed.matchAll(/\{\{\s*(.*?)\s*\}\}/g)];
   if (matches.length > 0) {
-    return matches.map((m) => m[1].trim());
+    return matches.map((m) => {
+      const inner = m[1].trim();
+      if (
+        (inner.startsWith("'") && inner.endsWith("'")) ||
+        (inner.startsWith('"') && inner.endsWith('"'))
+      ) {
+        return inner.slice(1, -1).trim();
+      }
+      return inner;
+    });
   }
 
   if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
@@ -497,6 +512,7 @@ export default function FieldMapperModal({
   isOpen,
   onClose,
   sourceContract,
+  upstreamAncestors = [],
   targetContract,
   sourceNodeName,
   targetNodeName,
@@ -506,6 +522,7 @@ export default function FieldMapperModal({
 }: FieldMapperModalProps) {
   const [mapping, setMapping] = useState<Record<string, any>>(currentMapping);
   const [localSourceContract, setLocalSourceContract] = useState(sourceContract);
+  const [localAncestors, setLocalAncestors] = useState<UpstreamAncestorNode[]>(upstreamAncestors);
   const [localTargetContract, setLocalTargetContract] = useState(targetContract);
   const [showRawContracts, setShowRawContracts] = useState(false);
   const [activePopover, setActivePopover] = useState<string | null>(null);
@@ -529,6 +546,22 @@ export default function FieldMapperModal({
           ? nodesData
           : (nodesData as any).nodes || (nodesData as any).agents || [];
 
+        if (upstreamAncestors && upstreamAncestors.length > 0) {
+          const hydratedAncestors = upstreamAncestors.map((anc) => {
+            const match = nodesList.find((n: any) => n.name === anc.name);
+            const hasOut = anc.outputContract && Object.keys(anc.outputContract).length > 0;
+            const hasIn = anc.inputContract && Object.keys(anc.inputContract).length > 0;
+            return {
+              ...anc,
+              outputContract: hasOut ? anc.outputContract : match?.output_contract || {},
+              inputContract: hasIn ? anc.inputContract : match?.input_contract || {},
+            };
+          });
+          setLocalAncestors(hydratedAncestors);
+        } else {
+          setLocalAncestors([]);
+        }
+
         if (sourceContract && Object.keys(sourceContract).length > 0) {
           setLocalSourceContract(sourceContract);
         } else if (sourceNodeName) {
@@ -548,11 +581,12 @@ export default function FieldMapperModal({
         }
       } catch (err) {
         console.error('Failed to sync node contracts from NodesDB:', err);
+        setLocalAncestors(upstreamAncestors || []);
       }
     };
 
     syncContracts();
-  }, [isOpen, sourceNodeName, targetNodeName, sourceContract, targetContract]);
+  }, [isOpen, sourceNodeName, targetNodeName, sourceContract, targetContract, upstreamAncestors]);
 
   const normalizedSourceContract = useMemo(() => {
     return normalizeContract(localSourceContract);
@@ -609,16 +643,84 @@ export default function FieldMapperModal({
   };
 
   const sourceFields = useMemo(() => {
+    if (localAncestors.length > 0) {
+      const paths: string[] = [];
+      localAncestors.forEach((anc) => {
+        const outSchema = normalizeContract(anc.outputContract);
+        const inSchema = normalizeContract(anc.inputContract);
+        flattenSchema(outSchema).forEach((p) => paths.push(buildNodeScopedPath(anc.id, 'output', p)));
+        flattenSchema(inSchema).forEach((p) => paths.push(buildNodeScopedPath(anc.id, 'input', p)));
+      });
+      return paths;
+    }
     return flattenSchema(normalizedSourceContract);
-  }, [normalizedSourceContract]);
+  }, [localAncestors, normalizedSourceContract]);
 
   const targetFields = useMemo(() => {
     return flattenSchema(normalizedTargetContract);
   }, [normalizedTargetContract]);
 
-  const sourceTree = useMemo(() => {
+  // Build ancestor-grouped source tree (Output + Input contracts per upstream node, PRD-EXEC-001 / FE-9)
+  const sourceTree = useMemo<TreeNode[]>(() => {
+    if (localAncestors.length > 0) {
+      const prefixTree = (
+        nodesList: TreeNode[],
+        nodeId: string,
+        section: 'output' | 'input',
+      ): TreeNode[] =>
+        nodesList.map((n) => ({
+          ...n,
+          path: buildNodeScopedPath(nodeId, section, n.path),
+          children: n.children ? prefixTree(n.children, nodeId, section) : undefined,
+        }));
+
+      return localAncestors
+        .map((anc): TreeNode | null => {
+          const outChildren = prefixTree(
+            buildTreeFromSchema(normalizeContract(anc.outputContract)),
+            anc.id,
+            'output',
+          );
+          const inChildren = prefixTree(
+            buildTreeFromSchema(normalizeContract(anc.inputContract)),
+            anc.id,
+            'input',
+          );
+          const sectionFolders: TreeNode[] = [];
+          if (outChildren.length > 0) {
+            sectionFolders.push({
+              name: 'Output',
+              path: buildNodeScopedPath(anc.id, 'output', ''),
+              type: 'object',
+              required: false,
+              children: outChildren,
+              isLeaf: false,
+            });
+          }
+          if (inChildren.length > 0) {
+            sectionFolders.push({
+              name: 'Input',
+              path: buildNodeScopedPath(anc.id, 'input', ''),
+              type: 'object',
+              required: false,
+              children: inChildren,
+              isLeaf: false,
+            });
+          }
+          if (sectionFolders.length === 0) return null;
+          return {
+            name: `${anc.label} (${anc.id})`,
+            path: `nodes.${anc.id}`,
+            type: 'node',
+            required: false,
+            children: sectionFolders,
+            isLeaf: false,
+          };
+        })
+        .filter((item): item is TreeNode => item !== null);
+    }
     return buildTreeFromSchema(normalizedSourceContract);
-  }, [normalizedSourceContract]);
+  }, [localAncestors, normalizedSourceContract]);
 
   const targetTree = useMemo(() => {
     return buildTreeFromSchema(normalizedTargetContract);
@@ -626,12 +728,32 @@ export default function FieldMapperModal({
 
   const handleAutoMap = () => {
     const newMapping = { ...mapping };
-    targetFields.forEach((target) => {
-      const match = sourceFields.find((s) => s.toLowerCase() === target.toLowerCase());
-      if (match) {
-        newMapping[target] = formatMappingExpression(match);
-      }
-    });
+    if (localAncestors.length > 0) {
+      // Prefer direct parent outputs first, then earlier ancestors' outputs
+      const orderedAncestors = [
+        ...localAncestors.filter((a) => a.isDirectParent),
+        ...localAncestors.filter((a) => !a.isDirectParent).reverse(),
+      ];
+      const candidates: Array<{ leaf: string; fullPath: string }> = [];
+      orderedAncestors.forEach((anc) => {
+        flattenSchema(normalizeContract(anc.outputContract)).forEach((p) => {
+          candidates.push({ leaf: p, fullPath: buildNodeScopedPath(anc.id, 'output', p) });
+        });
+      });
+      targetFields.forEach((target) => {
+        const match = candidates.find((c) => c.leaf.toLowerCase() === target.toLowerCase());
+        if (match) {
+          newMapping[target] = formatMappingExpression(match.fullPath);
+        }
+      });
+    } else {
+      targetFields.forEach((target) => {
+        const match = sourceFields.find((s) => s.toLowerCase() === target.toLowerCase());
+        if (match) {
+          newMapping[target] = formatMappingExpression(match);
+        }
+      });
+    }
     setMapping(newMapping);
   };
 
@@ -893,8 +1015,7 @@ export default function FieldMapperModal({
         <div className="p-4 bg-blue-50/50 border-b flex items-center justify-between">
           <p className="text-xs text-blue-700 flex items-center gap-2">
             <Info size={14} />
-            Map fields from the predecessor's output to the successor's input. Use {} to browse the
-            source tree.
+            Map fields from any upstream node&apos;s output or input contract. Use {'{}'} to browse the ancestor tree.
           </p>
           <div className="flex items-center gap-2">
             <button
@@ -920,10 +1041,23 @@ export default function FieldMapperModal({
           <div className="grid grid-cols-2 gap-4 p-4 bg-slate-50 border-b animate-in fade-in slide-in-from-top-2 duration-200 flex-shrink-0 max-h-[35%] overflow-auto">
             <div>
               <h4 className="text-[10px] font-bold text-slate-400 uppercase mb-1.5">
-                Source Contract ({sourceNodeName || 'Output'})
+                {localAncestors.length > 0
+                  ? `Upstream Ancestor Contracts (${localAncestors.length} nodes)`
+                  : `Source Contract (${sourceNodeName || 'Output'})`}
               </h4>
               <pre className="p-3 bg-slate-900 text-blue-400 text-[10px] rounded-lg border border-slate-800 font-mono max-h-36 overflow-auto shadow-inner">
-                {JSON.stringify(localSourceContract || {}, null, 2)}
+                {JSON.stringify(
+                  localAncestors.length > 0
+                    ? localAncestors.map((a) => ({
+                        node_id: a.id,
+                        label: a.label,
+                        output_contract: a.outputContract,
+                        input_contract: a.inputContract,
+                      }))
+                    : localSourceContract || {},
+                  null,
+                  2,
+                )}
               </pre>
             </div>
             <div>
@@ -999,8 +1133,8 @@ export default function FieldMapperModal({
                       );
                     };
 
-                    // Bare field path (word chars, dots, brackets) — wrap it only if it maps from upstream
-                    if (/^[\w.[\]]+$/.test(trimmed) && isUpstreamField(trimmed)) {
+                    // Bare field path (word chars, dots, brackets, quotes) — wrap it only if it maps from upstream
+                    if (/^[\w.[\]"'-]+$/.test(trimmed) && isUpstreamField(trimmed)) {
                       return `{{${trimmed}}}`;
                     }
                     return val;

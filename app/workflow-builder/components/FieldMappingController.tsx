@@ -4,6 +4,10 @@ import type { Edge, Node } from '@xyflow/react';
 
 import FieldMapperModal from '../../components/FieldMapperModal';
 import type { NodeProperties, WorkflowNodeData } from '../types';
+import {
+  collectUpstreamAncestors,
+  type UpstreamAncestorNode,
+} from '../utils/upstreamAncestors';
 
 type FieldMappingControllerProps = {
   isOpen: boolean;
@@ -11,6 +15,7 @@ type FieldMappingControllerProps = {
   edges: Edge[];
   selectedNode: Node<WorkflowNodeData> | null;
   sourceContract: any;
+  upstreamAncestors?: UpstreamAncestorNode[];
   targetContract: any;
   onClose: () => void;
   onUpdateNode: (nodeId: string, newData: any) => void;
@@ -25,6 +30,7 @@ export default function FieldMappingController({
   edges,
   selectedNode,
   sourceContract,
+  upstreamAncestors,
   targetContract,
   onClose,
   onUpdateNode,
@@ -45,6 +51,11 @@ export default function FieldMappingController({
       )
     : selectedNode;
 
+  const resolvedAncestors =
+    upstreamAncestors && upstreamAncestors.length > 0
+      ? upstreamAncestors
+      : collectUpstreamAncestors(selectedNode?.id, nodes, edges);
+
   const currentMapping = (() => {
     try {
       const val = (selectedNode?.data as any)?.properties?.mapping_template;
@@ -58,9 +69,10 @@ export default function FieldMappingController({
     <FieldMapperModal
       isOpen={isOpen}
       onClose={onClose}
-      sourceNodeName={(sourceNode?.data as any)?.name}
-      targetNodeName={(targetNode?.data as any)?.name}
+      sourceNodeName={(sourceNode?.data as any)?.label || (sourceNode?.data as any)?.name}
+      targetNodeName={(targetNode?.data as any)?.label || (targetNode?.data as any)?.name}
       sourceContract={sourceContract}
+      upstreamAncestors={resolvedAncestors}
       targetContract={targetContract}
       currentMapping={currentMapping}
       readOnly={readOnly}

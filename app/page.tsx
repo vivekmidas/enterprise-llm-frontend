@@ -169,8 +169,8 @@ export default function LandingPage() {
 
           {/* Headline */}
           <h1 className="text-5xl md:text-7xl lg:text-8xl font-extrabold tracking-tight leading-[1.05] mb-6">
-            <span className="text-slate-900">Automate </span>
-            <span className="text-purple-900">Everything.</span>
+            <span className="text-primary">Agents </span>
+            <span className="text-primary">Everything.</span>
             <br />
             <span className="text-slate-600 text-3xl md:text-5xl lg:text-6xl font-bold">
               Build &amp; Host Custom AI Agents

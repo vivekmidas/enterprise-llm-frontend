@@ -40,12 +40,115 @@ type PropertyEntry = {
   // EPIC-NODE-PROPS-UI-001: preserve choice options + textarea placeholder across edits/saves
   options?: string[];
   placeholder?: string;
+  // EPIC-LLM-001: compulsory admin validation, tenant-editable system keys, and hidden admin prompts
+  required?: boolean;
+  tenant_editable?: boolean;
+  secret_to_non_admin?: boolean;
+  optional_in_workflow?: boolean;
 };
 
 type PropertyRow = PropertyEntry & {
   category: PropertyTarget;
   sourceIndex: number;
 };
+
+/* ==============================================================================
+   BLOCK COMMENT: ADMIN SOURCE DROPDOWN SELECTOR (EPIC-LLM-001)
+   Allows System Admin and Tenant Admin in /admin/nodes to select a value (e.g.
+   llm_profile_id) from a manifest `type: "source"` API endpoint while keeping
+   the manifest source URL read-only.
+   ============================================================================== */
+function AdminSourceSelect({
+  sourceUrl,
+  value,
+  disabled,
+  placeholder,
+  onChange,
+}: {
+  sourceUrl: string;
+  value: string;
+  disabled: boolean;
+  placeholder?: string;
+  onChange: (val: string) => void;
+}) {
+  const [options, setOptions] = useState<{ value: string; label: string }[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!sourceUrl || (!sourceUrl.startsWith('/') && !sourceUrl.startsWith('http'))) {
+      setOptions([]);
+      return;
+    }
+    let active = true;
+    const load = async () => {
+      setLoading(true);
+      try {
+        const base = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
+        const fullUrl = sourceUrl.startsWith('http')
+          ? sourceUrl
+          : `${base}${sourceUrl.startsWith('/') ? '' : '/'}${sourceUrl}`;
+        const res = await fetch(fullUrl, {
+          credentials: 'include',
+          headers: getHeaders({ 'Content-Type': 'application/json' }),
+        });
+        if (!res.ok) return;
+        const json = await res.json();
+        const items: any[] = Array.isArray(json)
+          ? json
+          : json?.items || json?.profiles || json?.bases || json?.results || json?.data || [];
+        if (active && Array.isArray(items)) {
+          setOptions(
+            items
+              .filter((it) => it && typeof it === 'object')
+              .map((it) => {
+                const v = String(it.id ?? it.key ?? it.value ?? it.name ?? '');
+                const lbl = it.model
+                  ? `${it.name || v} (${it.model})`
+                  : String(it.label || it.name || v);
+                return { value: v, label: lbl };
+              })
+              .filter((o) => o.value),
+          );
+        }
+      } catch {
+        // Leave options empty; fallback text input still available
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    load();
+    return () => {
+      active = false;
+    };
+  }, [sourceUrl]);
+
+  return (
+    <div className="space-y-1 w-full font-sans">
+      <select
+        className="w-full bg-white border border-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500 rounded px-2 py-1 text-sm text-black disabled:bg-gray-50 disabled:text-gray-500"
+        value={value}
+        disabled={disabled || loading}
+        autoComplete="off"
+        onChange={(e) => onChange(e.target.value)}
+      >
+        <option value="">{loading ? 'Loading options...' : placeholder || 'Select option...'}</option>
+        {value && !options.some((o) => o.value === value) && (
+          <option value={value}>{value}</option>
+        )}
+        {options.map((opt) => (
+          <option key={opt.value} value={opt.value}>
+            {opt.label}
+          </option>
+        ))}
+      </select>
+      {sourceUrl && (
+        <div className="text-[10px] font-mono text-gray-400 truncate" title={sourceUrl}>
+          source: {sourceUrl}
+        </div>
+      )}
+    </div>
+  );
+}
 
 type ContractRule = {
   field_name: string;
@@ -987,7 +1090,17 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
     });
   };
 
-  const handleSaveInputContract = async () => {
+  /* ==============================================================================
+     BLOCK COMMENT: VALUE-ONLY NODE PROPERTY SAVE (MANIFEST SOT ENFORCEMENT)
+     Reference: EPIC-NODE-SOT-001 / STORY-MANIFEST-LOCK-001
+     Description:
+         Contract saving and property schema mutations are disabled for all users
+         (including system_admin and tenant_admin). `handleSaveNode` persists ONLY
+         property values for existing manifest-defined keys via `configureCustomerNode`.
+     ============================================================================== */
+  // const handleSaveInputContract = async () => { ... disabled: manifest.json is SOT ... };
+
+  const handleSaveNode = async () => {
     if (!editingAgent) return;
     if (editingAgent.is_enabled === false) {
       alert('This node is locked and cannot be configured because it has been disabled.');
@@ -995,176 +1108,69 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
     }
 
     try {
-      const currentContract = contractFromValue(editingAgent.input_contract);
-      const validatedContract = validateInputContract(currentContract);
+      const overrides: Record<string, any> = {};
+      const userProps = propertyEntriesFromValue(editingAgent.user_properties);
+      const sysProps = propertyEntriesFromValue(editingAgent.system_properties);
 
-      if (customerId || userRole !== 'system_admin') {
-        const overrides: Record<string, any> = {};
-        const userProps = propertyEntriesFromValue(editingAgent.user_properties);
-        const sysProps = propertyEntriesFromValue(editingAgent.system_properties);
-        [...sysProps, ...userProps].forEach((entry: any) => {
-          if (entry.key) {
-            overrides[entry.key] = entry.value !== undefined && entry.value !== '' ? entry.value : entry.default;
+      // EPIC-LLM-001: Block saving if any compulsory property (e.g. system_prompt, user_prompt,
+      // llm_profile_id) editable by the current role is empty.
+      const missingFields: string[] = [];
+      const checkRequired = (entry: any, isSystem: boolean) => {
+        if (!entry?.required) return;
+        if (isSystem && userRole !== 'system_admin' && !entry.tenant_editable) return;
+        // Preserve explicit empty string "" entered by the admin rather than snapping back to entry.default
+        const rawVal =
+          entry.value !== undefined && entry.value !== null ? entry.value : entry.default;
+        if (rawVal === undefined || rawVal === null || String(rawVal).trim() === '') {
+          if (entry.key === 'system_prompt') {
+            missingFields.push(
+              'System Prompt is compulsory — please define what the role of this node is.',
+            );
+          } else if (entry.key === 'user_prompt') {
+            missingFields.push('User Prompt is compulsory when configuring this node.');
+          } else if (entry.key === 'llm_profile_id') {
+            missingFields.push(
+              'LLM Profile is compulsory to bind this node to an approved server and model.',
+            );
+          } else {
+            missingFields.push(`${entry.label || entry.key} is compulsory and cannot be empty.`);
           }
-        });
-
-        let finalOutputContract = {};
-        try {
-          if (
-            typeof editingAgent.output_contract === 'string' &&
-            editingAgent.output_contract.trim() !== ''
-          ) {
-            finalOutputContract = JSON.parse(editingAgent.output_contract);
-          } else if (
-            editingAgent.output_contract &&
-            typeof editingAgent.output_contract === 'object'
-          ) {
-            finalOutputContract = editingAgent.output_contract;
-          }
-        } catch (e) {}
-
-        await api.configureCustomerNode(
-          editingAgent.name,
-          {
-            properties: overrides,
-            user_properties: propertyEntriesToJsonStrings(userProps),
-            system_properties: propertyEntriesToJsonStrings(sysProps),
-            is_enabled: editingAgent.is_enabled !== undefined ? editingAgent.is_enabled : true,
-            input_contract: validatedContract,
-            output_contract: finalOutputContract,
-            label: editingAgent.label,
-          },
-          customerId || undefined,
-        );
-
-        fetchData();
-        alert('Input contract overrides saved successfully!');
-        return;
-      }
-
-      if (!editingAgent.id) {
-        alert('Please create the node first before saving input contracts separately.');
-        return;
-      }
-
-      const updatedAgent = { ...editingAgent, input_contract: validatedContract };
-      await api.updateNode(updatedAgent);
-      fetchData();
-      alert('Input contract saved successfully!');
-    } catch (error) {
-      console.error('Failed to save input contract:', error);
-      alert('Failed to save input contract.');
-    }
-  };
-
-  const handleSaveNode = async () => {
-    if (!editingAgent) return;
-    const finalAgent = { ...editingAgent };
-
-    try {
-      if (
-        typeof finalAgent.input_contract === 'string' &&
-        finalAgent.input_contract.trim() !== ''
-      ) {
-        finalAgent.input_contract = validateInputContract(
-          contractFromValue(finalAgent.input_contract),
-        );
-      } else if (typeof finalAgent.input_contract === 'string') {
-        finalAgent.input_contract = validateInputContract(contractFromValue({}));
-      } else {
-        finalAgent.input_contract = validateInputContract(
-          contractFromValue(finalAgent.input_contract),
-        );
-      }
-    } catch (e) {
-      alert('Invalid JSON in Input Contract field.');
-      return;
-    }
-
-    try {
-      if (
-        typeof finalAgent.output_contract === 'string' &&
-        finalAgent.output_contract.trim() !== ''
-      ) {
-        finalAgent.output_contract = JSON.parse(finalAgent.output_contract);
-      } else if (typeof finalAgent.output_contract === 'string') {
-        finalAgent.output_contract = {};
-      }
-    } catch (e) {
-      alert('Invalid JSON in Output Contract field.');
-      return;
-    }
-
-    try {
-      finalAgent.user_properties = propertyEntriesToJsonStrings(
-        propertyEntriesFromValue(finalAgent.user_properties),
-      );
-    } catch (e) {
-      alert('Invalid JSON in User Properties field.');
-      return;
-    }
-
-    try {
-      finalAgent.system_properties = propertyEntriesToJsonStrings(
-        propertyEntriesFromValue(finalAgent.system_properties),
-      );
-    } catch (e) {
-      alert('Invalid JSON in System Properties field.');
-      return;
-    }
-
-    if (finalAgent.category) {
-      const matchingCat = categories.find(
-        (cat) =>
-          String(cat.id) === String(finalAgent.category) ||
-          cat.name === finalAgent.category ||
-          cat.group === finalAgent.category ||
-          cat.label === finalAgent.category,
-      );
-      if (matchingCat && matchingCat.id !== undefined) {
-        finalAgent.category = String(matchingCat.id);
-      }
-    } else if (categories.length > 0) {
-      finalAgent.category = String(categories[0].id);
-    }
-
-    try {
-      if (customerId || userRole !== 'system_admin') {
-        const overrides: Record<string, any> = {};
-        const userProps = propertyEntriesFromValue(finalAgent.user_properties);
-        const sysProps = propertyEntriesFromValue(finalAgent.system_properties);
-        [...sysProps, ...userProps].forEach((entry: any) => {
-          if (entry.key) {
-            overrides[entry.key] = entry.value !== undefined && entry.value !== '' ? entry.value : entry.default;
-          }
-        });
-
-        await api.configureCustomerNode(
-          finalAgent.name,
-          {
-            properties: overrides,
-            user_properties: propertyEntriesToJsonStrings(userProps),
-            system_properties: propertyEntriesToJsonStrings(sysProps),
-            is_enabled: finalAgent.is_enabled !== undefined ? finalAgent.is_enabled : true,
-            input_contract: finalAgent.input_contract,
-            output_contract: finalAgent.output_contract,
-            label: finalAgent.label,
-          },
-          customerId || undefined,
-        );
-      } else {
-        if (finalAgent.id) {
-          await api.updateNode(finalAgent);
-        } else {
-          await api.createNode(finalAgent);
         }
+      };
+
+      sysProps.forEach((entry: any) => checkRequired(entry, true));
+      userProps.forEach((entry: any) => checkRequired(entry, false));
+
+      if (missingFields.length > 0) {
+        alert(missingFields.join('\n'));
+        return;
       }
+
+      [...sysProps, ...userProps].forEach((entry: any) => {
+        if (entry.key && entry.key !== '__base_node__') {
+          const nextVal =
+            entry.value !== undefined && entry.value !== null ? entry.value : entry.default;
+          if (nextVal !== '••••••••') {
+            overrides[entry.key] = nextVal;
+          }
+        }
+      });
+
+      await api.configureCustomerNode(
+        editingAgent.name,
+        {
+          properties: overrides,
+        },
+        customerId || undefined,
+      );
+
       fetchData();
       setEditingAgent(null);
-    } catch (error) {
-      const isUpdate = !!editingAgent.id;
-      console.error(`Failed to ${isUpdate ? 'save' : 'create'} node:`, error);
-      alert(`Failed to ${isUpdate ? 'save' : 'create'} node.`);
+    } catch (error: any) {
+      console.error('Failed to save node property values:', error);
+      const detail =
+        error?.response?.data?.detail || error?.message || 'Failed to save node property values.';
+      alert(detail);
     }
   };
 
@@ -1310,8 +1316,9 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
     const commonClasses =
       'w-full bg-white border border-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500 rounded px-2 py-1 text-sm text-black';
 
-    // EPIC-NODE-PROPS-UI-001: empty value ("") falls back to default
-    const displayValue = !isEmptyVal(value) ? value : field.default;
+    // Preserve explicit empty string "" when admin clears a field so the input never snaps back to field.default.
+    // Only fall back to field.default when value is undefined or null.
+    const displayValue = value !== undefined && value !== null ? value : field.default;
     const fieldTypeLc = String(field.type || '').toLowerCase();
     const isDisabled = forceDisabled;
 
@@ -1330,37 +1337,14 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
     }
 
     if (field.type === 'source') {
-      const isUser = field.category === 'user';
       return (
-        <div className="space-y-1 w-full font-sans">
-          <input
-            type="text"
-            className={`${commonClasses} text-black font-mono`}
-            value={field.source || ''}
-            placeholder="e.g. /api/knowledge/bases"
-            disabled={isDisabled}
-            onChange={(e) => {
-              const newSourceVal = e.target.value;
-              setEditingAgent((prev) => {
-                if (!prev) return null;
-                const userProps = propertyEntriesFromValue(prev.user_properties);
-                const sysProps = propertyEntriesFromValue(prev.system_properties);
-                const entries = isUser ? userProps : sysProps;
-                if (field.sourceIndex >= 0 && entries[field.sourceIndex]) {
-                  entries[field.sourceIndex] = {
-                    ...entries[field.sourceIndex],
-                    source: newSourceVal,
-                  };
-                }
-                return {
-                  ...prev,
-                  user_properties: propertyEntriesToJsonStrings(userProps),
-                  system_properties: propertyEntriesToJsonStrings(sysProps),
-                };
-              });
-            }}
-          />
-        </div>
+        <AdminSourceSelect
+          sourceUrl={field.source || ''}
+          value={String(displayValue ?? '')}
+          disabled={isDisabled}
+          placeholder={`Select ${field.label || field.key}...`}
+          onChange={handleValChange}
+        />
       );
     }
 
@@ -1396,6 +1380,7 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
           className={`${commonClasses} text-black min-h-[60px] resize-y font-mono text-xs`}
           value={String(displayValue ?? '')}
           placeholder={field.placeholder || 'Multiline content...'}
+          autoComplete="off"
           onChange={(e) => handleValChange(e.target.value)}
           disabled={isDisabled}
         />
@@ -1465,6 +1450,7 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
             : String(displayValue ?? '')
         }
         placeholder="Enter value..."
+        autoComplete="off"
         onChange={(e) => handleValChange(e.target.value)}
         disabled={isDisabled}
       />
@@ -1554,32 +1540,16 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
               </select>
             </div>
 
-            {!customerId && (
-              <button
-                onClick={() =>
-                  setEditingAgent({
-                    name: '',
-                    label: '',
-                    description: '',
-                    node_type: 'default',
-                    version: '1.0.0',
-                    category: categories[0]?.id?.toString() || '',
-                    group: '',
-                    icon: 'bot',
-                    color: '#5E0CEC',
-                    badge: 'Node',
-                    sub_label: '',
-                    system_properties: [],
-                    user_properties: [],
-                    input_contract: { version: '1.0', rules: [], additional_fields: true },
-                    output_contract: {},
-                  })
-                }
-                className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 shadow-sm cursor-pointer"
-              >
-                + Add New Node
-              </button>
-            )}
+            {/* ==============================================================
+                BLOCK COMMENT: DISABLED "+ ADD NEW NODE" BUTTON
+                Reference: EPIC-NODE-SOT-001 / STORY-MANIFEST-LOCK-001
+                Description:
+                    Node creation is strictly governed by manifest.json files
+                    in built-in or shared plugin directories.
+               ============================================================== */}
+            {/* {!customerId && (
+              <button onClick={() => setEditingAgent(...)}>+ Add New Node</button>
+            )} */}
           </div>
         </div>
 
@@ -1792,21 +1762,22 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                         >
                           <FlaskRound className="h-4 w-4" />
                         </button>
-                        <button
+                        {/* ======================================================
+                            BLOCK COMMENT: DISABLED COPY / CLONE NODE BUTTON
+                            Reference: EPIC-NODE-SOT-001 / STORY-MANIFEST-LOCK-001
+                            Description:
+                                Node cloning/copying from Admin Panel is parked in
+                                favor of shared plugin directories + manifest.json.
+                           ====================================================== */}
+                        {/* <button
                           onClick={() => {
                             if (agent.is_enabled === false) return;
                             openCloneModal(agent);
                           }}
-                          disabled={agent.is_enabled === false}
-                          className={`p-1 rounded transition-colors ${
-                            agent.is_enabled === false
-                              ? 'text-gray-300 cursor-not-allowed'
-                              : 'text-emerald-600 hover:bg-emerald-50 cursor-pointer'
-                          }`}
                           title="Clone / Create Named Node Configuration"
                         >
                           <Copy className="h-4 w-4" />
-                        </button>
+                        </button> */}
                         <button
                           onClick={() => {
                             if (agent.is_enabled === false) return;
@@ -1818,21 +1789,20 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                               ? 'text-gray-300 cursor-not-allowed'
                               : 'text-bg-primary hover:bg-blue-50 cursor-pointer'
                           }`}
-                          title="Configure Node Properties"
+                          title="Configure Node Property Values"
                         >
                           <Edit2 className="h-4 w-4" />
                         </button>
-                        {(((userRole === 'admin' || userRole === 'tenant_admin') &&
-                          agent.customer_id &&
-                          String(agent.customer_id) === String(customerId)) ||
-                          userRole === 'system_admin') && (
-                          <button
-                            onClick={() => handleDeleteNode(agent.name)}
-                            className="p-1 bg-white-900 text-red-500 hover:text-white hover:bg-red-500  rounded cursor-pointer"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        )}
+                        {/* ======================================================
+                            BLOCK COMMENT: DISABLED DELETE NODE BUTTON ON NODE LIST
+                            Reference: EPIC-NODE-SOT-001 / STORY-MANIFEST-LOCK-001
+                            Description:
+                                Node lifecycle is governed by manifest.json files;
+                                UI node deletion from catalog list is disabled.
+                           ====================================================== */}
+                        {/* <button onClick={() => handleDeleteNode(agent.name)}>
+                          <Trash2 className="h-4 w-4" />
+                        </button> */}
                       </div>
                     </td>
                   </tr>
@@ -1878,16 +1848,24 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
             </div>
 
             <div className="flex-1 overflow-y-auto p-8 space-y-10">
+              {/* ==============================================================
+                  BLOCK COMMENT: READ-ONLY MANIFEST METADATA HEADER FIELDS
+                  Reference: EPIC-NODE-SOT-001 / STORY-MANIFEST-LOCK-001
+                  Description:
+                      Node metadata, property schemas, and contracts are locked
+                      to manifest.json for all users. Only property values are
+                      editable below.
+                 ============================================================== */}
               <div className="grid grid-cols-2 gap-6">
                 <div className="space-y-2">
                   <label className="text-xs font-bold text-gray-500 uppercase tracking-tight">
                     Display Label
                   </label>
                   <input
-                    className="w-full rounded-lg border border-gray-200 px-4 py-2 text-sm text-black bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                    className="w-full rounded-lg border border-gray-200 px-4 py-2 text-sm text-gray-600 bg-gray-50 cursor-not-allowed"
                     value={editingAgent.label || ''}
-                    onChange={(e) => setEditingAgent({ ...editingAgent, label: e.target.value })}
-                    placeholder="e.g. My Custom Agent"
+                    disabled={true}
+                    readOnly
                   />
                 </div>
                 <div className="space-y-2">
@@ -1895,10 +1873,9 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                     Node Category
                   </label>
                   <select
-                    className="w-full rounded-lg border border-gray-200 px-4 py-2 text-sm text-black bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all cursor-pointer"
+                    className="w-full rounded-lg border border-gray-200 px-4 py-2 text-sm text-gray-600 bg-gray-50 cursor-not-allowed"
                     value={editingAgent.category || ''}
-                    onChange={(e) => setEditingAgent({ ...editingAgent, category: e.target.value })}
-                    disabled={userRole !== 'system_admin'}
+                    disabled={true}
                   >
                     {categories.map((cat, idx) => (
                       <option key={`opt-${cat.id ?? ''}-${cat.name ?? ''}-${idx}`} value={cat.id}>
@@ -1912,12 +1889,10 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                     Sub Label
                   </label>
                   <input
-                    className="w-full rounded-lg border border-gray-200 px-4 py-2 text-sm text-black bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                    className="w-full rounded-lg border border-gray-200 px-4 py-2 text-sm text-gray-600 bg-gray-50 cursor-not-allowed"
                     value={editingAgent.sub_label || ''}
-                    onChange={(e) =>
-                      setEditingAgent({ ...editingAgent, sub_label: e.target.value })
-                    }
-                    disabled={userRole !== 'system_admin'}
+                    disabled={true}
+                    readOnly
                   />
                 </div>
                 <div className="space-y-2">
@@ -1925,12 +1900,10 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                     Node Type
                   </label>
                   <input
-                    className="w-full rounded-lg border border-gray-200 px-4 py-2 text-sm text-black bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                    className="w-full rounded-lg border border-gray-200 px-4 py-2 text-sm text-gray-600 bg-gray-50 cursor-not-allowed"
                     value={editingAgent.node_type || ''}
-                    onChange={(e) =>
-                      setEditingAgent({ ...editingAgent, node_type: e.target.value })
-                    }
-                    disabled={userRole !== 'system_admin'}
+                    disabled={true}
+                    readOnly
                   />
                 </div>
                 <div className="space-y-2">
@@ -1938,10 +1911,10 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                     UI Group
                   </label>
                   <input
-                    className="w-full rounded-lg border border-gray-200 px-4 py-2 text-sm text-black bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                    className="w-full rounded-lg border border-gray-200 px-4 py-2 text-sm text-gray-600 bg-gray-50 cursor-not-allowed"
                     value={editingAgent.group || ''}
-                    onChange={(e) => setEditingAgent({ ...editingAgent, group: e.target.value })}
-                    disabled={userRole !== 'system_admin'}
+                    disabled={true}
+                    readOnly
                   />
                 </div>
                 <div className="space-y-2">
@@ -1949,10 +1922,10 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                     Icon Name (Lucide)
                   </label>
                   <input
-                    className="w-full rounded-lg border border-gray-200 px-4 py-2 text-sm text-black bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                    className="w-full rounded-lg border border-gray-200 px-4 py-2 text-sm text-gray-600 bg-gray-50 cursor-not-allowed"
                     value={editingAgent.icon || ''}
-                    onChange={(e) => setEditingAgent({ ...editingAgent, icon: e.target.value })}
-                    disabled={userRole !== 'system_admin'}
+                    disabled={true}
+                    readOnly
                   />
                 </div>
                 <div className="col-span-2 space-y-2">
@@ -1960,33 +1933,38 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                     Description
                   </label>
                   <textarea
-                    className="w-full rounded-lg border border-gray-200 px-4 py-2 h-20 text-sm text-black bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full rounded-lg border border-gray-200 px-4 py-2 h-20 text-sm text-gray-600 bg-gray-50 cursor-not-allowed"
                     value={editingAgent.description || ''}
-                    onChange={(e) =>
-                      setEditingAgent({ ...editingAgent, description: e.target.value })
-                    }
-                    disabled={userRole !== 'system_admin'}
+                    disabled={true}
+                    readOnly
                   />
                 </div>
               </div>
 
-              {/* Property Registry */}
+              {/* Property Registry — Value-Only Configuration */}
               <div className="space-y-4">
                 <div className="flex items-center justify-between border-b border-gray-100 pb-2">
                   <div>
-                    <h4 className="font-bold text-black">Property Registry</h4>
+                    <h4 className="font-bold text-black flex items-center gap-2">
+                      Property Registry
+                      <span className="inline-flex items-center gap-1 rounded bg-gray-100 px-2 py-0.5 text-[10px] font-mono font-semibold text-gray-600 border border-gray-200">
+                        <Lock className="h-3 w-3" /> Schema Locked to manifest.json
+                      </span>
+                    </h4>
                     <p className="text-xs text-gray-500">
-                      Configure User (UI-visible) and System (Internal) properties.
+                      Configure values for existing User and System properties. Adding, deleting, or changing property definitions requires a manifest.json version update.
                     </p>
                   </div>
-                  {userRole === 'system_admin' && (
-                    <button
-                      onClick={() => openPropModal()}
-                      className="inline-flex items-center gap-1 text-xs font-bold text-bg-primary hover:text-blue-700 uppercase bg-blue-50 px-3 py-1.5 rounded-lg border border-blue-100 cursor-pointer"
-                    >
-                      + Add Property
-                    </button>
-                  )}
+                  {/* ==========================================================
+                      BLOCK COMMENT: DISABLED "+ ADD PROPERTY" BUTTON
+                      Reference: EPIC-NODE-SOT-001 / STORY-MANIFEST-LOCK-001
+                      Description:
+                          Adding new properties from UI is disabled for all users;
+                          new properties arrive strictly via manifest.json updates.
+                     ========================================================== */}
+                  {/* {userRole === 'system_admin' && (
+                    <button onClick={() => openPropModal()}>+ Add Property</button>
+                  )} */}
                 </div>
 
                 <div className="overflow-hidden rounded-xl border border-gray-200">
@@ -1997,10 +1975,9 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                         <th className="px-4 py-3">Property Name (Key)</th>
                         <th className="px-4 py-3">UI Label</th>
                         <th className="px-4 py-3">Type</th>
-                        <th className="px-4 py-3">Default Value</th>
-                        {userRole === 'system_admin' && (
-                          <th className="px-4 py-3 text-right">Actions</th>
-                        )}
+                        <th className="px-4 py-3">Value</th>
+                        {/* Disabled: Delete property Actions column removed (EPIC-NODE-SOT-001 / STORY-MANIFEST-LOCK-001) */}
+                        {/* {userRole === 'system_admin' && <th className="px-4 py-3 text-right">Actions</th>} */}
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100 bg-white">
@@ -2009,10 +1986,6 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                         const sysProps = propertyEntriesFromValue(editingAgent.system_properties);
                         const userKeySet = new Set(userProps.map((p) => p.key));
 
-                        // EPIC-PROPS-CONTRACT-001 / STORY-PROPS-001:
-                        // When a property exists in both system_properties and user_properties,
-                        // Tenant Admin configures the user_property override; hide duplicate system row
-                        // for Tenant Admin to avoid confusion while keeping both visible for System Admin.
                         const visibleSysProps = sysProps
                           .map((prop, sourceIndex) => ({
                             ...prop,
@@ -2021,7 +1994,11 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                             category: 'system' as const,
                             sourceIndex,
                           }))
-                          .filter((row) => userRole === 'system_admin' || !userKeySet.has(row.key));
+                          .filter(
+                            (row) =>
+                              (userRole === 'system_admin' || !row.secret_to_non_admin) &&
+                              (userRole === 'system_admin' || !userKeySet.has(row.key)),
+                          );
 
                         const rows: PropertyRow[] = [
                           ...userProps.map((prop, sourceIndex) => ({
@@ -2037,109 +2014,76 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                         return rows.map((row, idx) => (
                           <tr
                             key={`unified-row-${idx}`}
-                            className={`group hover:bg-gray-50 transition-colors ${userRole === 'system_admin' ? 'cursor-pointer' : ''}`}
-                            onClick={() => {
-                              if (userRole === 'system_admin') {
-                                openPropModal(row, row.category === 'system');
-                              }
-                            }}
+                            className="group hover:bg-gray-50 transition-colors"
+                            /* Disabled: Row click property schema modal removed (EPIC-NODE-SOT-001 / STORY-MANIFEST-LOCK-001) */
                           >
-                            <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
-                              <button
-                                type="button"
-                                disabled={row.key === '__base_node__'}
-                                title="Click to toggle between User (Canvas Editable) and System (Locked Boundary)"
-                                onClick={() => {
-                                  if (row.key === '__base_node__') return;
-                                  setEditingAgent((prev) => {
-                                    if (!prev) return null;
-                                    const uProps = propertyEntriesFromValue(prev.user_properties);
-                                    const sProps = propertyEntriesFromValue(prev.system_properties);
-                                    if (row.category === 'user') {
-                                      const [moved] = uProps.splice(row.sourceIndex, 1);
-                                      if (moved) {
-                                        const existingIdx = sProps.findIndex((p) => p.key === moved.key);
-                                        if (existingIdx >= 0) sProps[existingIdx] = moved;
-                                        else sProps.push(moved);
-                                      }
-                                    } else {
-                                      const [moved] = sProps.splice(row.sourceIndex, 1);
-                                      if (moved) {
-                                        const existingIdx = uProps.findIndex((p) => p.key === moved.key);
-                                        if (existingIdx >= 0) uProps[existingIdx] = moved;
-                                        else uProps.push(moved);
-                                      }
-                                    }
-                                    return {
-                                      ...prev,
-                                      user_properties: propertyEntriesToJsonStrings(uProps),
-                                      system_properties: propertyEntriesToJsonStrings(sProps),
-                                    };
-                                  });
-                                }}
-                                className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase border cursor-pointer transition-all ${
+                            <td className="px-4 py-3">
+                              {/* Disabled: USER <-> SYSTEM scope toggle removed; manifest.json owns scope (EPIC-NODE-SOT-001 / STORY-MANIFEST-LOCK-001) */}
+                              <span
+                                className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase border ${
                                   row.category === 'user'
-                                    ? 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
-                                    : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
+                                    ? 'bg-blue-50 text-blue-700 border-blue-200'
+                                    : 'bg-amber-50 text-amber-800 border-amber-200'
                                 }`}
                               >
-                                {row.category === 'user' ? 'USER (Editable)' : 'SYSTEM (Locked)'}
-                              </button>
+                                {row.category === 'user' ? 'USER' : 'SYSTEM'}
+                              </span>
                             </td>
                             <td className="px-4 py-3 font-mono text-xs text-black">{row.key}</td>
                             <td className="px-4 py-3 text-gray-600">
-                              <div className="font-semibold text-sm">{row.label}</div>
+                              <div className="font-semibold text-sm flex items-center gap-1.5">
+                                <span>{row.label}</span>
+                                {row.required && (
+                                  <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-red-50 text-red-600 border border-red-200">
+                                    Required *
+                                  </span>
+                                )}
+                              </div>
                               {row.description && (
                                 <div className="text-xs text-gray-405 italic mt-0.5">
                                   {row.description}
                                 </div>
                               )}
+                              {row.key === 'system_prompt' &&
+                                !String(row.value !== undefined && row.value !== null ? row.value : (row.default ?? '')).trim() && (
+                                  <div className="text-xs text-amber-700 font-medium mt-1">
+                                    Please provide a System Prompt describing what the role of this node is.
+                                  </div>
+                                )}
+                              {row.key === 'user_prompt' &&
+                                !String(row.value !== undefined && row.value !== null ? row.value : (row.default ?? '')).trim() && (
+                                  <div className="text-xs text-amber-700 font-medium mt-1">
+                                    User Prompt is compulsory when configuring this node.
+                                  </div>
+                                )}
                             </td>
                             <td className="px-4 py-3">
                               <span className="text-[10px] font-mono text-gray-400">
                                 {row.type}
                               </span>
                             </td>
-                            <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
-                              {/* EPIC-NODE-PROPS-UI-001 / EPIC-PROPS-CONTRACT-001:
-                                  Allow both system_admin and tenant_admin to edit system_properties and user_properties */}
+                            <td className="px-4 py-3">
                               {renderValueInput(
                                 row,
                                 row.value,
-                                row.key === '__base_node__',
+                                row.key === '__base_node__' ||
+                                  (row.category === 'system' &&
+                                    userRole !== 'system_admin' &&
+                                    !row.tenant_editable),
                               )}
                             </td>
-                            {userRole === 'system_admin' && (
-                              <td
-                                className="px-4 py-3 text-right"
-                                onClick={(e) => e.stopPropagation()}
-                              >
-                                <button
-                                  onClick={() =>
-                                    setEditingAgent((prev) => {
-                                      if (!prev) return null;
-                                      const userProps = propertyEntriesFromValue(
-                                        prev.user_properties,
-                                      );
-                                      const sysProps = propertyEntriesFromValue(
-                                        prev.system_properties,
-                                      );
-                                      const entries =
-                                        row.category === 'user' ? userProps : sysProps;
-                                      entries.splice(row.sourceIndex, 1);
-                                      return {
-                                        ...prev,
-                                        user_properties: propertyEntriesToJsonStrings(userProps),
-                                        system_properties: propertyEntriesToJsonStrings(sysProps),
-                                      };
-                                    })
-                                  }
-                                  className="text-gray-400 hover:text-red-500 transition-colors cursor-pointer"
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                </button>
+                            {/* ==================================================
+                                BLOCK COMMENT: DISABLED DELETE PROPERTY BUTTON
+                                Reference: EPIC-NODE-SOT-001 / STORY-MANIFEST-LOCK-001
+                                Description:
+                                    Deleting properties from Node Properties Panel
+                                    is disabled; users can only set property values.
+                               ================================================== */}
+                            {/* {userRole === 'system_admin' && (
+                              <td className="px-4 py-3 text-right">
+                                <button><Trash2 className="h-4 w-4" /></button>
                               </td>
-                            )}
+                            )} */}
                           </tr>
                         ));
                       })()}
@@ -2148,176 +2092,66 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                 </div>
               </div>
 
-              {/* Input Contract Section */}
+              {/* ==============================================================
+                  BLOCK COMMENT: READ-ONLY INPUT & OUTPUT CONTRACTS (MANIFEST SOT)
+                  Reference: EPIC-NODE-SOT-001 / STORY-MANIFEST-LOCK-001
+                  Description:
+                      Changing input_contract or output_contract is disabled for
+                      all users (including system_admin and tenant_admin).
+                      Contracts are displayed strictly read-only from manifest.json.
+                 ============================================================== */}
               <div className="grid grid-cols-2 gap-6 pt-4 border-t">
                 <div className="col-span-2 space-y-3">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h4 className="font-bold text-black">Input Contract</h4>
+                      <h4 className="font-bold text-black flex items-center gap-2">
+                        Input Contract
+                        <span className="inline-flex items-center gap-1 rounded bg-gray-100 px-2 py-0.5 text-[10px] font-mono font-semibold text-gray-600 border border-gray-200">
+                          <Lock className="h-3 w-3" /> Read-Only
+                        </span>
+                      </h4>
                       <p className="text-xs text-gray-500">
-                        Define execution input parameters, allowed dropdown values, and defaults.
+                        Execution input parameters defined by node manifest.json.
                       </p>
                     </div>
-                    <div className="flex items-center gap-3">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateInputContract((current) => ({
-                            ...current,
-                            rules: [
-                              ...current.rules,
-                              {
-                                field_name: '',
-                                field_type: 'string',
-                                required: false,
-                                allowed_values: [],
-                                default: undefined,
-                              },
-                            ],
-                          }))
-                        }
-                        className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-600 hover:bg-indigo-100 border border-indigo-200 cursor-pointer"
-                      >
-                        <Plus className="h-3.5 w-3.5" />
-                        Add Rule
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setContractGenerator({ isOpen: true, type: 'input' })}
-                        className="inline-flex items-center gap-1 text-xs font-bold text-indigo-600 hover:text-indigo-700 underline cursor-pointer"
-                      >
-                        Generate from JSON
-                      </button>
-                    </div>
+                    {/* Disabled: "+ Add Rule" and "Generate from JSON" buttons removed (EPIC-NODE-SOT-001 / STORY-MANIFEST-LOCK-001) */}
                   </div>
 
-                  {/* Interactive Input Contract Rules Editor (EPIC-PROPS-CONTRACT-001) */}
                   {(() => {
                     const currentInputContract = contractFromValue(editingAgent.input_contract);
                     return currentInputContract.rules.length > 0 ? (
-                      <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
+                      <div className="overflow-x-auto rounded-xl border border-gray-200 bg-gray-50/50">
                         <table className="w-full text-left text-xs">
                           <thead className="bg-gray-50 font-bold text-gray-600 border-b">
                             <tr>
                               <th className="px-3 py-2">Field Name</th>
                               <th className="px-3 py-2">Type</th>
-                              <th className="px-3 py-2">Req</th>
-                              <th className="px-3 py-2">Allowed Values (comma-separated)</th>
+                              <th className="px-3 py-2 text-center">Req</th>
+                              <th className="px-3 py-2">Allowed Values</th>
                               <th className="px-3 py-2">Default Value</th>
-                              <th className="px-3 py-2 w-8"></th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-gray-100">
                             {currentInputContract.rules.map((rule, ruleIdx) => (
-                              <tr key={ruleIdx} className="hover:bg-gray-50/50">
-                                <td className="px-3 py-1.5">
-                                  <input
-                                    type="text"
-                                    value={rule.field_name || ''}
-                                    onChange={(e) =>
-                                      updateInputContract((curr) => ({
-                                        ...curr,
-                                        rules: curr.rules.map((r, i) =>
-                                          i === ruleIdx ? { ...r, field_name: e.target.value } : r,
-                                        ),
-                                      }))
-                                    }
-                                    placeholder="e.g. query_type"
-                                    className="w-full rounded border border-gray-200 px-2 py-1 font-mono text-xs text-black"
-                                  />
+                              <tr key={ruleIdx}>
+                                <td className="px-3 py-2 font-mono text-xs text-black">
+                                  {rule.field_name || '-'}
                                 </td>
-                                <td className="px-3 py-1.5">
-                                  <select
-                                    value={rule.field_type || 'string'}
-                                    onChange={(e) =>
-                                      updateInputContract((curr) => ({
-                                        ...curr,
-                                        rules: curr.rules.map((r, i) =>
-                                          i === ruleIdx ? { ...r, field_type: e.target.value } : r,
-                                        ),
-                                      }))
-                                    }
-                                    className="rounded border border-gray-200 px-2 py-1 text-xs text-black bg-white"
-                                  >
-                                    {CONTRACT_FIELD_TYPES.map((t) => (
-                                      <option key={t} value={t}>
-                                        {t}
-                                      </option>
-                                    ))}
-                                  </select>
+                                <td className="px-3 py-2 font-mono text-xs text-gray-600">
+                                  {rule.field_type || 'string'}
                                 </td>
-                                <td className="px-3 py-1.5 text-center">
-                                  <input
-                                    type="checkbox"
-                                    checked={Boolean(rule.required)}
-                                    onChange={(e) =>
-                                      updateInputContract((curr) => ({
-                                        ...curr,
-                                        rules: curr.rules.map((r, i) =>
-                                          i === ruleIdx ? { ...r, required: e.target.checked } : r,
-                                        ),
-                                      }))
-                                    }
-                                    className="h-3.5 w-3.5 rounded border-gray-300 text-indigo-600"
-                                  />
+                                <td className="px-3 py-2 text-center text-xs font-semibold text-gray-700">
+                                  {rule.required ? 'Yes' : 'No'}
                                 </td>
-                                <td className="px-3 py-1.5">
-                                  <input
-                                    type="text"
-                                    value={
-                                      Array.isArray(rule.allowed_values)
-                                        ? rule.allowed_values.join(', ')
-                                        : ''
-                                    }
-                                    onChange={(e) => {
-                                      const raw = e.target.value;
-                                      const parsed = raw
-                                        .split(',')
-                                        .map((s) => s.trim())
-                                        .filter(Boolean);
-                                      updateInputContract((curr) => ({
-                                        ...curr,
-                                        rules: curr.rules.map((r, i) =>
-                                          i === ruleIdx ? { ...r, allowed_values: parsed } : r,
-                                        ),
-                                      }));
-                                    }}
-                                    placeholder="e.g. select, insert, update, delete, raw"
-                                    className="w-full rounded border border-gray-200 px-2 py-1 font-mono text-xs text-black"
-                                  />
+                                <td className="px-3 py-2 font-mono text-xs text-gray-600">
+                                  {Array.isArray(rule.allowed_values) && rule.allowed_values.length > 0
+                                    ? rule.allowed_values.join(', ')
+                                    : '-'}
                                 </td>
-                                <td className="px-3 py-1.5">
-                                  <input
-                                    type="text"
-                                    value={rule.default !== undefined && rule.default !== null ? String(rule.default) : ''}
-                                    onChange={(e) => {
-                                      const val = e.target.value;
-                                      updateInputContract((curr) => ({
-                                        ...curr,
-                                        rules: curr.rules.map((r, i) =>
-                                          i === ruleIdx
-                                            ? { ...r, default: val === '' ? undefined : val }
-                                            : r,
-                                        ),
-                                      }));
-                                    }}
-                                    placeholder="Optional default"
-                                    className="w-full rounded border border-gray-200 px-2 py-1 font-mono text-xs text-black"
-                                  />
-                                </td>
-                                <td className="px-3 py-1.5 text-right">
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      updateInputContract((curr) => ({
-                                        ...curr,
-                                        rules: curr.rules.filter((_, i) => i !== ruleIdx),
-                                      }))
-                                    }
-                                    className="text-gray-400 hover:text-red-500 cursor-pointer"
-                                  >
-                                    <Trash2 className="h-3.5 w-3.5" />
-                                  </button>
+                                <td className="px-3 py-2 font-mono text-xs text-gray-600">
+                                  {rule.default !== undefined && rule.default !== null && rule.default !== ''
+                                    ? String(rule.default)
+                                    : '-'}
                                 </td>
                               </tr>
                             ))}
@@ -2340,32 +2174,24 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                         )}
                       </pre>
                     </details>
-                    {editingAgent.id && (
-                      <button
-                        onClick={handleSaveInputContract}
-                        className="inline-flex items-center gap-2 rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700 shadow-md transition-all whitespace-nowrap h-fit mt-1 cursor-pointer"
-                      >
-                        Save Input Contract
-                      </button>
-                    )}
+                    {/* Disabled: "Save Input Contract" button removed (EPIC-NODE-SOT-001 / STORY-MANIFEST-LOCK-001) */}
                   </div>
                 </div>
 
                 <div className="col-span-2 space-y-2">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h4 className="font-bold text-black">Output Contract</h4>
+                      <h4 className="font-bold text-black flex items-center gap-2">
+                        Output Contract
+                        <span className="inline-flex items-center gap-1 rounded bg-gray-100 px-2 py-0.5 text-[10px] font-mono font-semibold text-gray-600 border border-gray-200">
+                          <Lock className="h-3 w-3" /> Read-Only
+                        </span>
+                      </h4>
                       <p className="text-xs text-gray-500">
-                        Define the JSON body a node sends after execution.
+                        Execution output JSON schema defined by node manifest.json.
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setContractGenerator({ isOpen: true, type: 'output' })}
-                      className="inline-flex items-center gap-1 text-xs font-bold text-indigo-600 hover:text-indigo-700 underline cursor-pointer"
-                    >
-                      Generate from JSON
-                    </button>
+                    {/* Disabled: "Generate from JSON" button removed (EPIC-NODE-SOT-001 / STORY-MANIFEST-LOCK-001) */}
                   </div>
                   <div className="flex gap-3 items-start">
                     <details className="flex-1 rounded-xl border border-gray-200 bg-gray-50">
@@ -2392,7 +2218,7 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                 onClick={handleSaveNode}
                 className="flex items-center gap-2 rounded-lg bg-primary px-8 py-2 text-sm font-bold text-white hover:bg-blue-700 shadow-md transition-all cursor-pointer"
               >
-                {editingAgent.id ? 'Update Registry' : 'Create Node Type'}
+                Save Property Values
               </button>
             </div>
           </div>
@@ -2400,462 +2226,17 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
       )}
 
       {/* =====================================================================
-          Clone / Create Named Node Configuration Modal (EPIC-PROPS-CONTRACT-001)
-          Allows Tenant Admin or System Admin to create pre-configured nodes
-          (e.g. "MySQL - Sales DB", "MySQL - HR DB") from a base node type.
+          BLOCK COMMENT: DISABLED CLONE / CONTRACT GENERATOR / ADD PROPERTY MODALS
+          Reference: EPIC-NODE-SOT-001 / STORY-MANIFEST-LOCK-001
+          Description:
+              Clone modal, Contract Generator modal, and Add/Edit Property schema
+              modal are disabled because manifest.json is single SOT for node
+              property definitions and contracts. Users can only set property values.
+          Disabled blocks:
+            - Clone / Create Named Node Configuration Modal (`cloneModal`)
+            - Contract Generator Modal (`contractGenerator`)
+            - Add / Edit Property Schema Modal (`propModal`)
          ===================================================================== */}
-      {cloneModal.isOpen && cloneModal.baseAgent && (
-        <div className="fixed inset-0 z-[95] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-2xl rounded-2xl bg-white shadow-2xl overflow-hidden border border-gray-200">
-            <div className="flex items-center justify-between border-b bg-gray-50 px-6 py-4">
-              <div>
-                <h3 className="text-lg font-bold text-black flex items-center gap-2">
-                  <Copy className="h-5 w-5 text-indigo-600" />
-                  Create Configured Node from {cloneModal.baseAgent.label || cloneModal.baseAgent.name}
-                </h3>
-                <p className="text-xs text-gray-500 mt-0.5">
-                  Create a named node configuration with pre-filled connection properties for workflow designers.
-                </p>
-              </div>
-              <button
-                onClick={() => setCloneModal((prev) => ({ ...prev, isOpen: false }))}
-                className="text-gray-400 hover:text-gray-600 cursor-pointer"
-              >
-                <X className="h-6 w-6" />
-              </button>
-            </div>
-
-            <div className="max-h-[75vh] overflow-y-auto p-6 space-y-5">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-bold uppercase text-gray-500 mb-1">
-                    Display Label
-                  </label>
-                  <input
-                    type="text"
-                    value={cloneModal.label}
-                    onChange={(e) => {
-                      const nextLabel = e.target.value;
-                      const autoName = nextLabel
-                        .toLowerCase()
-                        .replace(/[^a-z0-9_]+/g, '_')
-                        .replace(/^_+|_+$/g, '');
-                      setCloneModal((prev) => ({
-                        ...prev,
-                        label: nextLabel,
-                        name: autoName || prev.name,
-                      }));
-                    }}
-                    placeholder="e.g. MySQL - Sales DB"
-                    className="w-full rounded-lg border px-3 py-2 text-sm text-black"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold uppercase text-gray-500 mb-1">
-                    Node Identifier (Slug)
-                  </label>
-                  <input
-                    type="text"
-                    value={cloneModal.name}
-                    onChange={(e) =>
-                      setCloneModal((prev) => ({
-                        ...prev,
-                        name: e.target.value.toLowerCase().replace(/[^a-z0-9_-]+/g, '_'),
-                      }))
-                    }
-                    placeholder="e.g. mysql_sales_db"
-                    className="w-full rounded-lg border px-3 py-2 text-sm font-mono text-black bg-gray-50"
-                  />
-                </div>
-                <div className="col-span-2">
-                  <label className="block text-xs font-bold uppercase text-gray-500 mb-1">
-                    Description
-                  </label>
-                  <input
-                    type="text"
-                    value={cloneModal.description}
-                    onChange={(e) =>
-                      setCloneModal((prev) => ({ ...prev, description: e.target.value }))
-                    }
-                    placeholder="Pre-configured connection for..."
-                    className="w-full rounded-lg border px-3 py-2 text-sm text-black"
-                  />
-                </div>
-              </div>
-
-              <div className="border-t pt-4">
-                <div className="flex items-center justify-between mb-3">
-                  <h4 className="text-xs font-bold uppercase text-gray-500">
-                    Node Properties (System Boundaries & User Defaults)
-                  </h4>
-                  <span className="text-[10px] text-gray-400">
-                    Click badge to toggle SYSTEM (Locked on Canvas) vs USER (Editable on Canvas)
-                  </span>
-                </div>
-                <div className="space-y-3">
-                  {(() => {
-                    const sysEntries = propertyEntriesFromValue(cloneModal.baseAgent.system_properties);
-                    const userEntries = propertyEntriesFromValue(cloneModal.baseAgent.user_properties);
-                    const byKey = new Map<string, PropertyEntry>();
-                    sysEntries.forEach((e) => {
-                      if (e.key && e.key !== '__base_node__') byKey.set(e.key, e);
-                    });
-                    userEntries.forEach((e) => {
-                      if (e.key && e.key !== '__base_node__') byKey.set(e.key, { ...byKey.get(e.key), ...e });
-                    });
-                    return Array.from(byKey.values()).map((entry) => {
-                      const isSecret =
-                        entry.type === 'password' ||
-                        ['password', 'secret', 'token', 'api_key', 'private_key'].includes(
-                          entry.key.toLowerCase(),
-                        );
-                      const scope = cloneModal.propertyScopes[entry.key] || 'user';
-                      return (
-                        <div
-                          key={entry.key}
-                          className="grid grid-cols-12 items-center gap-3 rounded-lg border border-gray-100 bg-gray-50/60 px-3 py-2"
-                        >
-                          <div className="col-span-3">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setCloneModal((prev) => ({
-                                  ...prev,
-                                  propertyScopes: {
-                                    ...prev.propertyScopes,
-                                    [entry.key]: scope === 'system' ? 'user' : 'system',
-                                  },
-                                }))
-                              }
-                              className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase border cursor-pointer transition-all ${
-                                scope === 'user'
-                                  ? 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
-                                  : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
-                              }`}
-                            >
-                              {scope === 'user' ? 'USER (Editable)' : 'SYSTEM (Locked)'}
-                            </button>
-                          </div>
-                          <div className="col-span-3">
-                            <div className="font-mono text-xs font-bold text-gray-800">
-                              {entry.key}
-                            </div>
-                            {entry.description && (
-                              <div className="text-[10px] text-gray-400">{entry.description}</div>
-                            )}
-                          </div>
-                          <div className="col-span-6">
-                            <input
-                              type={isSecret ? 'password' : 'text'}
-                              value={
-                                cloneModal.properties[entry.key] !== undefined &&
-                                cloneModal.properties[entry.key] !== null
-                                  ? String(cloneModal.properties[entry.key])
-                                  : ''
-                              }
-                              onChange={(e) =>
-                                setCloneModal((prev) => ({
-                                  ...prev,
-                                  properties: {
-                                    ...prev.properties,
-                                    [entry.key]: e.target.value,
-                                  },
-                                }))
-                              }
-                              placeholder={
-                                isSecret
-                                  ? 'Enter secret / password...'
-                                  : `Enter ${entry.key}...`
-                              }
-                              className="w-full rounded border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-mono text-black"
-                            />
-                          </div>
-                        </div>
-                      );
-                    });
-                  })()}
-                </div>
-              </div>
-            </div>
-
-            <div className="border-t bg-gray-50 px-6 py-4 flex justify-end gap-3">
-              <button
-                onClick={() => setCloneModal((prev) => ({ ...prev, isOpen: false }))}
-                className="rounded-lg px-5 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-100 cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleCloneNode}
-                disabled={cloneModal.saving}
-                className="flex items-center gap-2 rounded-lg bg-indigo-600 px-6 py-2 text-sm font-bold text-white hover:bg-indigo-700 shadow-md disabled:opacity-50 cursor-pointer"
-              >
-                <Copy className="h-4 w-4" />
-                {cloneModal.saving ? 'Creating...' : 'Create Configured Node'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Contract Generator Modal */}
-      {contractGenerator.isOpen && editingAgent && (
-        <JsonSchemaGeneratorModal
-          isOpen={contractGenerator.isOpen}
-          onClose={() => setContractGenerator((prev) => ({ ...prev, isOpen: false }))}
-          initialSchema={
-            contractGenerator.type === 'input'
-              ? typeof editingAgent.input_contract === 'string'
-                ? safeJsonParse(editingAgent.input_contract)
-                : editingAgent.input_contract
-              : typeof editingAgent.output_contract === 'string'
-                ? safeJsonParse(editingAgent.output_contract)
-                : editingAgent.output_contract
-          }
-          onSave={handleGeneratedContract}
-          title={
-            contractGenerator.type === 'input'
-              ? `Generate Input Contract for ${editingAgent.label || editingAgent.name || 'Node'}`
-              : `Generate Output Contract for ${editingAgent.label || editingAgent.name || 'Node'}`
-          }
-        />
-      )}
-
-      {/* Add Property Modal */}
-      {propModal.isOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl bg-white shadow-2xl overflow-hidden border border-gray-200">
-            <div className="flex items-center justify-between border-b bg-gray-50 px-4 py-3">
-              <h3 className="text-lg font-bold text-black flex items-center gap-2">
-                <Settings className="h-5 w-5 text-bg-primary" />
-                {isEditingProp ? 'Edit Property' : 'Add Property'}
-              </h3>
-              <button
-                onClick={() => setPropModal({ ...propModal, isOpen: false })}
-                className="text-gray-400 hover:text-gray-655 cursor-pointer"
-              >
-                <X className="h-6 w-6" />
-              </button>
-            </div>
-            <div className="p-6 space-y-4">
-              <div className="flex bg-gray-100 p-1 rounded-lg">
-                <button
-                  onClick={() => setPropModal({ ...propModal, target: 'user' })}
-                  className={`flex-1 py-1.5 text-[10px] font-bold uppercase rounded-md transition-all cursor-pointer ${
-                    propModal.target === 'user'
-                      ? 'bg-white text-bg-primary shadow-sm'
-                      : 'text-gray-500'
-                  }`}
-                >
-                  User Property
-                </button>
-                <button
-                  onClick={() => setPropModal({ ...propModal, target: 'system' })}
-                  className={`flex-1 py-1.5 text-[10px] font-bold uppercase rounded-md transition-all cursor-pointer ${
-                    propModal.target === 'system'
-                      ? 'bg-white text-bg-primary shadow-sm'
-                      : 'text-gray-500'
-                  }`}
-                >
-                  System Property
-                </button>
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-gray-500">Property Key (ID)</label>
-                <input
-                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-black focus:ring-2 focus:ring-blue-500 outline-none font-mono bg-white"
-                  value={propModal.key}
-                  onChange={(e) =>
-                    setPropModal({
-                      ...propModal,
-                      key: e.target.value.toLowerCase().replaceAll(' ', '_'),
-                    })
-                  }
-                  placeholder="e.g. api_timeout"
-                />
-              </div>
-
-              {propModal.target === 'user' && (
-                <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-gray-500 uppercase">UI Label</label>
-                  <input
-                    className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-black focus:ring-2 focus:ring-blue-500 outline-none bg-white"
-                    value={propModal.label}
-                    onChange={(e) => setPropModal({ ...propModal, label: e.target.value })}
-                    placeholder="e.g. API Timeout (ms)"
-                  />
-                </div>
-              )}
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-gray-500 uppercase">
-                    Field Type
-                  </label>
-                  <select
-                    className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-black focus:ring-2 focus:ring-blue-500 outline-none bg-white cursor-pointer"
-                    value={propModal.type}
-                    onChange={(e) => setPropModal({ ...propModal, type: e.target.value })}
-                  >
-                    <option value="string">String</option>
-                    <option value="number">Number</option>
-                    <option value="boolean">Boolean</option>
-                    <option value="password">Password</option>
-                    <option value="textarea">Textarea</option>
-                    <option value="choice">Choice</option>
-                    <option value="source">Source</option>
-                  </select>
-                </div>
-                <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-gray-500 uppercase">
-                    Value (In Catalog)
-                  </label>
-                  {/* EPIC-NODE-PROPS-UI-001: typed value editor for textarea / choice */}
-                  {TEXTAREA_FIELD_TYPES.includes(propModal.type) ? (
-                    <textarea
-                      className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm font-mono text-black focus:ring-2 focus:ring-blue-500 outline-none bg-white min-h-[60px] resize-y"
-                      value={propModal.value}
-                      onChange={(e) => setPropModal({ ...propModal, value: e.target.value })}
-                      placeholder="Multiline registry value"
-                    />
-                  ) : CHOICE_FIELD_TYPES.includes(propModal.type) && propModal.multiple ? (
-                    <ChoiceCheckboxList
-                      accent="purple"
-                      options={parseChoiceOptions(propModal.options)}
-                      selected={toSelectedList(propModal.value)}
-                      onChange={(next) => setPropModal({ ...propModal, value: next.join(', ') })}
-                    />
-                  ) : CHOICE_FIELD_TYPES.includes(propModal.type) ? (
-                    <select
-                      className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-black focus:ring-2 focus:ring-blue-500 outline-none bg-white cursor-pointer"
-                      value={propModal.value}
-                      onChange={(e) => setPropModal({ ...propModal, value: e.target.value })}
-                    >
-                      <option value="">(use default)</option>
-                      {parseChoiceOptions(propModal.options).map((opt) => (
-                        <option key={opt} value={opt}>
-                          {opt}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <input
-                      className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-black focus:ring-2 focus:ring-blue-500 outline-none bg-white"
-                      value={propModal.value}
-                      onChange={(e) => setPropModal({ ...propModal, value: e.target.value })}
-                      placeholder="Registry value"
-                    />
-                  )}
-                </div>
-              </div>
-
-              {/* EPIC-NODE-PROPS-UI-001: choice options + multi-select toggle */}
-              {CHOICE_FIELD_TYPES.includes(propModal.type) && (
-                <div className="space-y-3 p-3 border rounded bg-gray-50/50">
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-bold text-gray-500 uppercase">
-                      Options (comma-separated)
-                    </label>
-                    <input
-                      className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-black focus:ring-2 focus:ring-blue-500 outline-none bg-white"
-                      value={propModal.options}
-                      onChange={(e) => setPropModal({ ...propModal, options: e.target.value })}
-                      placeholder="e.g. highlight, redact, reject"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-bold text-gray-500 uppercase">
-                      Default Value
-                    </label>
-                    <input
-                      className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-black focus:ring-2 focus:ring-blue-500 outline-none bg-white"
-                      value={propModal.defaultValue}
-                      onChange={(e) =>
-                        setPropModal({ ...propModal, defaultValue: e.target.value })
-                      }
-                      placeholder={propModal.multiple ? 'e.g. opt1, opt2' : 'e.g. highlight'}
-                    />
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      id="prop-choice-multiple"
-                      checked={!!propModal.multiple}
-                      onChange={(e) => setPropModal({ ...propModal, multiple: e.target.checked })}
-                      className="rounded text-bg-primary focus:ring-blue-500 h-4 w-4 cursor-pointer"
-                    />
-                    <label
-                      htmlFor="prop-choice-multiple"
-                      className="text-[10px] font-bold text-gray-500 uppercase cursor-pointer select-none"
-                    >
-                      Allow Multiple Values Selection (List)
-                    </label>
-                  </div>
-                </div>
-              )}
-
-              {propModal.type === 'source' && (
-                <div className="space-y-3 p-3 border rounded bg-gray-50/50">
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-bold text-gray-500 uppercase">
-                      Source URL (Internal API)
-                    </label>
-                    <input
-                      className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-black focus:ring-2 focus:ring-blue-500 outline-none bg-white"
-                      value={propModal.source || ''}
-                      onChange={(e) => setPropModal({ ...propModal, source: e.target.value })}
-                      placeholder="e.g. /api/knowledge/bases"
-                    />
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      id="prop-multiple"
-                      checked={!!propModal.multiple}
-                      onChange={(e) => setPropModal({ ...propModal, multiple: e.target.checked })}
-                      className="rounded text-bg-primary focus:ring-blue-500 h-4 w-4 cursor-pointer"
-                    />
-                    <label
-                      htmlFor="prop-multiple"
-                      className="text-[10px] font-bold text-gray-500 uppercase cursor-pointer select-none"
-                    >
-                      Allow Multiple Values Selection (List)
-                    </label>
-                  </div>
-                </div>
-              )}
-
-              <div className="space-y-1">
-                <label className="text-[10px] font-bold text-gray-500 uppercase">
-                  Description / Guide
-                </label>
-                <textarea
-                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-black focus:ring-2 focus:ring-blue-500 outline-none bg-white"
-                  value={propModal.description || ''}
-                  onChange={(e) => setPropModal({ ...propModal, description: e.target.value })}
-                  placeholder="Helper text for users configuring this property"
-                  rows={2}
-                />
-              </div>
-            </div>
-            <div className="border-t bg-gray-50 px-4 py-3 flex justify-end gap-3">
-              <button
-                onClick={() => setPropModal({ ...propModal, isOpen: false })}
-                className="px-4 py-2 text-sm font-semibold text-gray-605 hover:text-gray-800 cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleSavePropFromModal}
-                className="bg-primary px-6 py-2 text-sm font-bold text-white rounded-lg shadow-md hover:bg-blue-700 transition-all cursor-pointer"
-              >
-                Save Property
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
       {/* Test Node / Playground Modal */}
       {testingAgent && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
@@ -3437,65 +2818,13 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
         </div>
       )}
 
-      {/* Delete Warning Modal */}
-      {deleteWarning.isOpen && (
-        <div className="fixed max-w-full inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-          <div className="flex w-full max-w-md flex-col rounded-2xl bg-white shadow-2xl overflow-hidden border border-gray-150">
-            <div className="flex items-center justify-between border-b bg-red-50 px-4 py-3 text-red-750">
-              <span className="flex items-center gap-1.5 font-bold text-sm">
-                <Info className="h-4 w-4 text-red-650" />
-                Confirm Destructive Deletion
-              </span>
-              <button
-                onClick={() => setDeleteWarning({ isOpen: false, nodeName: '', workflows: [] })}
-                className="text-red-750 hover:bg-red-100 rounded p-1"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div className="px-6 py-4 space-y-3">
-              <p className="text-xs text-gray-700 font-sans">
-                The node <strong>{deleteWarning.nodeName}</strong> is used in the following active
-                workflows:
-              </p>
-              <div className="max-h-40 overflow-y-auto border border-gray-100 rounded-lg p-2 bg-gray-50 space-y-1">
-                {deleteWarning.workflows.map((wf) => (
-                  <div
-                    key={wf.id}
-                    className="flex justify-between items-center text-xs text-gray-650 font-mono py-1 border-b border-gray-100 last:border-b-0"
-                  >
-                    <span className="font-sans font-medium text-black">{wf.name}</span>
-                    <span className="text-[10px] text-gray-400 bg-gray-200 px-1.5 py-0.5 rounded-full">
-                      {wf.id}
-                    </span>
-                  </div>
-                ))}
-              </div>
-              <p className="text-xs text-red-650 font-semibold font-sans">
-                Warning: Deleting this node will force these workflows to become unrunnable. Do you
-                still wish to proceed?
-              </p>
-            </div>
-            <div className="border-t bg-gray-50 px-6 py-3 flex justify-end gap-3">
-              <button
-                onClick={() => setDeleteWarning({ isOpen: false, nodeName: '', workflows: [] })}
-                className="rounded-lg px-4 py-1.5 text-xs font-semibold text-gray-650 hover:bg-gray-100 transition-colors cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => {
-                  setDeleteWarning({ isOpen: false, nodeName: '', workflows: [] });
-                  handleDeleteNode(deleteWarning.nodeName, true);
-                }}
-                className="rounded-lg bg-red-650 px-4 py-1.5 text-xs font-bold text-white hover:text-red-900 hover:bg-green-900 shadow-md transition-all cursor-pointer"
-              >
-                Yes, Delete Node
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* =====================================================================
+          BLOCK COMMENT: DISABLED DELETE WARNING MODAL ON NODE LIST
+          Reference: EPIC-NODE-SOT-001 / STORY-MANIFEST-LOCK-001
+          Description:
+              Delete button is removed from Node List page; node lifecycle is
+              managed via manifest.json files.
+         ===================================================================== */}
     </>
   );
 }

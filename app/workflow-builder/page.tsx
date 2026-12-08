@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState, useEffect, Suspense } from 'react';
+import { useCallback, useState, useEffect, useMemo, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { getDemoFlowById } from '@/lib/demo-flows';
 import {
@@ -26,6 +26,7 @@ import AgentSidebar from '../components/AgentSidebar';
 import PropertiesPanel from '../components/PropertiesPanel';
 import { normalizeAgent } from '../components/component-categoriees';
 import FieldMappingController from './components/FieldMappingController';
+import { collectUpstreamAncestors } from './utils/upstreamAncestors';
 import WorkflowCanvas from './components/WorkflowCanvas';
 import WorkflowEndpointBar, { type WorkflowInvocationSpec } from './components/WorkflowEndpointBar';
 import WorkflowHeader from './components/WorkflowHeader';
@@ -57,6 +58,7 @@ function AgentBuilderContent() {
   const [isMounted, setIsMounted] = useState(false);
   const [userId, setUserId] = useState<string>('1');
   const [customerId, setCustomerId] = useState<string | number | null>(null);
+  const [customersList, setCustomersList] = useState<{ id: string; name: string; domain?: string | null }[]>([]);
   const [invocationSpec, setInvocationSpec] = useState<WorkflowInvocationSpec | null>(null);
   const [userRole, setUserRole] = useState<string>('');
   const [userEmail, setUserEmail] = useState<string>('');
@@ -119,10 +121,31 @@ function AgentBuilderContent() {
         setUserId(userData.id);
         setUserRole(userData.role || '');
         setUserEmail(userData.email || '');
-        if (userData.customer_id !== undefined && userData.customer_id !== null) {
+        const isSys =
+          userData.role === 'system_admin' || userData.role_type === 'system_admin';
+        const urlCid = searchParams?.get('customer_id');
+        if (urlCid) {
+          setCustomerId(urlCid);
+        } else if (!isSys && userData.customer_id !== undefined && userData.customer_id !== null) {
           setCustomerId(userData.customer_id);
-        } else if (userData.tenant !== undefined && userData.tenant !== null) {
+        } else if (!isSys && userData.tenant !== undefined && userData.tenant !== null) {
           setCustomerId(userData.tenant);
+        }
+
+        if (isSys) {
+          api
+            .getCustomers()
+            .then((custs) => {
+              const safeCusts = Array.isArray(custs) ? custs : [];
+              setCustomersList(safeCusts);
+              if (!urlCid && safeCusts.length > 0) {
+                const nonDefault =
+                  safeCusts.find((c: any) => c.name?.toLowerCase() !== 'default customer') ||
+                  safeCusts[0];
+                setCustomerId((prev) => (prev !== null && prev !== undefined ? prev : nonDefault.id));
+              }
+            })
+            .catch(() => {});
         }
 
         const perms = userData.permissions || [];
@@ -540,6 +563,7 @@ function AgentBuilderContent() {
         user_id: userId,
         category: agentCategory,
         is_enabled: isAgentEnabled,
+        customer_id: customerId !== null && customerId !== undefined ? String(customerId) : undefined,
       });
 
       const resolvedId = savedAgent.id || currentId;
@@ -567,6 +591,7 @@ function AgentBuilderContent() {
     agentCategory,
     isAgentEnabled,
     userId,
+    customerId,
     refreshInvocationSpec,
   ]);
 
@@ -597,6 +622,7 @@ function AgentBuilderContent() {
         user_id: userId,
         category: agentCategory,
         is_enabled: isAgentEnabled,
+        customer_id: customerId !== null && customerId !== undefined ? String(customerId) : undefined,
       });
 
       const resolvedId = savedAgent.id || nextId;
@@ -627,6 +653,7 @@ function AgentBuilderContent() {
     agentCategory,
     isAgentEnabled,
     userId,
+    customerId,
     refreshInvocationSpec,
   ]);
 
@@ -1044,6 +1071,10 @@ function AgentBuilderContent() {
         isEditingName={isEditingName}
         isExecuting={isExecuting}
         status={status}
+        isSystemAdmin={userRole === 'system_admin'}
+        customersList={customersList}
+        customerId={customerId}
+        onCustomerIdChange={(cid) => setCustomerId(cid)}
         canDelete={Boolean(
           agentId &&
           (userRole === 'admin' || userRole === 'system_admin' || userId === workflowOwnerId),
@@ -1168,6 +1199,9 @@ function AgentBuilderContent() {
           hasPredecessor={selectedNode ? edges.some((e) => e.target === selectedNode.id) : false}
           userRole={userRole}
           sourceContract={prevNodeContract}
+          upstreamAncestors={
+            selectedNode ? collectUpstreamAncestors(selectedNode.id, nodes, edges) : []
+          }
           sourceNodeName={
             selectedNode
               ? (() => {
@@ -1199,6 +1233,9 @@ function AgentBuilderContent() {
           selectedNode={selectedNode}
           onClose={() => setIsMapperOpen(false)}
           sourceContract={prevNodeContract}
+          upstreamAncestors={
+            selectedNode ? collectUpstreamAncestors(selectedNode.id, nodes, edges) : []
+          }
           targetContract={nextNodeContract}
           onUpdateNode={onUpdateNode}
           onSaveInstanceProperties={onSaveInstanceProperties}
