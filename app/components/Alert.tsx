@@ -15,31 +15,35 @@ export interface AlertProps {
 const typeConfig = {
   success: {
     icon: CheckCircle,
-    bg: 'bg-green-50',
-    border: 'border-green-200',
-    text: 'text-green-800',
-    iconColor: 'text-green-600',
+    bg: 'bg-success-container',
+    border: 'border-success/25',
+    text: 'text-on-success-container',
+    iconColor: 'text-success',
+    role: 'status' as const,
   },
   error: {
     icon: AlertCircle,
-    bg: 'bg-red-50',
-    border: 'border-red-200',
-    text: 'text-red-800',
-    iconColor: 'text-red-600',
+    bg: 'bg-error-container',
+    border: 'border-destructive/25',
+    text: 'text-on-error-container',
+    iconColor: 'text-destructive',
+    role: 'alert' as const,
   },
   warning: {
     icon: AlertTriangle,
-    bg: 'bg-yellow-50',
-    border: 'border-yellow-200',
-    text: 'text-yellow-800',
-    iconColor: 'text-yellow-600',
+    bg: 'bg-warning-container',
+    border: 'border-warning/25',
+    text: 'text-on-warning-container',
+    iconColor: 'text-warning',
+    role: 'alert' as const,
   },
   info: {
     icon: Info,
-    bg: 'bg-blue-50',
-    border: 'border-blue-200',
-    text: 'text-blue-800',
-    iconColor: 'text-bg-primary',
+    bg: 'bg-info-container',
+    border: 'border-info/25',
+    text: 'text-on-info-container',
+    iconColor: 'text-info',
+    role: 'status' as const,
   },
 };
 
@@ -56,20 +60,24 @@ export const Alert: React.FC<AlertProps> = ({
 
   return (
     <div
-      className={`animate-fade-in rounded-lg border ${config.bg} ${config.border} ${config.text} p-4 ${className}`}
+      role={config.role}
+      aria-live={config.role === 'alert' ? 'assertive' : 'polite'}
+      className={`animate-fade-in rounded-card border ${config.bg} ${config.border} ${config.text} p-4 ${className}`}
     >
       <div className="flex gap-3">
-        <IconComponent className={`h-5 w-5 flex-shrink-0 ${config.iconColor}`} />
-        <div className="flex-1">
+        <IconComponent className={`h-5 w-5 shrink-0 ${config.iconColor}`} aria-hidden="true" />
+        <div className="flex-1 min-w-0">
           {title && <h3 className="font-semibold text-sm mb-1">{title}</h3>}
-          <p className="text-sm">{message}</p>
+          <div className="text-sm">{message}</div>
         </div>
         {dismissible && onClose && (
           <button
+            type="button"
             onClick={onClose}
-            className={`flex-shrink-0 ${config.iconColor} hover:opacity-70 transition-opacity`}
+            aria-label="Dismiss alert"
+            className={`shrink-0 rounded-md p-0.5 ${config.iconColor} hover:opacity-75 transition-opacity cursor-pointer`}
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         )}
       </div>

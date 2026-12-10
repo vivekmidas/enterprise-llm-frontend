@@ -445,15 +445,15 @@ export default function JsonSchemaGeneratorModal({
               type="checkbox"
               checked={isSelected}
               onChange={(e) => toggleSelect(path, e.target.checked)}
-              className="w-3.5 h-3.5 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500 focus:ring-2"
+              className="w-3.5 h-3.5 text-primary rounded border-slate-300 focus:ring-primary/35 focus:ring-2"
             />
 
             {/* Icons */}
             {hasChildren ? (
               isExpanded ? (
-                <FolderOpen size={12} className="text-indigo-500" />
+                <FolderOpen size={12} className="text-primary" />
               ) : (
-                <Folder size={12} className="text-indigo-400" />
+                <Folder size={12} className="text-primary/70" />
               )
             ) : (
               <FileCode size={12} className="text-slate-400" />
@@ -511,7 +511,7 @@ export default function JsonSchemaGeneratorModal({
               <select
                 value={currentType}
                 onChange={(e) => setFieldTypes((prev) => ({ ...prev, [path]: e.target.value }))}
-                className="text-[11px] bg-white border border-slate-200 rounded px-1.5 py-1 outline-none focus:border-indigo-500 text-slate-700 font-medium"
+                className="text-[11px] bg-white border border-slate-200 rounded px-1.5 py-1 outline-none focus:border-primary text-slate-700 font-medium"
               >
                 {TYPE_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -539,7 +539,7 @@ export default function JsonSchemaGeneratorModal({
         {/* Header */}
         <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-100/70">
           <div className="flex items-center gap-2">
-            <Settings className="w-5 h-5 text-indigo-600" />
+            <Settings className="w-5 h-5 text-primary" />
             <h2 className="text-sm font-bold text-slate-800 tracking-tight">
               {title || 'Define Contract from Sample JSON'}
             </h2>
@@ -576,7 +576,7 @@ export default function JsonSchemaGeneratorModal({
             <textarea
               value={rawJson}
               onChange={(e) => setRawJson(e.target.value)}
-              className="flex-1 p-3  text-black text-xs rounded-xl font-mono border border-slate-800 shadow-inner focus:outline-none focus:ring-2 focus:ring-indigo-500/25 resize-none overflow-auto custom-scrollbar"
+              className="flex-1 p-3  text-black text-xs rounded-xl font-mono border border-slate-800 shadow-inner focus:outline-none focus:ring-2 focus:ring-primary/35 resize-none overflow-auto custom-scrollbar"
               placeholder='{\n  "key": "value"\n}'
             />
             {jsonError && (
@@ -642,9 +642,9 @@ export default function JsonSchemaGeneratorModal({
             </div>
 
             {/* Info Footer */}
-            <div className="p-3 bg-indigo-50/40 px-5 flex items-center gap-2 border-b border-slate-200">
-              <Info size={14} className="text-indigo-600" />
-              <p className="text-[10px] text-indigo-700 leading-relaxed font-medium">
+            <div className="p-3 bg-primary/5 px-5 flex items-center gap-2 border-b border-slate-200">
+              <Info size={14} className="text-primary" />
+              <p className="text-[10px] text-primary leading-relaxed font-medium">
                 Pasting a sample JSON auto-detects nesting structures, arrays, and standard type
                 rules. Customize types to enforce file formats (PDF, DOC, Images) and strict
                 validation rules.
@@ -664,7 +664,7 @@ export default function JsonSchemaGeneratorModal({
           <button
             onClick={handleApply}
             disabled={Object.keys(fieldsMap).length === 0 || reservedKeyConflicts.length > 0}
-            className="px-5 py-2 bg-primary hover:bg-indigo-700 text-xs font-bold text-white rounded-lg shadow-sm shadow-indigo-500/20 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+            className="px-5 py-2 bg-primary hover:bg-primary/90 text-xs font-bold text-primary-foreground rounded-lg shadow-sm shadow-primary/20 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
           >
             Apply & Save Schema
           </button>

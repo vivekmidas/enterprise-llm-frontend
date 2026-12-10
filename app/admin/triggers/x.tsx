@@ -218,10 +218,10 @@ export default function TriggerInstancesPage() {
                         </td>
                         <td className="px-6 py-4">
                           <span
-                            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider ${instance.status === 'running' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'}`}
+                            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider ${instance.status === 'running' ? 'bg-success-container-100 text-green-700' : 'bg-gray-100 text-gray-600'}`}
                           >
                             <span
-                              className={`h-1.5 w-1.5 rounded-full ${instance.status === 'running' ? 'bg-green-500 animate-pulse' : 'bg-gray-400'}`}
+                              className={`h-1.5 w-1.5 rounded-full ${instance.status === 'running' ? 'bg-success-container-500 animate-pulse' : 'bg-gray-400'}`}
                             />
                             {instance.status}
                           </span>
@@ -253,7 +253,7 @@ export default function TriggerInstancesPage() {
                                   )
                                 }
                                 disabled={!!actionLoading}
-                                className="p-2 text-gray-400 hover:text-green-600 hover:bg-green-50 rounded-lg transition-all"
+                                className="p-2 text-gray-400 hover:text-green-600 hover:bg-success-container-50 rounded-lg transition-all"
                               >
                                 {actionLoading ===
                                 `${trigger.name}-${instance.agent_node_id}-activate` ? (

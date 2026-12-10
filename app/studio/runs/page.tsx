@@ -7,8 +7,10 @@ import {
   Activity,
   AlertCircle,
   Bot,
+  Check,
   CheckCircle2,
   Clock,
+  Copy,
   Eye,
   RefreshCw,
   Square,
@@ -19,9 +21,40 @@ import { api } from '@/lib/api';
 import { studioQueries } from '@/lib/queries';
 import { useStudio } from '../context/StudioContext';
 
+function formatRelativeTime(iso?: string | null): string {
+  if (!iso) return '—';
+  const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+  if (diffSec < 60) return `${diffSec}s ago`;
+  if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+  return `${Math.floor(diffSec / 86400)}d ago`;
+}
+
 export default function StudioRunsPage() {
   const queryClient = useQueryClient();
-  const { selectedCustomerId, inspectTrace, showToast } = useStudio();
+  const {
+    userId,
+    isSystemAdmin,
+    isTenantAdmin,
+    canExecute,
+    selectedCustomerId,
+    inspectTrace,
+    showToast,
+  } = useStudio();
+  const [copiedTraceId, setCopiedTraceId] = useState<string | null>(null);
+
+  const handleCopyRunId = async (traceId: string) => {
+    try {
+      await navigator.clipboard.writeText(traceId);
+      setCopiedTraceId(traceId);
+      showToast({ message: 'Run ID copied to clipboard.', severity: 'info' });
+      setTimeout(() => {
+        setCopiedTraceId((prev) => (prev === traceId ? null : prev));
+      }, 2000);
+    } catch {
+      showToast({ message: 'Failed to copy Run ID.', severity: 'error' });
+    }
+  };
 
   const [minutes, setMinutes] = useState<number>(1440);
   const [workflowId, setWorkflowId] = useState<string>('all');
@@ -89,7 +122,7 @@ export default function StudioRunsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 flex items-center gap-2.5">
-            <Activity className="h-6 w-6 text-violet-600" />
+            <Activity className="h-6 w-6 text-primary" />
             <span>Runs &amp; Profiling</span>
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
@@ -138,7 +171,7 @@ export default function StudioRunsPage() {
         </div>
         <div className="bg-white border border-slate-200 rounded-2xl p-4">
           <div className="text-xs font-semibold text-slate-500">P95 Latency</div>
-          <div className="mt-1.5 text-2xl font-extrabold text-violet-700 font-mono">
+          <div className="mt-1.5 text-2xl font-extrabold text-primary font-mono">
             {Math.round(summary?.p95_latency_ms ?? 0)}ms
           </div>
         </div>
@@ -216,7 +249,7 @@ export default function StudioRunsPage() {
                 setPage(0);
               }}
               className={`px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer ${
-                scope === s ? 'bg-white text-violet-700 shadow-xs' : 'text-slate-600'
+                scope === s ? 'bg-white text-primary shadow-xs' : 'text-slate-600'
               }`}
             >
               {s === 'all' ? 'All Runs' : 'My Runs'}
@@ -240,95 +273,138 @@ export default function StudioRunsPage() {
                 <tr>
                   <th className="px-4 py-3 font-semibold">Status</th>
                   <th className="px-4 py-3 font-semibold">Asset</th>
-                  <th className="px-4 py-3 font-semibold hidden md:table-cell">Trace ID</th>
                   <th className="px-4 py-3 font-semibold">Latency</th>
                   <th className="px-4 py-3 font-semibold hidden sm:table-cell">Steps</th>
+                  <th className="px-4 py-3 font-semibold hidden md:table-cell">Ran At</th>
                   <th className="px-4 py-3 font-semibold text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {items.map((run) => (
-                  <tr key={run.trace_id} className="hover:bg-slate-50/70">
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <span
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold capitalize ${
-                          run.status === 'completed'
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : run.status === 'running'
-                              ? 'bg-blue-50 text-blue-700'
-                              : 'bg-rose-50 text-rose-700'
-                        }`}
-                      >
-                        {run.status === 'completed' ? (
-                          <CheckCircle2 className="h-3 w-3" />
-                        ) : run.status === 'running' ? (
-                          <Clock className="h-3 w-3 animate-spin" />
-                        ) : (
-                          <XCircle className="h-3 w-3" />
-                        )}
-                        {run.status}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2">
-                        {run.asset_type === 'agent' ? (
-                          <Bot className="h-3.5 w-3.5 text-violet-600 shrink-0" />
-                        ) : (
-                          <Workflow className="h-3.5 w-3.5 text-cyan-600 shrink-0" />
-                        )}
-                        {run.workflow_id ? (
-                          <Link
-                            href={`/studio/profile/${encodeURIComponent(run.workflow_id)}`}
-                            className="font-semibold text-slate-900 hover:text-violet-700"
-                          >
-                            {run.workflow_name}
-                          </Link>
-                        ) : (
-                          <span className="font-semibold text-slate-800">{run.workflow_name}</span>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 hidden md:table-cell font-mono text-slate-500">
-                      {run.trace_id.slice(0, 12)}…
-                    </td>
-                    <td className="px-4 py-3 font-mono text-slate-700">
-                      {Math.round(run.latency_ms)}ms
-                    </td>
-                    <td className="px-4 py-3 hidden sm:table-cell text-slate-600">
-                      {run.nodes_executed}
-                    </td>
-                    <td className="px-4 py-3 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => inspectTrace(run)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 text-slate-700 font-semibold hover:bg-violet-50 hover:text-violet-700 cursor-pointer"
+                {items.map((run) => {
+                  // Non-admin users can view tenant runs but are only permitted to stop/replay their own runs
+                  const isOwnRun = Boolean(userId) && String(run.user_id || '') === String(userId);
+                  const isOtherUsersRun = !isSystemAdmin && !isTenantAdmin && !isOwnRun;
+                  const canControlRun = canExecute && !isOtherUsersRun;
+                  const replayTooltip = isOtherUsersRun
+                    ? "Not allowed to replay another user's workflow"
+                    : !canExecute
+                      ? 'You do not have permission to execute workflows'
+                      : 'Replay execution';
+                  const stopTooltip = isOtherUsersRun
+                    ? "Not allowed to stop another user's workflow"
+                    : !canExecute
+                      ? 'You do not have permission to stop executions'
+                      : 'Stop running execution';
+
+                  return (
+                    <tr key={run.trace_id} className="hover:bg-slate-50/70">
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <span
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold capitalize ${
+                            run.status === 'completed'
+                              ? 'bg-emerald-50 text-emerald-700'
+                              : run.status === 'running'
+                                ? 'bg-blue-50 text-blue-700'
+                                : 'bg-rose-50 text-rose-700'
+                          }`}
                         >
-                          <Eye className="h-3 w-3" /> Inspect
-                        </button>
-                        {run.status === 'running' ? (
+                          {run.status === 'completed' ? (
+                            <CheckCircle2 className="h-3 w-3" />
+                          ) : run.status === 'running' ? (
+                            <Clock className="h-3 w-3 animate-spin" />
+                          ) : (
+                            <XCircle className="h-3 w-3" />
+                          )}
+                          {run.status}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-2">
+                          {run.asset_type === 'agent' ? (
+                            <Bot className="h-3.5 w-3.5 text-primary shrink-0" />
+                          ) : (
+                            <Workflow className="h-3.5 w-3.5 text-cyan-600 shrink-0" />
+                          )}
+                          {run.workflow_id ? (
+                            <Link
+                              href={`/studio/profile/${encodeURIComponent(run.workflow_id)}`}
+                              className="font-semibold text-slate-900 hover:text-primary"
+                            >
+                              {run.workflow_name}
+                            </Link>
+                          ) : (
+                            <span className="font-semibold text-slate-800">{run.workflow_name}</span>
+                          )}
+                        </div>
+                        {/* Run ID shown beneath Asset name with 1-click copy-to-clipboard */}
+                        <div className="mt-0.5 pl-5.5 flex items-center gap-1.5 text-[11px] font-mono text-slate-400">
+                          <span title={run.trace_id}>{run.trace_id}</span>
                           <button
                             type="button"
-                            disabled={stopMutation.isPending}
-                            onClick={() => stopMutation.mutate(run.trace_id)}
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-rose-200 text-rose-600 font-semibold hover:bg-rose-50 cursor-pointer"
+                            onClick={() => handleCopyRunId(run.trace_id)}
+                            aria-label={`Copy run ID ${run.trace_id}`}
+                            title="Copy Run ID"
+                            className="p-0.5 rounded text-slate-400 hover:text-primary hover:bg-primary/10 transition-colors cursor-pointer"
                           >
-                            <Square className="h-3 w-3" /> Stop
+                            {copiedTraceId === run.trace_id ? (
+                              <Check className="h-3 w-3 text-emerald-600" />
+                            ) : (
+                              <Copy className="h-3 w-3" />
+                            )}
                           </button>
-                        ) : (
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 font-mono text-slate-700 whitespace-nowrap">
+                        {Math.round(run.latency_ms)}ms
+                      </td>
+                      <td className="px-4 py-3 hidden sm:table-cell text-slate-600">
+                        {run.nodes_executed}
+                      </td>
+                      <td
+                        className="px-4 py-3 hidden md:table-cell text-slate-500 whitespace-nowrap"
+                        title={run.timestamp_iso || undefined}
+                      >
+                        {formatRelativeTime(run.timestamp_iso)}
+                      </td>
+                      <td className="px-4 py-3 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
                           <button
                             type="button"
-                            disabled={restartMutation.isPending}
-                            onClick={() => restartMutation.mutate(run.trace_id)}
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 text-slate-600 font-semibold hover:bg-slate-50 cursor-pointer"
+                            onClick={() => inspectTrace(run)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 text-slate-700 font-semibold hover:bg-primary/5 hover:text-primary cursor-pointer"
                           >
-                            <RefreshCw className="h-3 w-3" /> Replay
+                            <Eye className="h-3 w-3" /> Inspect
                           </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                          {run.status === 'running' ? (
+                            <span title={stopTooltip} className="inline-flex">
+                              <button
+                                type="button"
+                                disabled={!canControlRun || stopMutation.isPending}
+                                onClick={() => stopMutation.mutate(run.trace_id)}
+                                title={stopTooltip}
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-rose-200 text-rose-600 font-semibold hover:bg-rose-50 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                              >
+                                <Square className="h-3 w-3" /> Stop
+                              </button>
+                            </span>
+                          ) : (
+                            <span title={replayTooltip} className="inline-flex">
+                              <button
+                                type="button"
+                                disabled={!canControlRun || restartMutation.isPending}
+                                onClick={() => restartMutation.mutate(run.trace_id)}
+                                title={replayTooltip}
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 text-slate-600 font-semibold hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                              >
+                                <RefreshCw className="h-3 w-3" /> Replay
+                              </button>
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

@@ -196,7 +196,7 @@ export const CASE_CATEGORY_CONFIG: Record<CaseCategory, CategoryOption> = {
     id: 'constitutional',
     label: 'Constitutional / Writ',
     badge: 'Writ & Constitutional Law',
-    badgeColor: 'bg-purple-50 text-purple-800 border-purple-200',
+    badgeColor: 'bg-primary/5 text-primary border-primary/20',
     icon: Scale,
     courtDefault: 'High Court of Delhi (Writ Jurisdiction - Division Bench)',
     claimDefault: '500 MW Solar Power Project',
@@ -1541,18 +1541,18 @@ export default function LegalPilotInteractiveWorkspacePage() {
         dotBg: 'bg-blue-600',
         borderHover: 'hover:border-blue-400',
         borderBase: 'border-blue-200',
-        icon: '🗣️',
+        icon: <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />,
         label: 'Client Discussion',
         filterKey: 'client',
       };
     }
     if (type.includes('Counsel') || type.includes('Strategy')) {
       return {
-        pillBg: 'bg-purple-100 text-purple-900 border-purple-300',
-        dotBg: 'bg-purple-600',
-        borderHover: 'hover:border-purple-400',
-        borderBase: 'border-purple-200',
-        icon: '⚖️',
+        pillBg: 'bg-primary/10 text-primary border-primary/35',
+        dotBg: 'bg-primary',
+        borderHover: 'hover:border-primary/40',
+        borderBase: 'border-primary/20',
+        icon: <Scale className="h-3.5 w-3.5" aria-hidden="true" />,
         label: 'Counsel Strategy',
         filterKey: 'counsel',
       };
@@ -1563,7 +1563,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
         dotBg: 'bg-amber-500',
         borderHover: 'hover:border-amber-400',
         borderBase: 'border-amber-200/90',
-        icon: '🏛️',
+        icon: <Gavel className="h-3.5 w-3.5" aria-hidden="true" />,
         label: 'Court / Tribunal Hearing',
         filterKey: 'hearing',
       };
@@ -1574,7 +1574,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
         dotBg: 'bg-emerald-600',
         borderHover: 'hover:border-emerald-400',
         borderBase: 'border-emerald-200',
-        icon: '🤝',
+        icon: <Handshake className="h-3.5 w-3.5" aria-hidden="true" />,
         label: 'Settlement / Negotiation',
         filterKey: 'settlement',
       };
@@ -1587,10 +1587,10 @@ export default function LegalPilotInteractiveWorkspacePage() {
     ) {
       return {
         pillBg: 'bg-slate-100 text-slate-800 border-slate-300',
-        dotBg: 'bg-indigo-600',
+        dotBg: 'bg-primary',
         borderHover: 'hover:border-slate-400',
         borderBase: 'border-slate-200',
-        icon: '📝',
+        icon: <FileText className="h-3.5 w-3.5" aria-hidden="true" />,
         label: 'General Note / Milestone',
         filterKey: 'general',
       };
@@ -1600,7 +1600,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
       dotBg: 'bg-slate-500',
       borderHover: 'hover:border-slate-400',
       borderBase: 'border-slate-200',
-      icon: '📁',
+      icon: <FolderKanban className="h-3.5 w-3.5" aria-hidden="true" />,
       label: 'Others',
       filterKey: 'others',
     };
@@ -1759,13 +1759,13 @@ export default function LegalPilotInteractiveWorkspacePage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans antialiased flex flex-col selection:bg-indigo-100 selection:text-indigo-900">
+    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans antialiased flex flex-col selection:bg-primary/10 selection:text-primary">
       {/* --------------------------------------------------------------------- */}
       {/* 1. TOP GLOBAL BAR */}
       {/* --------------------------------------------------------------------- */}
       <header className="sticky top-0 z-30 bg-white border-b border-slate-200 px-6 py-2.5 flex items-center justify-between shadow-2xs">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-indigo-900 text-white flex items-center justify-center font-bold shadow-xs">
+          <div className="w-8 h-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center font-bold shadow-xs">
             <Scale className="w-4 h-4" />
           </div>
           <div>
@@ -1814,7 +1814,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
               </span>
               <button
                 onClick={() => setShowNewCaseModal(true)}
-                className="text-[11px] font-extrabold text-indigo-700 hover:text-indigo-900 flex items-center gap-1 cursor-pointer"
+                className="text-[11px] font-extrabold text-primary hover:text-primary/80 flex items-center gap-1 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>New Case</span>
@@ -1825,7 +1825,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
               <select
                 value={selectedCaseCode}
                 onChange={(e) => handleSwitchCase(e.target.value)}
-                className="w-full text-xs font-black p-3 pr-8 rounded-xl border border-slate-200 bg-slate-50 text-indigo-950 appearance-none focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer shadow-2xs"
+                className="w-full text-xs font-black p-3 pr-8 rounded-xl border border-slate-200 bg-slate-50 text-primary appearance-none focus:outline-none focus:ring-2 focus:ring-primary/35 cursor-pointer shadow-2xs"
               >
                 <option value="orion_v_delta">1. Orion v. Delta (₹1.85 Cr Supply Dispute)</option>
                 <option value="cloudnet_v_starlight">
@@ -1846,12 +1846,12 @@ export default function LegalPilotInteractiveWorkspacePage() {
           <div className="space-y-2">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100">
               <span className="text-xs font-extrabold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
-                <FileText className="w-3.5 h-3.5 text-indigo-700" />
+                <FileText className="w-3.5 h-3.5 text-primary" />
                 Evidence Vault ({activeMatter.documents.length})
               </span>
               <button
                 onClick={() => handleOpenAddEvidence()}
-                className="text-[10px] font-bold text-indigo-600 hover:text-indigo-800 cursor-pointer"
+                className="text-[10px] font-bold text-primary hover:text-primary/80 cursor-pointer"
               >
                 + Upload
               </button>
@@ -1865,11 +1865,11 @@ export default function LegalPilotInteractiveWorkspacePage() {
                     setSelectedDocForDrawer(doc);
                     setIsEditingDoc(false);
                   }}
-                  className="p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-indigo-50/50 hover:border-indigo-200 transition text-xs flex items-start gap-2 cursor-pointer group"
+                  className="p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-primary/5 hover:border-primary/40 transition text-xs flex items-start gap-2 cursor-pointer group"
                 >
-                  <FileSearch className="w-3.5 h-3.5 text-indigo-700 shrink-0 mt-0.5" />
+                  <FileSearch className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />
                   <div className="flex-1 min-w-0">
-                    <div className="font-bold text-slate-900 group-hover:text-indigo-900 truncate">
+                    <div className="font-bold text-slate-900 group-hover:text-primary/80 truncate">
                       {doc.filename}
                     </div>
                     <div className="text-[10px] text-slate-500 flex items-center gap-1.5 mt-0.5">
@@ -1886,11 +1886,11 @@ export default function LegalPilotInteractiveWorkspacePage() {
                         handleStartEditDoc(doc);
                       }}
                       title="Edit Document"
-                      className="p-1 rounded-md text-slate-400 hover:text-indigo-700 hover:bg-white transition cursor-pointer"
+                      className="p-1 rounded-md text-slate-400 hover:text-primary/80 hover:bg-white transition cursor-pointer"
                     >
                       <Edit3 className="w-3 h-3" />
                     </button>
-                    <span className="text-[10px] text-indigo-600 font-bold">View</span>
+                    <span className="text-[10px] text-primary font-bold">View</span>
                   </div>
                 </div>
               ))}
@@ -1901,7 +1901,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
           <div className="space-y-3 pt-2">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100">
               <span className="text-xs font-extrabold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-indigo-700" />
+                <Clock className="w-3.5 h-3.5 text-primary" />
                 Case Timeline ({sortedTimeline.length})
               </span>
               <button
@@ -1926,7 +1926,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                       className={`absolute -left-[14px] top-2.5 w-2.5 h-2.5 rounded-full ring-4 ring-white ${style.dotBg}`}
                     ></div>
                     <div className="flex items-center justify-between gap-1">
-                      <div className="font-black text-[11px] text-indigo-900 flex items-center gap-1.5">
+                      <div className="font-black text-[11px] text-primary flex items-center gap-1.5">
                         <span>{style.icon}</span>
                         <span>{event.date}</span>
                       </div>
@@ -1936,7 +1936,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                         {style.label}
                       </span>
                     </div>
-                    <div className="font-bold text-slate-900 mt-0.5 leading-snug group-hover:text-indigo-950">
+                    <div className="font-bold text-slate-900 mt-0.5 leading-snug group-hover:text-primary">
                       {event.title}
                     </div>
                     <p className="text-[11px] text-slate-600 mt-0.5 leading-tight line-clamp-2">
@@ -1949,8 +1949,8 @@ export default function LegalPilotInteractiveWorkspacePage() {
                       </div>
                     )}
                     {event.next_date && (
-                      <div className="mt-1 flex items-center gap-1 text-[10px] font-bold text-indigo-800">
-                        <Calendar className="w-3 h-3 text-indigo-600" />
+                      <div className="mt-1 flex items-center gap-1 text-[10px] font-bold text-primary">
+                        <Calendar className="w-3 h-3 text-primary" />
                         <span>Next Date: {event.next_date}</span>
                       </div>
                     )}
@@ -1979,7 +1979,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                   <span>›</span>
                   <span className="text-slate-900 font-bold">{activeMatter.matter_status}</span>
                   <span className="text-slate-300">·</span>
-                  <span className="font-mono text-[11px] font-bold text-indigo-900 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-md">
+                  <span className="font-mono text-[11px] font-bold text-primary bg-primary/5 border border-primary/20 px-2 py-0.5 rounded-md">
                     ID: {activeMatter.id}
                   </span>
                   {activeMatter.created_by_user_id && (
@@ -1992,7 +1992,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                     </span>
                   )}
                 </div>
-                <h1 className="text-xl sm:text-2xl font-black text-indigo-950 tracking-tight">
+                <h1 className="text-xl sm:text-2xl font-black text-primary tracking-tight">
                   {activeMatter.case_title}
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-600">{activeMatter.case_subtitle}</p>
@@ -2001,9 +2001,9 @@ export default function LegalPilotInteractiveWorkspacePage() {
               <div className="flex items-center gap-2 self-start sm:self-center">
                 <button
                   onClick={() => setIsSimilarCasesModalOpen(true)}
-                  className="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 font-extrabold text-xs flex items-center gap-1.5 transition shadow-2xs cursor-pointer shrink-0"
+                  className="px-3 py-2 rounded-xl bg-primary/5 hover:bg-primary/15 text-primary border border-primary/20 font-extrabold text-xs flex items-center gap-1.5 transition shadow-2xs cursor-pointer shrink-0"
                 >
-                  <Scale className="w-3.5 h-3.5 text-indigo-700" />
+                  <Scale className="w-3.5 h-3.5 text-primary" />
                   <span>Similar Cases</span>
                 </button>
                 <button
@@ -2019,11 +2019,11 @@ export default function LegalPilotInteractiveWorkspacePage() {
                     setEvidenceDescription(activeMatter.sample_enrichment_text);
                     setEvidenceTags('WhatsApp Export, Admission, Section 18');
                   }}
-                  className="px-3.5 py-2 rounded-xl bg-indigo-900 hover:bg-indigo-950 text-white font-extrabold text-xs flex items-center gap-2 transition shadow-xs cursor-pointer shrink-0"
+                  className="px-3.5 py-2 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-extrabold text-xs flex items-center gap-2 transition shadow-xs cursor-pointer shrink-0"
                 >
-                  <Upload className="w-3.5 h-3.5 text-indigo-300" />
+                  <Upload className="w-3.5 h-3.5 text-primary-foreground/80" />
                   <span>Add Documents</span>
-                  <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-indigo-800 text-indigo-200">
+                  <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-primary/80 text-primary-foreground/90">
                     Demo
                   </span>
                 </button>
@@ -2033,7 +2033,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
             {/* Matter Summary & Legal Issues (Simplified & Uncluttered) */}
             <div className="p-4 rounded-2xl border border-slate-200/80 bg-slate-50/60 space-y-1.5">
               <div className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                {/* <Scale className="w-4 h-4 text-indigo-600" /> */}
+                {/* <Scale className="w-4 h-4 text-primary" /> */}
                 <span>Case Overview & Substantive Legal Claims</span>
               </div>
               <p className="text-xs sm:text-base font-black text-slate-800 leading-relaxed">
@@ -2052,9 +2052,9 @@ export default function LegalPilotInteractiveWorkspacePage() {
                       setSelectedReckoner(reck);
                       setReckonerTab('summary');
                     }}
-                    className="px-3.5 py-2 rounded-xl text-sm font-bold bg-indigo-50/80 hover:bg-indigo-100 text-indigo-950 border border-indigo-200/80 transition cursor-pointer flex items-center gap-1.5 shadow-2xs"
+                    className="px-3.5 py-2 rounded-xl text-sm font-bold bg-primary/5 hover:bg-primary/15 text-primary border border-primary/20 transition cursor-pointer flex items-center gap-1.5 shadow-2xs"
                   >
-                    <span className="text-indigo-700 font-black">§</span>
+                    <span className="text-primary font-black">§</span>
                     <span>{reck.short_label}</span>
                   </button>
                 ))}
@@ -2164,7 +2164,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                     </h4>
                     <button
                       onClick={handleOpenAddParty}
-                      className="px-3.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-900 font-extrabold text-sm flex items-center gap-1.5 border border-indigo-200 cursor-pointer"
+                      className="px-3.5 py-1.5 rounded-lg bg-primary/5 hover:bg-primary/15 text-primary font-extrabold text-sm flex items-center gap-1.5 border border-primary/20 cursor-pointer"
                     >
                       <Plus className="w-4 h-4" />
                       <span>Add Party</span>
@@ -2180,7 +2180,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                       >
                         <div>
                           <div className="flex items-center justify-between">
-                            <span className="text-xs font-black uppercase px-2.5 py-0.5 rounded-md bg-indigo-100 text-indigo-900">
+                            <span className="text-xs font-black uppercase px-2.5 py-0.5 rounded-md bg-primary/10 text-primary">
                               {p.role}
                             </span>
                             <div className="flex items-center gap-1 opacity-80 group-hover:opacity-100 transition">
@@ -2227,7 +2227,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                   {/* Forum & Claim Scope Summary */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                     <div className="p-3.5 rounded-xl border border-slate-200 bg-white">
-                      <div className="text-xs font-black uppercase px-2.5 py-0.5 rounded-md bg-indigo-100 text-indigo-900">
+                      <div className="text-xs font-black uppercase px-2.5 py-0.5 rounded-md bg-primary/10 text-primary">
                         Court / Forum Jurisdiction
                       </div>
                       <div className="font-black text-slate-900 mt-1 text-sm">
@@ -2235,10 +2235,10 @@ export default function LegalPilotInteractiveWorkspacePage() {
                       </div>
                     </div>
                     <div className="p-3.5 rounded-xl border border-slate-200 bg-white">
-                      <div className="text-xs font-black uppercase px-2.5 py-0.5 rounded-md bg-indigo-100 text-indigo-900">
+                      <div className="text-xs font-black uppercase px-2.5 py-0.5 rounded-md bg-primary/10 text-primary">
                         Total Claim Amount / Financial Scope
                       </div>
-                      <div className="font-black text-indigo-950 mt-1 text-sm">
+                      <div className="font-black text-primary mt-1 text-sm">
                         {activeMatter.claim_amount}
                       </div>
                     </div>
@@ -2252,10 +2252,10 @@ export default function LegalPilotInteractiveWorkspacePage() {
                         k !== 'claim_valuation' &&
                         k !== 'court_complex',
                     ).length > 0 && (
-                      <div className="p-4 rounded-xl border border-indigo-100 bg-indigo-50/40 space-y-2 pt-3">
-                        <div className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-900 flex items-center justify-between">
+                      <div className="p-4 rounded-xl border border-primary/20 bg-primary/5 space-y-2 pt-3">
+                        <div className="text-[10px] font-extrabold uppercase tracking-wider text-primary flex items-center justify-between">
                           <span>Domain Schema Fields (Configured & Case-Specific)</span>
-                          <span className="text-[9px] text-indigo-700 bg-white px-2 py-0.5 rounded-md border border-indigo-200 font-mono">
+                          <span className="text-[9px] text-primary bg-white px-2 py-0.5 rounded-md border border-primary/20 font-mono">
                             ID: {activeMatter.id}
                           </span>
                         </div>
@@ -2307,7 +2307,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                     <h3 className="font-black text-sm sm:text-sm text-amber-950 tracking-tight">
                       Case Activity Log & Full Timeline Flow ({sortedTimeline.length} Updates)
                     </h3>
-                    <p className="text-sm sm:text-base text-amber-850/80 font-medium mt-1">
+                    <p className="text-sm sm:text-base text-on-warning-container/80 font-medium mt-1">
                       Complete chronology of court orders, pleadings filed, client communications,
                       and interim hearings.
                     </p>
@@ -2333,7 +2333,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                         onClick={() => setTimelineFilter('all')}
                         className={`px-3 py-1.5 rounded-xl text-sm font-extrabold transition cursor-pointer ${
                           timelineFilter === 'all'
-                            ? 'bg-indigo-900 text-white shadow-2xs'
+                            ? 'bg-primary text-primary-foreground shadow-2xs'
                             : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
                         }`}
                       >
@@ -2344,7 +2344,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                         onClick={() => setTimelineFilter('client')}
                         className={`px-3 py-1.5 rounded-xl text-sm font-bold transition cursor-pointer ${
                           timelineFilter === 'client'
-                            ? 'bg-indigo-900 text-white shadow-2xs'
+                            ? 'bg-primary text-primary-foreground shadow-2xs'
                             : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
                         }`}
                       >
@@ -2355,7 +2355,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                         onClick={() => setTimelineFilter('counsel')}
                         className={`px-3 py-1.5 rounded-xl text-sm font-bold transition cursor-pointer ${
                           timelineFilter === 'counsel'
-                            ? 'bg-indigo-900 text-white shadow-2xs'
+                            ? 'bg-primary text-primary-foreground shadow-2xs'
                             : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
                         }`}
                       >
@@ -2366,7 +2366,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                         onClick={() => setTimelineFilter('hearing')}
                         className={`px-3 py-1.5 rounded-xl text-sm font-bold transition cursor-pointer ${
                           timelineFilter === 'hearing'
-                            ? 'bg-indigo-900 text-white shadow-2xs'
+                            ? 'bg-primary text-primary-foreground shadow-2xs'
                             : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
                         }`}
                       >
@@ -2377,7 +2377,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                         onClick={() => setTimelineFilter('settlement')}
                         className={`px-3 py-1.5 rounded-xl text-sm font-bold transition cursor-pointer ${
                           timelineFilter === 'settlement'
-                            ? 'bg-indigo-900 text-white shadow-2xs'
+                            ? 'bg-primary text-primary-foreground shadow-2xs'
                             : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
                         }`}
                       >
@@ -2388,7 +2388,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                         onClick={() => setTimelineFilter('others')}
                         className={`px-3 py-1.5 rounded-xl text-sm font-bold transition cursor-pointer ${
                           timelineFilter === 'others'
-                            ? 'bg-indigo-900 text-white shadow-2xs'
+                            ? 'bg-primary text-primary-foreground shadow-2xs'
                             : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
                         }`}
                       >
@@ -2483,7 +2483,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                               {event.people_involved && event.people_involved.length > 0 && (
                                 <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
                                   <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider flex items-center gap-1">
-                                    <Users className="w-3 h-3 text-indigo-700" />
+                                    <Users className="w-3 h-3 text-primary" />
                                     <span>People Involved:</span>
                                   </span>
                                   {event.people_involved.map((person, pIdx) => (
@@ -2500,7 +2500,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                               {(event.bench_direction || event.key_action) && (
                                 <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 text-xs space-y-1">
                                   <div className="font-extrabold text-amber-900 flex items-center gap-1.5">
-                                    <span>⚡ Key Decision / Action / Direction:</span>
+                                    <span className="inline-flex items-center gap-1"><Zap className="h-3.5 w-3.5" aria-hidden="true" /> Key Decision / Action / Direction:</span>
                                   </div>
                                   <p className="text-amber-950 font-medium leading-relaxed">
                                     {event.bench_direction || event.key_action}
@@ -2527,13 +2527,13 @@ export default function LegalPilotInteractiveWorkspacePage() {
                                     </>
                                   ) : (
                                     <span className="italic text-slate-500 font-medium">
-                                      📝 Direct Note / Memo (No document attached)
+                                      <FileText className="inline h-3.5 w-3.5 mr-1" aria-hidden="true" />Direct Note / Memo (No document attached)
                                     </span>
                                   )}
                                 </div>
                                 {event.next_date && (
-                                  <div className="flex items-center gap-1.5 font-bold text-indigo-900 bg-indigo-50 px-2.5 py-1 rounded-lg border border-indigo-200">
-                                    <Calendar className="w-3.5 h-3.5 text-indigo-600" />
+                                  <div className="flex items-center gap-1.5 font-bold text-primary bg-primary/5 px-2.5 py-1 rounded-lg border border-primary/20">
+                                    <Calendar className="w-3.5 h-3.5 text-primary" />
                                     <span>Next Date: {event.next_date}</span>
                                   </div>
                                 )}
@@ -2591,7 +2591,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                     </h4>
                     <button
                       onClick={() => handleOpenAddEvidence()}
-                      className="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-900 font-extrabold text-xs flex items-center gap-1 border border-indigo-200 cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg bg-primary/5 hover:bg-primary/15 text-primary font-extrabold text-xs flex items-center gap-1 border border-primary/20 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>Add Evidence</span>
@@ -2618,7 +2618,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                             setSelectedDocForDrawer(doc);
                             setIsEditingDoc(false);
                           }}
-                          className="p-4 rounded-2xl border border-slate-200 bg-white hover:bg-indigo-50/40 hover:border-indigo-300 transition shadow-2xs cursor-pointer group flex flex-col justify-between space-y-2.5"
+                          className="p-4 rounded-2xl border border-slate-200 bg-white hover:bg-primary/5 hover:border-primary/40 transition shadow-2xs cursor-pointer group flex flex-col justify-between space-y-2.5"
                         >
                           <div>
                             <div className="flex items-center justify-between gap-1.5">
@@ -2632,7 +2632,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                                         : 'bg-rose-50 text-rose-900 border-rose-200'
                                   }`}
                                 >
-                                  {isImg ? '🖼️ IMG' : isMd ? '📝 MD' : '📄 PDF'}
+                                  {isImg ? 'IMG' : isMd ? 'MD' : 'PDF'}
                                 </span>
                                 <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">
                                   {doc.pages} {doc.pages === 1 ? 'Page' : 'Pages'}
@@ -2645,13 +2645,13 @@ export default function LegalPilotInteractiveWorkspacePage() {
                                     e.stopPropagation();
                                     handleStartEditDoc(doc);
                                   }}
-                                  className="text-[10px] text-slate-500 hover:text-indigo-700 font-bold flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-indigo-50 border border-transparent hover:border-indigo-200 transition cursor-pointer"
+                                  className="text-[10px] text-slate-500 hover:text-primary/80 font-bold flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-primary/5 border border-transparent hover:border-primary/40 transition cursor-pointer"
                                   title="Edit Document"
                                 >
                                   <Edit3 className="w-2.5 h-2.5" />
                                   <span>Edit</span>
                                 </button>
-                                <span className="text-[10px] text-indigo-600 font-bold group-hover:underline flex items-center gap-0.5 shrink-0">
+                                <span className="text-[10px] text-primary font-bold group-hover:underline flex items-center gap-0.5 shrink-0">
                                   <span>Inspect</span>
                                   <span>→</span>
                                 </span>
@@ -2665,7 +2665,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                               >
                                 {doc.filename}
                               </div>
-                              <div className="text-[11px] text-indigo-900 font-bold mt-0.5">
+                              <div className="text-[11px] text-primary font-bold mt-0.5">
                                 {doc.doc_type}
                               </div>
                               {doc.provenance && (
@@ -2716,30 +2716,30 @@ export default function LegalPilotInteractiveWorkspacePage() {
             {/* =============================================================== */}
             {/* STAGE 4: AI VERIFIED FACTS (PASTEL INDIGO) */}
             {/* =============================================================== */}
-            <div className="bg-white rounded-2xl border border-indigo-200/90 shadow-xs overflow-hidden transition-all">
+            <div className="bg-white rounded-2xl border border-primary/20 shadow-xs overflow-hidden transition-all">
               <button
                 onClick={() => toggleStage(4)}
-                className={`w-full p-5 sm:p-5.5 bg-gradient-to-r from-indigo-50 via-slate-100/60 to-indigo-50 hover:from-indigo-100/80 hover:to-slate-100/80 flex items-center justify-between text-left transition cursor-pointer ${
+                className={`w-full p-5 sm:p-5.5 bg-gradient-to-r from-secondary via-slate-100/60 to-secondary hover:from-primary/10 hover:to-slate-100/80 flex items-center justify-between text-left transition cursor-pointer ${
                   openStages[4]
-                    ? 'rounded-t-2xl rounded-b-none border-b border-indigo-100'
+                    ? 'rounded-t-2xl rounded-b-none border-b border-primary/20'
                     : 'rounded-2xl'
                 }`}
               >
                 <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-indigo-200/90 text-indigo-950 border border-indigo-300 font-black text-base sm:text-lg flex items-center justify-center shadow-2xs shrink-0">
+                  <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-primary/15 text-primary border border-primary/35 font-black text-base sm:text-lg flex items-center justify-center shadow-2xs shrink-0">
                     4
                   </div>
                   <div>
-                    <h3 className="font-black text-sm sm:text-sm text-indigo-950 tracking-tight">
+                    <h3 className="font-black text-sm sm:text-sm text-primary tracking-tight">
                       AI Verified Facts & Statutory Cross-References (BNS/IPC, BNSS/CrPC, BSA/IEA)
                     </h3>
-                    <p className="text-sm sm:text-base text-indigo-850/80 font-medium mt-1">
+                    <p className="text-sm sm:text-base text-primary/80 font-medium mt-1">
                       {activeMatter.facts.length} core facts with source links & substantive Indian
                       legal provisions.
                     </p>
                   </div>
                 </div>
-                <div className="p-2 rounded-xl bg-indigo-100/80 text-indigo-800 border border-indigo-200 shrink-0 ml-3">
+                <div className="p-2 rounded-xl bg-primary/10 text-primary border border-primary/20 shrink-0 ml-3">
                   {openStages[4] ? (
                     <ChevronUp className="w-4 h-4" />
                   ) : (
@@ -2830,7 +2830,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                           isClosed
                             ? 'bg-emerald-50/40 border-emerald-200'
                             : gap.severity === 'High'
-                              ? 'bg-white border-slate-200 hover:border-indigo-300'
+                              ? 'bg-white border-slate-200 hover:border-primary/40'
                               : 'bg-white border-slate-200'
                         }`}
                       >
@@ -2841,7 +2841,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                                 className={`px-2 py-0.5 rounded text-[10px] font-extrabold uppercase ${
                                   isClosed
                                     ? 'bg-emerald-100 text-emerald-800'
-                                    : 'bg-indigo-100 text-indigo-900'
+                                    : 'bg-primary/10 text-primary'
                                 }`}
                               >
                                 {gap.status}
@@ -2892,9 +2892,9 @@ export default function LegalPilotInteractiveWorkspacePage() {
                           {isOpen && (
                             <button
                               onClick={() => handleRemedialCTA(gap)}
-                              className="px-4 py-2.5 rounded-xl bg-indigo-900 hover:bg-indigo-950 text-white font-extrabold text-xs transition shadow-2xs flex items-center gap-1.5 self-start sm:self-center shrink-0 cursor-pointer"
+                              className="px-4 py-2.5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-extrabold text-xs transition shadow-2xs flex items-center gap-1.5 self-start sm:self-center shrink-0 cursor-pointer"
                             >
-                              <Sparkles className="w-3.5 h-3.5 text-indigo-300" />
+                              <Sparkles className="w-3.5 h-3.5 text-primary-foreground/80" />
                               <span>{gap.remedial_cta_label}</span>
                             </button>
                           )}
@@ -2909,29 +2909,29 @@ export default function LegalPilotInteractiveWorkspacePage() {
             {/* =============================================================== */}
             {/* STAGE 6: STRATEGY BRANCHES (PASTEL PURPLE / LAVENDER) */}
             {/* =============================================================== */}
-            <div className="bg-white rounded-2xl border border-purple-200/90 shadow-xs overflow-hidden transition-all">
+            <div className="bg-white rounded-2xl border border-primary/20 shadow-xs overflow-hidden transition-all">
               <button
                 onClick={() => toggleStage(6)}
-                className={`w-full p-5 sm:p-5.5 bg-gradient-to-r from-purple-50 via-fuchsia-50/50 to-purple-50 hover:from-purple-100/80 hover:to-fuchsia-100/80 flex items-center justify-between text-left transition cursor-pointer ${
+                className={`w-full p-5 sm:p-5.5 bg-gradient-to-r from-secondary via-primary/5 to-secondary hover:from-primary/10 hover:to-primary/5 flex items-center justify-between text-left transition cursor-pointer ${
                   openStages[6]
-                    ? 'rounded-t-2xl rounded-b-none border-b border-purple-100'
+                    ? 'rounded-t-2xl rounded-b-none border-b border-primary/20'
                     : 'rounded-2xl'
                 }`}
               >
                 <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-purple-200/90 text-purple-950 border border-purple-300 font-black text-base sm:text-lg flex items-center justify-center shadow-2xs shrink-0">
+                  <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-primary/15 text-primary border border-primary/35 font-black text-base sm:text-lg flex items-center justify-center shadow-2xs shrink-0">
                     6
                   </div>
                   <div>
-                    <h3 className="font-black text-sm sm:text-sm text-purple-950 tracking-tight">
+                    <h3 className="font-black text-sm sm:text-sm text-primary tracking-tight">
                       Strategy Branches & First-Draft Court Pleadings Generator
                     </h3>
-                    <p className="text-lg sm:text-sm text-purple-850/80 font-medium mt-1">
+                    <p className="text-lg sm:text-sm text-primary/80 font-medium mt-1">
                       Categorized procedural options & instant pre-filled Indian legal notices.
                     </p>
                   </div>
                 </div>
-                <div className="p-2 rounded-xl bg-purple-100/80 text-purple-800 border border-purple-200 shrink-0 ml-3">
+                <div className="p-2 rounded-xl bg-primary/10 text-primary border border-primary/20 shrink-0 ml-3">
                   {openStages[6] ? (
                     <ChevronUp className="w-4 h-4" />
                   ) : (
@@ -2953,12 +2953,12 @@ export default function LegalPilotInteractiveWorkspacePage() {
                             {act.category}
                           </span>
                           {act.recommended_tag && (
-                            <span className="text-[10px] font-extrabold px-2 py-0.5 rounded bg-indigo-900 text-white">
+                            <span className="text-[10px] font-extrabold px-2 py-0.5 rounded bg-primary text-primary-foreground">
                               {act.recommended_tag}
                             </span>
                           )}
                         </div>
-                        <span className="text-xs font-bold text-indigo-900">
+                        <span className="text-xs font-bold text-primary">
                           Feasibility: {act.feasibility_score}%
                         </span>
                       </div>
@@ -2988,9 +2988,9 @@ export default function LegalPilotInteractiveWorkspacePage() {
                             setCurrentDraft(draft);
                             setShowDraftModal(true);
                           }}
-                          className="px-3.5 py-1.5 rounded-lg bg-indigo-900 text-white text-xs font-bold hover:bg-indigo-950 cursor-pointer flex items-center gap-1.5"
+                          className="px-3.5 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 cursor-pointer flex items-center gap-1.5"
                         >
-                          <FileText className="w-3.5 h-3.5 text-indigo-300" />
+                          <FileText className="w-3.5 h-3.5 text-primary-foreground/80" />
                           <span>Generate First-Draft Notice</span>
                         </button>
                       </div>
@@ -3011,7 +3011,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
           <div className="bg-white w-full max-w-xl h-full shadow-2xl border-l border-slate-200 flex flex-col animate-slideLeft">
             <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
               <div>
-                <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-indigo-100 text-indigo-900">
+                <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-primary/10 text-primary">
                   {selectedReckoner.act_name}
                 </span>
                 <h3 className="font-extrabold text-base text-slate-900 mt-1">
@@ -3032,7 +3032,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                 onClick={() => setReckonerTab('summary')}
                 className={`pb-2.5 px-3 text-xs font-extrabold border-b-2 transition cursor-pointer ${
                   reckonerTab === 'summary'
-                    ? 'border-indigo-900 text-indigo-950 font-black'
+                    ? 'border-primary text-primary font-black'
                     : 'border-transparent text-slate-500 hover:text-slate-900'
                 }`}
               >
@@ -3042,7 +3042,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                 onClick={() => setReckonerTab('bare_act')}
                 className={`pb-2.5 px-3 text-xs font-extrabold border-b-2 transition cursor-pointer ${
                   reckonerTab === 'bare_act'
-                    ? 'border-indigo-900 text-indigo-950 font-black'
+                    ? 'border-primary text-primary font-black'
                     : 'border-transparent text-slate-500 hover:text-slate-900'
                 }`}
               >
@@ -3054,11 +3054,11 @@ export default function LegalPilotInteractiveWorkspacePage() {
               {reckonerTab === 'summary' ? (
                 /* TAB 1: SUMMARY FORM */
                 <div className="space-y-4">
-                  <div className="p-4 rounded-xl bg-indigo-50 border border-indigo-200">
-                    <strong className="text-[10px] font-extrabold uppercase text-indigo-900 block mb-1">
+                  <div className="p-4 rounded-xl bg-primary/5 border border-primary/20">
+                    <strong className="text-[10px] font-extrabold uppercase text-primary block mb-1">
                       Core Legal Rule:
                     </strong>
-                    <p className="text-indigo-950 font-medium leading-relaxed">
+                    <p className="text-primary font-medium leading-relaxed">
                       {selectedReckoner.summary_view.core_legal_rule}
                     </p>
                   </div>
@@ -3156,7 +3156,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
               <div className="flex items-center gap-2.5 min-w-0">
                 <div
                   className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold shrink-0 ${
-                    isEditingDoc ? 'bg-amber-100 text-amber-900' : 'bg-indigo-100 text-indigo-900'
+                    isEditingDoc ? 'bg-amber-100 text-amber-900' : 'bg-primary/10 text-primary'
                   }`}
                 >
                   {isEditingDoc ? <Edit3 className="w-4 h-4" /> : <FileText className="w-4 h-4" />}
@@ -3184,9 +3184,9 @@ export default function LegalPilotInteractiveWorkspacePage() {
                 {!isEditingDoc ? (
                   <button
                     onClick={() => handleStartEditDoc()}
-                    className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-indigo-50 text-indigo-900 font-bold text-xs flex items-center gap-1.5 shadow-2xs transition cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-primary/5 text-primary font-bold text-xs flex items-center gap-1.5 shadow-2xs transition cursor-pointer"
                   >
-                    <Edit3 className="w-3.5 h-3.5 text-indigo-700" />
+                    <Edit3 className="w-3.5 h-3.5 text-primary" />
                     <span>Edit</span>
                   </button>
                 ) : (
@@ -3225,7 +3225,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                         value={editDocFilename}
                         onChange={(e) => setEditDocFilename(e.target.value)}
                         placeholder="e.g. Joint_Inspection_Report.pdf"
-                        className="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                        className="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-primary/35 focus:border-primary"
                       />
                     </div>
 
@@ -3236,7 +3236,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                       <select
                         value={editDocType}
                         onChange={(e) => setEditDocType(e.target.value)}
-                        className="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer"
+                        className="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-primary/35 focus:border-primary cursor-pointer"
                       >
                         <option value="Commercial Contract">Commercial Contract / Agreement</option>
                         <option value="First Information Report (FIR)">
@@ -3277,7 +3277,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                       <select
                         value={editDocProvenance}
                         onChange={(e) => setEditDocProvenance(e.target.value)}
-                        className="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer"
+                        className="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-primary/35 focus:border-primary cursor-pointer"
                       >
                         <option value="Client Direct Submission">Client Direct Submission</option>
                         <option value="Opposing Party Production">Opposing Party Production</option>
@@ -3297,7 +3297,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                         onChange={(e) =>
                           setEditDocStatus(e.target.value as 'Parsed' | 'Supplemental')
                         }
-                        className="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer"
+                        className="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-primary/35 focus:border-primary cursor-pointer"
                       >
                         <option value="Parsed">Parsed & Indexed</option>
                         <option value="Supplemental">Supplemental Evidence</option>
@@ -3311,7 +3311,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                         value={editDocDate}
                         onChange={(e) => setEditDocDate(e.target.value)}
                         placeholder="e.g. Today or 14-Aug-2024"
-                        className="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                        className="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-primary/35 focus:border-primary"
                       />
                     </div>
                   </div>
@@ -3324,7 +3324,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                         min={1}
                         value={editDocPages}
                         onChange={(e) => setEditDocPages(Number(e.target.value) || 1)}
-                        className="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                        className="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-primary/35 focus:border-primary"
                       />
                     </div>
 
@@ -3335,7 +3335,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                         value={editDocFileSize}
                         onChange={(e) => setEditDocFileSize(e.target.value)}
                         placeholder="e.g. 1.2 MB"
-                        className="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                        className="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-primary/35 focus:border-primary"
                       />
                     </div>
                   </div>
@@ -3350,7 +3350,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                       value={editDocDescription}
                       onChange={(e) => setEditDocDescription(e.target.value)}
                       placeholder="Describe what this evidence establishes in terms of claims, liabilities or defenses..."
-                      className="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 leading-relaxed"
+                      className="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-primary/35 focus:border-primary leading-relaxed"
                     />
                   </div>
 
@@ -3358,7 +3358,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
                       <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                        <Tag className="w-3.5 h-3.5 text-indigo-700" />
+                        <Tag className="w-3.5 h-3.5 text-primary" />
                         <span>Evidence Tags (Comma-Separated)</span>
                       </label>
                       <span className="text-[10px] text-slate-400">
@@ -3370,7 +3370,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                       value={editDocTags}
                       onChange={(e) => setEditDocTags(e.target.value)}
                       placeholder="Contract, Annexure-B, Bank Guarantee, Section 18 Admission"
-                      className="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                      className="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-primary/35 focus:border-primary"
                     />
                     <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
                       <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">
@@ -3388,11 +3388,11 @@ export default function LegalPilotInteractiveWorkspacePage() {
                             onClick={() => handleToggleEditDocTag(tag)}
                             className={`text-[10px] font-bold px-2 py-0.5 rounded-lg border transition cursor-pointer flex items-center gap-1 ${
                               isSelected
-                                ? 'bg-indigo-100 text-indigo-950 border-indigo-300 shadow-2xs'
+                                ? 'bg-primary/10 text-primary border-primary/35 shadow-2xs'
                                 : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100 hover:text-slate-900'
                             }`}
                           >
-                            <span>{isSelected ? '✓' : '+'}</span>
+                            <span>{isSelected ? <Check className="h-3 w-3" aria-hidden="true" /> : <Plus className="h-3 w-3" aria-hidden="true" />}</span>
                             <span>{tag}</span>
                           </button>
                         );
@@ -3404,13 +3404,13 @@ export default function LegalPilotInteractiveWorkspacePage() {
                   <div className="space-y-3 pt-2">
                     <div className="flex items-center justify-between">
                       <label className="text-xs font-extrabold uppercase text-slate-700 flex items-center gap-1.5">
-                        <FileCode className="w-3.5 h-3.5 text-indigo-700" />
+                        <FileCode className="w-3.5 h-3.5 text-primary" />
                         <span>Extracted Clauses & Legal Impact ({editDocClauses.length})</span>
                       </label>
                       <button
                         type="button"
                         onClick={handleAddClauseToDoc}
-                        className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-900 border border-indigo-200 hover:bg-indigo-100 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg bg-primary/5 text-primary border border-primary/20 hover:bg-primary/15 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
                       >
                         <Plus className="w-3 h-3" />
                         <span>Add Clause</span>
@@ -3437,7 +3437,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                                     handleUpdateClauseField(idx, 'clause_number', e.target.value)
                                   }
                                   placeholder="Clause Ref (e.g. Clause 4.2)"
-                                  className="text-xs font-bold bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-indigo-950 focus:outline-hidden focus:ring-1 focus:ring-indigo-500"
+                                  className="text-xs font-bold bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-primary focus:outline-hidden focus:ring-1 focus:ring-primary/35"
                                 />
                                 <input
                                   type="text"
@@ -3446,7 +3446,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                                     handleUpdateClauseField(idx, 'clause_title', e.target.value)
                                   }
                                   placeholder="Clause Title (e.g. Liquidated Damages)"
-                                  className="text-xs font-bold bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-800 focus:outline-hidden focus:ring-1 focus:ring-indigo-500"
+                                  className="text-xs font-bold bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-800 focus:outline-hidden focus:ring-1 focus:ring-primary/35"
                                 />
                               </div>
                               <button
@@ -3470,7 +3470,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                                   handleUpdateClauseField(idx, 'extracted_snippet', e.target.value)
                                 }
                                 placeholder="Verbatim quote or clause language..."
-                                className="w-full text-xs font-serif italic bg-white border border-slate-200 rounded-lg p-2 text-slate-800 focus:outline-hidden focus:ring-1 focus:ring-indigo-500"
+                                className="w-full text-xs font-serif italic bg-white border border-slate-200 rounded-lg p-2 text-slate-800 focus:outline-hidden focus:ring-1 focus:ring-primary/35"
                               />
                             </div>
 
@@ -3485,7 +3485,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                                   handleUpdateClauseField(idx, 'legal_impact', e.target.value)
                                 }
                                 placeholder="e.g. Limits liability to 5% of total contract value."
-                                className="w-full text-xs font-medium bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-emerald-900 focus:outline-hidden focus:ring-1 focus:ring-indigo-500"
+                                className="w-full text-xs font-medium bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-emerald-900 focus:outline-hidden focus:ring-1 focus:ring-primary/35"
                               />
                             </div>
                           </div>
@@ -3504,7 +3504,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                       value={editDocRawOcr}
                       onChange={(e) => setEditDocRawOcr(e.target.value)}
                       placeholder="Paste raw OCR extracted text or full transcript here..."
-                      className="w-full text-[11px] font-mono bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-700 whitespace-pre-wrap focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                      className="w-full text-[11px] font-mono bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-700 whitespace-pre-wrap focus:outline-hidden focus:ring-2 focus:ring-primary/35 focus:border-primary"
                     />
                   </div>
 
@@ -3518,7 +3518,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                       value={editDocGaps}
                       onChange={(e) => setEditDocGaps(e.target.value)}
                       placeholder="e.g. Missing Delivery Challan, Unacknowledged Inspection Email"
-                      className="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                      className="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-primary/35 focus:border-primary"
                     />
                   </div>
                 </div>
@@ -3528,7 +3528,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                   {/* Document Provenance & Description Card */}
                   <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
                     <div className="flex items-center justify-between flex-wrap gap-2">
-                      <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-lg bg-indigo-100 text-indigo-900 border border-indigo-200">
+                      <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-lg bg-primary/10 text-primary border border-primary/20">
                         Provenance: {selectedDocForDrawer.provenance || 'Client Direct Submission'}
                       </span>
                       <span className="text-[10px] font-bold text-slate-500">
@@ -3574,7 +3574,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                           </strong>
                           <button
                             onClick={() => handleStartEditDoc()}
-                            className="text-[10px] font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 cursor-pointer"
+                            className="text-[10px] font-bold text-primary hover:text-primary/80 flex items-center gap-1 cursor-pointer"
                           >
                             <Edit3 className="w-2.5 h-2.5" />
                             <span>Edit Clauses</span>
@@ -3587,7 +3587,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                               className="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-1"
                             >
                               <div className="flex items-center justify-between">
-                                <span className="font-black text-indigo-950 text-xs">
+                                <span className="font-black text-primary text-xs">
                                   {cl.clause_number}: {cl.clause_title}
                                 </span>
                               </div>
@@ -3612,7 +3612,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                         </strong>
                         <button
                           onClick={() => handleStartEditDoc()}
-                          className="text-[10px] font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 cursor-pointer"
+                          className="text-[10px] font-bold text-primary hover:text-primary/80 flex items-center gap-1 cursor-pointer"
                         >
                           <Edit3 className="w-2.5 h-2.5" />
                           <span>Edit Text</span>
@@ -3637,7 +3637,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                               key={i}
                               className="px-2 py-1 rounded bg-amber-100 text-amber-900 font-bold text-[10px]"
                             >
-                              ⚠️ {g}
+                              <AlertCircle className="inline h-3.5 w-3.5 mr-1" aria-hidden="true" />{g}
                             </span>
                           ))}
                         </div>
@@ -3661,7 +3661,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                   <button
                     type="button"
                     onClick={handleSaveEditDoc}
-                    className="px-5 py-2 rounded-xl bg-indigo-900 hover:bg-indigo-950 text-white text-xs font-extrabold shadow-md shadow-indigo-900/20 transition cursor-pointer flex items-center gap-1.5"
+                    className="px-5 py-2 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-extrabold shadow-md shadow-primary/20 transition cursor-pointer flex items-center gap-1.5"
                   >
                     <Check className="w-3.5 h-3.5 text-emerald-400" />
                     <span>Save Changes</span>
@@ -3678,7 +3678,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => handleStartEditDoc()}
-                      className="px-3.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
+                      className="px-3.5 py-1.5 rounded-lg border border-primary/20 bg-primary/5 hover:bg-primary/15 text-primary text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
                     >
                       <Edit3 className="w-3.5 h-3.5" />
                       <span>Edit Document</span>
@@ -3687,7 +3687,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                       onClick={() =>
                         triggerToast(`Downloaded extract for: ${selectedDocForDrawer.filename}`)
                       }
-                      className="px-4 py-1.5 rounded-lg bg-indigo-900 text-white text-xs font-bold hover:bg-indigo-950 cursor-pointer"
+                      className="px-4 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 cursor-pointer"
                     >
                       Download Summary
                     </button>
@@ -3707,7 +3707,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
           <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6 animate-scaleIn space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
-                <Users className="w-4 h-4 text-indigo-900" />
+                <Users className="w-4 h-4 text-primary" />
                 <h3 className="font-extrabold text-sm text-slate-900">
                   {editingPartyId ? 'Edit Party Details' : 'Add Party to Case'}
                 </h3>
@@ -3804,7 +3804,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
               </button>
               <button
                 onClick={handleSaveParty}
-                className="px-4 py-2 rounded-xl text-xs font-extrabold bg-indigo-900 hover:bg-indigo-950 text-white shadow-xs cursor-pointer"
+                className="px-4 py-2 rounded-xl text-xs font-extrabold bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs cursor-pointer"
               >
                 Save Party
               </button>
@@ -3822,8 +3822,8 @@ export default function LegalPilotInteractiveWorkspacePage() {
             {/* Modal Header */}
             <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-900 flex items-center justify-center font-black text-sm">
-                  <UploadCloud className="w-5 h-5 text-indigo-700" />
+                <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-black text-sm">
+                  <UploadCloud className="w-5 h-5 text-primary" />
                 </div>
                 <div>
                   <h2 className="text-base font-black text-slate-900">Add Evidence to Workspace</h2>
@@ -3862,10 +3862,10 @@ export default function LegalPilotInteractiveWorkspacePage() {
                   }}
                   className={`border-2 border-dashed rounded-2xl p-5 text-center transition flex flex-col items-center justify-center gap-2 ${
                     isDraggingEvidence
-                      ? 'border-indigo-500 bg-indigo-50/80 scale-[1.01]'
+                      ? 'border-primary bg-primary/5 scale-[1.01]'
                       : evidenceFile
                         ? 'border-emerald-300 bg-emerald-50/40'
-                        : 'border-slate-300 hover:border-indigo-400 bg-slate-50/50 hover:bg-indigo-50/20'
+                        : 'border-slate-300 hover:border-primary/40 bg-slate-50/50 hover:bg-primary/5'
                   }`}
                 >
                   {evidenceFile ? (
@@ -3903,13 +3903,13 @@ export default function LegalPilotInteractiveWorkspacePage() {
                     </div>
                   ) : (
                     <>
-                      <div className="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-700 flex items-center justify-center">
+                      <div className="w-10 h-10 rounded-2xl bg-primary/5 text-primary flex items-center justify-center">
                         <FileUp className="w-5 h-5" />
                       </div>
                       <div>
                         <p className="font-extrabold text-slate-800 text-xs">
                           Drag & drop file here, or{' '}
-                          <label className="text-indigo-600 underline hover:text-indigo-800 cursor-pointer font-bold">
+                          <label className="text-primary underline hover:text-primary/80 cursor-pointer font-bold">
                             browse from computer
                             <input
                               type="file"
@@ -3944,7 +3944,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                     value={evidenceDocInput}
                     onChange={(e) => setEvidenceDocInput(e.target.value)}
                     placeholder="e.g. Joint_Inspection_Report_NABL.pdf or Site_Defects_Photo.png"
-                    className="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                    className="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-primary/35 focus:border-primary"
                   />
                 </div>
 
@@ -3955,7 +3955,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                   <select
                     value={evidenceDocType}
                     onChange={(e) => setEvidenceDocType(e.target.value)}
-                    className="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer"
+                    className="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-primary/35 focus:border-primary cursor-pointer"
                   >
                     <option value="Commercial Contract">Commercial Contract / Agreement</option>
                     <option value="Tax Invoices & Challans">
@@ -3993,7 +3993,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                   <select
                     value={evidenceProvenance}
                     onChange={(e) => setEvidenceProvenance(e.target.value)}
-                    className="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer"
+                    className="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-primary/35 focus:border-primary cursor-pointer"
                   >
                     <option value="Client Direct Submission">Client Direct Submission</option>
                     <option value="Opposing Party Production">
@@ -4016,7 +4016,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                     type="date"
                     value={evidenceDate}
                     onChange={(e) => setEvidenceDate(e.target.value)}
-                    className="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                    className="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-primary/35 focus:border-primary"
                   />
                 </div>
 
@@ -4027,7 +4027,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                     min={1}
                     value={evidencePages}
                     onChange={(e) => setEvidencePages(Number(e.target.value) || 1)}
-                    className="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                    className="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-primary/35 focus:border-primary"
                   />
                 </div>
               </div>
@@ -4042,7 +4042,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                   value={evidenceDescription}
                   onChange={(e) => setEvidenceDescription(e.target.value)}
                   placeholder="Describe what this evidence proves (e.g. WhatsApp admitting defect was user error; or NABL lab test proving tensile strength exceeded 500 MPa on day of delivery)..."
-                  className="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 leading-relaxed"
+                  className="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-primary/35 focus:border-primary leading-relaxed"
                 />
               </div>
 
@@ -4050,7 +4050,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                    <Tag className="w-3.5 h-3.5 text-indigo-700" />
+                    <Tag className="w-3.5 h-3.5 text-primary" />
                     <span>Evidence Tags (Comma-Separated)</span>
                   </label>
                   <span className="text-[10px] text-slate-400">
@@ -4062,7 +4062,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                   value={evidenceTags}
                   onChange={(e) => setEvidenceTags(e.target.value)}
                   placeholder="Contract, Annexure-B, Bank Guarantee, Section 18 Admission"
-                  className="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                  className="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-primary/35 focus:border-primary"
                 />
                 <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
                   <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">
@@ -4080,11 +4080,11 @@ export default function LegalPilotInteractiveWorkspacePage() {
                         onClick={() => handleToggleEvidenceTag(tag)}
                         className={`text-[10px] font-bold px-2 py-0.5 rounded-lg border transition cursor-pointer flex items-center gap-1 ${
                           isSelected
-                            ? 'bg-indigo-100 text-indigo-950 border-indigo-300 shadow-2xs'
+                            ? 'bg-primary/10 text-primary border-primary/35 shadow-2xs'
                             : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100 hover:text-slate-900'
                         }`}
                       >
-                        <span>{isSelected ? '✓' : '+'}</span>
+                        <span>{isSelected ? <Check className="h-3 w-3" aria-hidden="true" /> : <Plus className="h-3 w-3" aria-hidden="true" />}</span>
                         <span>{tag}</span>
                       </button>
                     );
@@ -4105,9 +4105,9 @@ export default function LegalPilotInteractiveWorkspacePage() {
               <button
                 type="button"
                 onClick={handleApplyEvidence}
-                className="px-5 py-2.5 rounded-xl bg-indigo-900 hover:bg-indigo-950 text-white text-xs font-extrabold shadow-md shadow-indigo-900/20 transition cursor-pointer flex items-center gap-1.5"
+                className="px-5 py-2.5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-extrabold shadow-md shadow-primary/20 transition cursor-pointer flex items-center gap-1.5"
               >
-                <Sparkles className="w-3.5 h-3.5 text-indigo-300" />
+                <Sparkles className="w-3.5 h-3.5 text-primary-foreground/80" />
                 <span>Ingest Evidence & Refresh Analysis</span>
               </button>
             </div>
@@ -4124,7 +4124,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
             {/* Modal Header */}
             <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/80 shrink-0">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-indigo-900 text-white flex items-center justify-center font-black shadow-md shadow-indigo-900/20">
+                <div className="w-10 h-10 rounded-2xl bg-primary text-primary-foreground flex items-center justify-center font-black shadow-md shadow-primary/20">
                   <Scale className="w-5 h-5" />
                 </div>
                 <div>
@@ -4132,7 +4132,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                     <h3 className="text-base font-black text-slate-900 tracking-tight">
                       New Legal Case Intake Workspace
                     </h3>
-                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-900 border border-indigo-200">
+                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-primary/5 text-primary border border-primary/20">
                       {currentUser?.customer_id || currentUser?.tenant_id || 'delhi_law_chambers'}
                       -case_...
                     </span>
@@ -4161,7 +4161,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                       ? 'bg-emerald-50/80 border-emerald-200 text-emerald-950'
                       : extractionAlert.type === 'warning'
                         ? 'bg-amber-50/80 border-amber-200 text-amber-950'
-                        : 'bg-indigo-50/80 border-indigo-200 text-indigo-950'
+                        : 'bg-primary/5 border-primary/20 text-primary'
                   }`}
                 >
                   {extractionAlert.type === 'success' ? (
@@ -4190,12 +4190,12 @@ export default function LegalPilotInteractiveWorkspacePage() {
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-black uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-                    <span className="w-5 h-5 rounded-full bg-indigo-100 text-indigo-900 flex items-center justify-center text-[11px] font-black">
+                    <span className="w-5 h-5 rounded-full bg-primary/10 text-primary flex items-center justify-center text-[11px] font-black">
                       1
                     </span>
                     <span>Type of Case / Legal Category *</span>
                   </label>
-                  <span className="text-[10px] text-indigo-800 font-bold bg-indigo-50 px-2.5 py-0.5 rounded-full border border-indigo-200">
+                  <span className="text-[10px] text-primary font-bold bg-primary/5 px-2.5 py-0.5 rounded-full border border-primary/20">
                     {CASE_CATEGORY_CONFIG[newCaseCategory].badge}
                   </span>
                 </div>
@@ -4212,13 +4212,13 @@ export default function LegalPilotInteractiveWorkspacePage() {
                         onClick={() => handleSelectCategory(catKey)}
                         className={`flex flex-col items-center justify-center p-3 rounded-2xl border text-center transition-all cursor-pointer ${
                           isSelected
-                            ? 'bg-indigo-950 text-white border-indigo-950 shadow-md ring-2 ring-indigo-400'
+                            ? 'bg-primary text-primary-foreground border-primary shadow-md ring-2 ring-primary/35'
                             : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100 hover:border-slate-300'
                         }`}
                       >
                         <Icon
                           className={`w-4 h-4 mb-1.5 ${
-                            isSelected ? 'text-indigo-200' : 'text-slate-600'
+                            isSelected ? 'text-primary-foreground/80' : 'text-slate-600'
                           }`}
                         />
                         <span className="text-[11px] font-black leading-tight">
@@ -4226,7 +4226,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                         </span>
                         <span
                           className={`text-[9px] mt-0.5 line-clamp-1 ${
-                            isSelected ? 'text-indigo-300' : 'text-slate-400 font-medium'
+                            isSelected ? 'text-primary-foreground/80' : 'text-slate-400 font-medium'
                           }`}
                         >
                           {catKey === 'constitutional'
@@ -4248,15 +4248,15 @@ export default function LegalPilotInteractiveWorkspacePage() {
               {/* ------------------------------------------------------------- */}
               {/* SECTION 2: RELEVANT SECTIONS OR ARTICLES ("THE MAGIC") */}
               {/* ------------------------------------------------------------- */}
-              <div className="p-4 rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50/40 via-white to-slate-50 space-y-3.5">
+              <div className="p-4 rounded-2xl border border-primary/20 bg-gradient-to-br from-secondary/60 via-white to-slate-50 space-y-3.5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="w-5 h-5 rounded-full bg-indigo-900 text-white flex items-center justify-center text-[11px] font-black">
+                    <span className="w-5 h-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[11px] font-black">
                       2
                     </span>
                     <div>
                       <h4 className="font-black text-xs text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
-                        <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+                        <Sparkles className="w-3.5 h-3.5 text-primary" />
                         <span>Relevant Sections & Articles (The Statutory Engine)</span>
                       </h4>
                       <p className="text-[11px] text-slate-500 font-medium">
@@ -4268,7 +4268,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                   <button
                     type="button"
                     onClick={() => handleApplyPreset(newCaseCategory)}
-                    className="text-[10px] font-bold text-indigo-700 hover:text-indigo-900 bg-white border border-indigo-200 px-2.5 py-1 rounded-lg shadow-2xs hover:bg-indigo-50 cursor-pointer flex items-center gap-1 shrink-0"
+                    className="text-[10px] font-bold text-primary hover:text-primary/80 bg-white border border-primary/20 px-2.5 py-1 rounded-lg shadow-2xs hover:bg-primary/5 cursor-pointer flex items-center gap-1 shrink-0"
                   >
                     <span>Load {CASE_CATEGORY_CONFIG[newCaseCategory].badge} Sample Brief</span>
                   </button>
@@ -4289,7 +4289,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                     value={intakeBriefText}
                     onChange={(e) => setIntakeBriefText(e.target.value)}
                     placeholder="e.g. Accused directors entered into supply contract on behalf of their company, issued dishonored cheques under closed accounts, and submitted forged quality inspection certificates to public servants in Tis Hazari..."
-                    className="w-full text-xs font-medium p-3 rounded-xl border border-slate-300 text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 leading-relaxed placeholder:text-slate-400"
+                    className="w-full text-xs font-medium p-3 rounded-xl border border-slate-300 text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-primary/35 focus:border-primary leading-relaxed placeholder:text-slate-400"
                   />
                 </div>
 
@@ -4297,13 +4297,13 @@ export default function LegalPilotInteractiveWorkspacePage() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
-                      <Paperclip className="w-3.5 h-3.5 text-indigo-700" />
+                      <Paperclip className="w-3.5 h-3.5 text-primary" />
                       <span>
                         Attach Supporting Briefs & Evidence ({intakeAttachedFiles.length} files)
                       </span>
                     </span>
                     <label className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-bold text-[11px] flex items-center gap-1 cursor-pointer transition shadow-2xs">
-                      <UploadCloud className="w-3.5 h-3.5 text-indigo-600" />
+                      <UploadCloud className="w-3.5 h-3.5 text-primary" />
                       <span>Add File(s)</span>
                       <input
                         type="file"
@@ -4329,7 +4329,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                           key={idx}
                           className="flex items-center gap-1.5 bg-white border border-slate-200 text-slate-800 px-2.5 py-1 rounded-xl shadow-2xs text-[11px] font-medium group"
                         >
-                          <FileText className="w-3.5 h-3.5 text-indigo-600" />
+                          <FileText className="w-3.5 h-3.5 text-primary" />
                           <span className="font-bold truncate max-w-[180px]">{file.name}</span>
                           <span className="text-[10px] text-slate-400">({file.size})</span>
                           <button
@@ -4359,10 +4359,10 @@ export default function LegalPilotInteractiveWorkspacePage() {
                     type="button"
                     onClick={handleMagicExtractBrief}
                     disabled={isExtractionInProgress}
-                    className="px-4 py-2 rounded-xl bg-indigo-900 hover:bg-indigo-950 text-white font-extrabold text-xs flex items-center gap-2 transition shadow-md shadow-indigo-900/20 cursor-pointer disabled:opacity-50"
+                    className="px-4 py-2 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-extrabold text-xs flex items-center gap-2 transition shadow-md shadow-primary/20 cursor-pointer disabled:opacity-50"
                   >
                     <Wand2
-                      className={`w-3.5 h-3.5 text-indigo-300 ${isExtractionInProgress ? 'animate-spin' : ''}`}
+                      className={`w-3.5 h-3.5 text-primary-foreground/80 ${isExtractionInProgress ? 'animate-spin' : ''}`}
                     />
                     <span>
                       {isExtractionInProgress
@@ -4399,9 +4399,9 @@ export default function LegalPilotInteractiveWorkspacePage() {
                         return (
                           <span
                             key={code}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-indigo-950 border border-indigo-200 shadow-2xs"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-primary border border-primary/20 shadow-2xs"
                           >
-                            <span className="text-indigo-600 font-black">§</span>
+                            <span className="text-primary font-black">§</span>
                             <span>{reck?.short_label || code}</span>
                             <button
                               type="button"
@@ -4430,7 +4430,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                         }}
                         onFocus={() => setIsSectionDropdownOpen(true)}
                         placeholder='Type statutory code (e.g. "Bns 165", "Crpc 156", "Sec 138", "Order 37")...'
-                        className="w-full text-xs pl-8 pr-8 py-2 rounded-xl border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+                        className="w-full text-xs pl-8 pr-8 py-2 rounded-xl border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/35 focus:border-primary"
                       />
                       {sectionSearchQuery && (
                         <button
@@ -4450,18 +4450,18 @@ export default function LegalPilotInteractiveWorkspacePage() {
                           <div
                             key={sec.section_code}
                             onClick={() => handleAddSectionCode(sec.section_code)}
-                            className="p-2.5 hover:bg-indigo-50/70 transition cursor-pointer flex items-center justify-between"
+                            className="p-2.5 hover:bg-primary/5 transition cursor-pointer flex items-center justify-between"
                           >
                             <div>
-                              <div className="font-bold text-xs text-indigo-950 flex items-center gap-1.5">
-                                <span className="text-indigo-600 font-black">§</span>
+                              <div className="font-bold text-xs text-primary flex items-center gap-1.5">
+                                <span className="text-primary font-black">§</span>
                                 <span>{sec.short_label}</span>
                               </div>
                               <div className="text-[10px] text-slate-500 font-medium">
                                 {sec.act_name} · {sec.summary_view.core_legal_rule.slice(0, 90)}...
                               </div>
                             </div>
-                            <span className="text-[10px] font-extrabold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-md shrink-0">
+                            <span className="text-[10px] font-extrabold text-primary bg-primary/5 border border-primary/20 px-2 py-0.5 rounded-md shrink-0">
                               + Add
                             </span>
                           </div>
@@ -4478,7 +4478,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-black uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-                    <span className="w-5 h-5 rounded-full bg-indigo-100 text-indigo-900 flex items-center justify-center text-[11px] font-black">
+                    <span className="w-5 h-5 rounded-full bg-primary/10 text-primary flex items-center justify-center text-[11px] font-black">
                       3
                     </span>
                     <span>Relevant Parties (Auto-Recognized & User Editable)</span>
@@ -4492,7 +4492,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                   <div className="space-y-1">
                     <label className="block text-[11px] font-bold text-slate-600 flex items-center justify-between">
                       <span>{CASE_CATEGORY_CONFIG[newCaseCategory].party1Label}</span>
-                      <span className="text-[10px] text-indigo-700 font-semibold">
+                      <span className="text-[10px] text-primary font-semibold">
                         Initiating Party
                       </span>
                     </label>
@@ -4501,13 +4501,13 @@ export default function LegalPilotInteractiveWorkspacePage() {
                       value={newCaseParty1}
                       onChange={(e) => setNewCaseParty1(e.target.value)}
                       placeholder={CASE_CATEGORY_CONFIG[newCaseCategory].party1Placeholder}
-                      className="w-full text-xs p-2.5 rounded-xl border border-slate-300 text-slate-900 bg-slate-50/50 focus:bg-white focus:outline-none focus:border-indigo-600 font-medium"
+                      className="w-full text-xs p-2.5 rounded-xl border border-slate-300 text-slate-900 bg-slate-50/50 focus:bg-white focus:outline-none focus:border-primary font-medium"
                     />
                   </div>
                   <div className="space-y-1">
                     <label className="block text-[11px] font-bold text-slate-600 flex items-center justify-between">
                       <span>{CASE_CATEGORY_CONFIG[newCaseCategory].party2Label}</span>
-                      <span className="text-[10px] text-indigo-700 font-semibold">
+                      <span className="text-[10px] text-primary font-semibold">
                         Opposing Party
                       </span>
                     </label>
@@ -4516,7 +4516,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                       value={newCaseParty2}
                       onChange={(e) => setNewCaseParty2(e.target.value)}
                       placeholder={CASE_CATEGORY_CONFIG[newCaseCategory].party2Placeholder}
-                      className="w-full text-xs p-2.5 rounded-xl border border-slate-300 text-slate-900 bg-slate-50/50 focus:bg-white focus:outline-none focus:border-indigo-600 font-medium"
+                      className="w-full text-xs p-2.5 rounded-xl border border-slate-300 text-slate-900 bg-slate-50/50 focus:bg-white focus:outline-none focus:border-primary font-medium"
                     />
                   </div>
                 </div>
@@ -4528,7 +4528,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-black uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-                    <span className="w-5 h-5 rounded-full bg-indigo-100 text-indigo-900 flex items-center justify-center text-[11px] font-black">
+                    <span className="w-5 h-5 rounded-full bg-primary/10 text-primary flex items-center justify-center text-[11px] font-black">
                       4
                     </span>
                     <span>Matter Headline & Case Title *</span>
@@ -4540,7 +4540,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                   value={newCaseTitle}
                   onChange={(e) => setNewCaseTitle(e.target.value)}
                   placeholder={CASE_CATEGORY_CONFIG[newCaseCategory].presetSample.title}
-                  className="w-full text-xs font-bold p-3 rounded-xl border border-slate-300 text-slate-900 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+                  className="w-full text-xs font-bold p-3 rounded-xl border border-slate-300 text-slate-900 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/35 focus:border-primary"
                 />
               </div>
 
@@ -4551,7 +4551,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                 <div className="flex items-center justify-between">
                   <div>
                     <label className="text-xs font-black uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-                      <span className="w-5 h-5 rounded-full bg-indigo-100 text-indigo-900 flex items-center justify-center text-[11px] font-black">
+                      <span className="w-5 h-5 rounded-full bg-primary/10 text-primary flex items-center justify-center text-[11px] font-black">
                         5
                       </span>
                       <span>
@@ -4571,9 +4571,9 @@ export default function LegalPilotInteractiveWorkspacePage() {
                       onClick={() =>
                         setIsAddOptionalFieldDropdownOpen(!isAddOptionalFieldDropdownOpen)
                       }
-                      className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-indigo-900 font-extrabold text-xs flex items-center gap-1.5 border border-indigo-200 shadow-2xs cursor-pointer transition"
+                      className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-primary font-extrabold text-xs flex items-center gap-1.5 border border-primary/20 shadow-2xs cursor-pointer transition"
                     >
-                      <Plus className="w-3.5 h-3.5 text-indigo-600" />
+                      <Plus className="w-3.5 h-3.5 text-primary" />
                       <span>Add Optional Field</span>
                       <ChevronDown className="w-3 h-3 text-slate-400" />
                     </button>
@@ -4597,7 +4597,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                               key={field.key}
                               type="button"
                               onClick={() => handleAddOptionalField(field.key)}
-                              className="w-full text-left p-2 rounded-xl hover:bg-indigo-50 text-slate-700 hover:text-indigo-950 transition cursor-pointer flex flex-col"
+                              className="w-full text-left p-2 rounded-xl hover:bg-primary/5 text-slate-700 hover:text-primary transition cursor-pointer flex flex-col"
                             >
                               <span className="font-bold text-xs">{field.label}</span>
                               <span className="text-[10px] text-slate-400 line-clamp-1">
@@ -4645,7 +4645,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                                 [key]: e.target.value,
                               })
                             }
-                            className="w-full text-xs font-medium p-2 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:border-indigo-600 cursor-pointer"
+                            className="w-full text-xs font-medium p-2 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:border-primary cursor-pointer"
                           >
                             {fieldDef.options.map((opt) => (
                               <option key={opt} value={opt}>
@@ -4663,7 +4663,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                                 [key]: e.target.value,
                               })
                             }
-                            className="w-full text-xs font-medium p-2 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:border-indigo-600"
+                            className="w-full text-xs font-medium p-2 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:border-primary"
                           />
                         ) : (
                           <input
@@ -4676,7 +4676,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                               })
                             }
                             placeholder={fieldDef.placeholder}
-                            className="w-full text-xs font-medium p-2 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:border-indigo-600"
+                            className="w-full text-xs font-medium p-2 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:border-primary"
                           />
                         )}
                         <p className="text-[10px] text-slate-400 leading-tight">
@@ -4710,9 +4710,9 @@ export default function LegalPilotInteractiveWorkspacePage() {
                 <button
                   type="button"
                   onClick={handleCreateNewCase}
-                  className="px-5 py-2.5 rounded-xl text-xs font-extrabold bg-indigo-900 hover:bg-indigo-950 text-white shadow-md shadow-indigo-900/20 cursor-pointer flex items-center gap-2 transition"
+                  className="px-5 py-2.5 rounded-xl text-xs font-extrabold bg-primary hover:bg-primary/90 text-primary-foreground shadow-md shadow-primary/20 cursor-pointer flex items-center gap-2 transition"
                 >
-                  <FolderKanban className="w-4 h-4 text-indigo-300" />
+                  <FolderKanban className="w-4 h-4 text-primary-foreground/80" />
                   <span>
                     Create {CASE_CATEGORY_CONFIG[newCaseCategory].label.split(' ')[0]} Case
                     Workspace
@@ -4732,7 +4732,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
           <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full flex flex-col max-h-[85vh] animate-scaleIn">
             <div className="p-4 border-b border-slate-100 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <FileText className="w-4 h-4 text-indigo-900" />
+                <FileText className="w-4 h-4 text-primary" />
                 <h3 className="font-extrabold text-sm text-slate-900">{currentDraft.title}</h3>
               </div>
               <button
@@ -4776,7 +4776,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                     URL.revokeObjectURL(url);
                     triggerToast('Draft downloaded as .txt file.');
                   }}
-                  className="px-3 py-1.5 rounded-lg bg-indigo-900 hover:bg-indigo-950 text-white text-xs font-bold cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold cursor-pointer"
                 >
                   Download Draft (.txt)
                 </button>
@@ -4799,7 +4799,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
             <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-900 flex items-center justify-center font-black text-sm">
-                  📝
+                  <FileText className="h-4 w-4" aria-hidden="true" />
                 </div>
                 <div>
                   <h2 className="text-base font-black text-slate-900">
@@ -4833,18 +4833,18 @@ export default function LegalPilotInteractiveWorkspacePage() {
                         : 'border-slate-200 bg-slate-50 hover:bg-blue-50/50 text-slate-700'
                     }`}
                   >
-                    <span>🗣️</span> <span>Client Discussion</span>
+                    <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" /> <span>Client Discussion</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setUpdateCategory('Counsel Strategy')}
                     className={`px-3 py-2 rounded-xl border text-xs font-bold transition text-left flex items-center gap-1.5 cursor-pointer ${
                       updateCategory === 'Counsel Strategy'
-                        ? 'border-purple-400 bg-purple-50 text-purple-950 shadow-2xs'
-                        : 'border-slate-200 bg-slate-50 hover:bg-purple-50/50 text-slate-700'
+                        ? 'border-primary/35 bg-primary/5 text-primary shadow-2xs'
+                        : 'border-slate-200 bg-slate-50 hover:bg-primary/5 text-slate-700'
                     }`}
                   >
-                    <span>⚖️</span> <span>Counsel Strategy</span>
+                    <Scale className="h-3.5 w-3.5" aria-hidden="true" /> <span>Counsel Strategy</span>
                   </button>
                   <button
                     type="button"
@@ -4855,7 +4855,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                         : 'border-slate-200 bg-slate-50 hover:bg-amber-50/50 text-slate-700'
                     }`}
                   >
-                    <span>🏛️</span> <span>Court Hearing</span>
+                    <Gavel className="h-3.5 w-3.5" aria-hidden="true" /> <span>Court Hearing</span>
                   </button>
                   <button
                     type="button"
@@ -4866,18 +4866,18 @@ export default function LegalPilotInteractiveWorkspacePage() {
                         : 'border-slate-200 bg-slate-50 hover:bg-emerald-50/50 text-slate-700'
                     }`}
                   >
-                    <span>🤝</span> <span>Settlement</span>
+                    <Handshake className="h-3.5 w-3.5" aria-hidden="true" /> <span>Settlement</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setUpdateCategory('General Note')}
                     className={`px-3 py-2 rounded-xl border text-xs font-bold transition text-left flex items-center gap-1.5 cursor-pointer ${
                       updateCategory === 'General Note'
-                        ? 'border-indigo-400 bg-indigo-50 text-indigo-950 shadow-2xs'
+                        ? 'border-primary/35 bg-primary/5 text-primary shadow-2xs'
                         : 'border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700'
                     }`}
                   >
-                    <span>📝</span> <span>General Note</span>
+                    <FileText className="h-3.5 w-3.5" aria-hidden="true" /> <span>General Note</span>
                   </button>
                   <button
                     type="button"
@@ -4888,7 +4888,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
                         : 'border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700'
                     }`}
                   >
-                    <span>📁</span> <span>Others</span>
+                    <FolderKanban className="h-3.5 w-3.5" aria-hidden="true" /> <span>Others</span>
                   </button>
                 </div>
               </div>
@@ -4920,7 +4920,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                    <Users className="w-3.5 h-3.5 text-indigo-700" />
+                    <Users className="w-3.5 h-3.5 text-primary" />
                     <span>People Involved / Attendees (Optional)</span>
                   </label>
                   <span className="text-[10px] text-slate-400">Comma-separated</span>
@@ -4950,11 +4950,11 @@ export default function LegalPilotInteractiveWorkspacePage() {
                           onClick={() => handleTogglePersonSuggestion(person)}
                           className={`text-[10px] font-bold px-2 py-0.5 rounded-lg border transition cursor-pointer flex items-center gap-1 ${
                             isSelected
-                              ? 'bg-indigo-100 text-indigo-950 border-indigo-300 shadow-2xs'
+                              ? 'bg-primary/10 text-primary border-primary/35 shadow-2xs'
                               : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100 hover:text-slate-900'
                           }`}
                         >
-                          <span>{isSelected ? '✓' : '+'}</span>
+                          <span>{isSelected ? <Check className="h-3 w-3" aria-hidden="true" /> : <Plus className="h-3 w-3" aria-hidden="true" />}</span>
                           <span>{person}</span>
                         </button>
                       );

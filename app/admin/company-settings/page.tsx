@@ -502,7 +502,7 @@ export default function CompanySettingsTab({ userRole, customerId }: CompanySett
           <div className="flex items-center gap-2">
             <h2 className="text-xl font-extrabold text-black">LLM & RAG Configuration</h2>
             {selectedConfigId !== 'new' && activeConfigId === selectedConfigId && (
-              <span className="text-[10px] font-extrabold text-green-700 bg-green-50 border border-green-200 px-2 py-0.5 rounded-full uppercase tracking-wider flex items-center gap-1">
+              <span className="text-[10px] font-extrabold text-green-700 bg-success-container-50 border border-green-200 px-2 py-0.5 rounded-full uppercase tracking-wider flex items-center gap-1">
                 <Check className="w-3 h-3 text-green-600" />
                 Active Default
               </span>
@@ -527,7 +527,7 @@ export default function CompanySettingsTab({ userRole, customerId }: CompanySett
             )}
             {savedConfigs.map((cfg) => (
               <option key={cfg.id} value={String(cfg.id)}>
-                {cfg.name} {String(cfg.id) === activeConfigId ? '★ (Active Default)' : ''}
+                {cfg.name} {String(cfg.id) === activeConfigId ? '(Active Default)' : ''}
               </option>
             ))}
           </select>
@@ -535,7 +535,7 @@ export default function CompanySettingsTab({ userRole, customerId }: CompanySett
           <button
             type="button"
             onClick={handleStartNewConfig}
-            className="flex items-center gap-1.5 px-3 py-2 bg-primary hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-2 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg text-xs font-semibold shadow-xs transition-colors cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             New Config
@@ -547,7 +547,7 @@ export default function CompanySettingsTab({ userRole, customerId }: CompanySett
                 <button
                   type="button"
                   onClick={handleSetActiveDefault}
-                  className="px-3 py-2 bg-green-50 hover:bg-green-100 border border-green-200 text-green-700 font-bold rounded-lg text-xs transition-colors cursor-pointer"
+                  className="px-3 py-2 bg-success-container-50 hover:bg-success-container-100 border border-green-200 text-green-700 font-bold rounded-lg text-xs transition-colors cursor-pointer"
                 >
                   Set as Active Default
                 </button>
@@ -875,7 +875,7 @@ export default function CompanySettingsTab({ userRole, customerId }: CompanySett
                   name="enable_reranking"
                   checked={!!settings.enable_reranking}
                   onChange={handleChange}
-                  className="rounded border-gray-300 text-bg-primary focus:ring-blue-500 w-4 h-4 cursor-pointer"
+                  className="rounded border-gray-300 text-primary focus:ring-blue-500 w-4 h-4 cursor-pointer"
                 />
                 Enable Cross-Encoder Reranking
               </label>
@@ -930,7 +930,7 @@ export default function CompanySettingsTab({ userRole, customerId }: CompanySett
               <div
                 className={`text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5 ${
                   saveResult.status === 'success'
-                    ? 'bg-green-50 text-green-700 border border-green-200'
+                    ? 'bg-success-container-50 text-green-700 border border-green-200'
                     : 'bg-red-50 text-red-700 border border-red-200'
                 }`}
               >
@@ -947,7 +947,7 @@ export default function CompanySettingsTab({ userRole, customerId }: CompanySett
               <button
                 type="submit"
                 disabled={saving}
-                className="bg-primary hover:bg-blue-700 text-white font-bold py-2.5 px-6 rounded-lg text-xs transition-all shadow-md flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold py-2.5 px-6 rounded-lg text-xs transition-all shadow-md flex items-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 {saving && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                 Save Configuration
@@ -960,7 +960,7 @@ export default function CompanySettingsTab({ userRole, customerId }: CompanySett
         <div className="space-y-6 col-span-1">
           <div className="bg-white border border-gray-200 p-5 rounded-xl shadow-xs space-y-4">
             <h4 className="text-xs font-bold text-gray-800 uppercase tracking-wider flex items-center gap-1.5">
-              <FlaskRound className="w-4 h-4 text-bg-primary" />
+              <FlaskRound className="w-4 h-4 text-primary" />
               Gateway Diagnostic
             </h4>
             <p className="text-xs text-gray-500 leading-relaxed">
@@ -971,7 +971,7 @@ export default function CompanySettingsTab({ userRole, customerId }: CompanySett
               type="button"
               onClick={handleTestConnection}
               disabled={testingConnection}
-              className="w-full py-2.5 bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 font-semibold rounded-lg text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+              className="w-full py-2.5 bg-success-container-50 hover:bg-success-container-100 text-green-700 border border-green-200 font-semibold rounded-lg text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
             >
               {testingConnection && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
               Test Connection
@@ -981,7 +981,7 @@ export default function CompanySettingsTab({ userRole, customerId }: CompanySett
               <div
                 className={`p-3 rounded-lg border text-xs leading-relaxed flex items-start gap-2 ${
                   testResult.status === 'success'
-                    ? 'bg-green-50/50 border-green-200 text-green-800'
+                    ? 'bg-success-container-50/50 border-green-200 text-green-800'
                     : 'bg-red-50/50 border-red-200 text-red-800'
                 }`}
               >
@@ -1038,7 +1038,7 @@ export default function CompanySettingsTab({ userRole, customerId }: CompanySett
                         key={step.step}
                         className={`flex flex-col p-2.5 rounded-lg border transition-all duration-200 select-none cursor-pointer ${
                           step.status === 'success'
-                            ? 'bg-green-50/30 border-green-100 hover:bg-green-50/60 text-green-900'
+                            ? 'bg-success-container-50/30 border-green-100 hover:bg-success-container-50/60 text-green-900'
                             : step.status === 'error'
                               ? 'bg-red-50/30 border-red-100 hover:bg-red-50/60 text-red-900'
                               : step.status === 'loading'
@@ -1256,7 +1256,11 @@ export default function CompanySettingsTab({ userRole, customerId }: CompanySett
                       tempFileSaveResult.status === 'success' ? 'text-green-600' : 'text-red-600'
                     }`}
                   >
-                    {tempFileSaveResult.status === 'success' ? '✓ ' : '✗ '}
+                    {tempFileSaveResult.status === 'success' ? (
+                      <CheckCircle className="inline h-3.5 w-3.5 mr-1" aria-hidden="true" />
+                    ) : (
+                      <AlertTriangle className="inline h-3.5 w-3.5 mr-1" aria-hidden="true" />
+                    )}
                     {tempFileSaveResult.message}
                   </span>
                 )}
@@ -1265,7 +1269,7 @@ export default function CompanySettingsTab({ userRole, customerId }: CompanySett
                 type="button"
                 onClick={handleSaveTempFileConfig}
                 disabled={tempFileSaving}
-                className="flex items-center gap-2 px-4 py-2 bg-primary hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-sm transition-all cursor-pointer disabled:opacity-50"
+                className="flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg text-xs font-bold shadow-sm transition-all cursor-pointer disabled:opacity-50"
               >
                 {tempFileSaving ? (
                   <>

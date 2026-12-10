@@ -168,7 +168,7 @@ export default function LogsTab({ userRole }: LogsTabProps) {
           <select
             value={logMode}
             onChange={(e) => setLogMode(e.target.value as 'audit' | 'execution')}
-            className="bg-white border border-gray-200 text-gray-800 rounded-lg px-3 py-1.5 text-sm outline-none focus:border-bg-primary transition-colors cursor-pointer"
+            className="bg-white border border-gray-200 text-gray-800 rounded-lg px-3 py-1.5 text-sm outline-none focus:border-primary transition-colors cursor-pointer"
           >
             <option value="audit">Admin Audit</option>
             <option value="execution">Execution Traces</option>
@@ -179,7 +179,7 @@ export default function LogsTab({ userRole }: LogsTabProps) {
             <select
               value={minutesFilter}
               onChange={(e) => setMinutesFilter(Number(e.target.value))}
-              className="bg-white border border-gray-200 text-gray-800 rounded-lg px-3 py-1.5 text-sm outline-none focus:border-bg-primary transition-colors cursor-pointer"
+              className="bg-white border border-gray-200 text-gray-800 rounded-lg px-3 py-1.5 text-sm outline-none focus:border-primary transition-colors cursor-pointer"
             >
               <option value={5}>Last 5 Minutes</option>
               <option value={10}>Last 10 Minutes</option>
@@ -194,7 +194,7 @@ export default function LogsTab({ userRole }: LogsTabProps) {
             <select
               value={selectedWorkflowFilter}
               onChange={(e) => setSelectedWorkflowFilter(e.target.value)}
-              className="bg-white border border-gray-200 text-gray-800 rounded-lg px-3 py-1.5 text-sm outline-none focus:border-bg-primary transition-colors cursor-pointer"
+              className="bg-white border border-gray-200 text-gray-800 rounded-lg px-3 py-1.5 text-sm outline-none focus:border-primary transition-colors cursor-pointer"
             >
               <option value="all">All Workflows</option>
               {workflows?.map((wf: any) => (
@@ -210,7 +210,7 @@ export default function LogsTab({ userRole }: LogsTabProps) {
             <select
               value={selectedCustomerFilter}
               onChange={(e) => setSelectedCustomerFilter(e.target.value)}
-              className="bg-white border border-gray-200 text-gray-800 rounded-lg px-3 py-1.5 text-sm outline-none focus:border-bg-primary transition-colors cursor-pointer"
+              className="bg-white border border-gray-200 text-gray-800 rounded-lg px-3 py-1.5 text-sm outline-none focus:border-primary transition-colors cursor-pointer"
             >
               <option value="all">All Customers</option>
               {customers?.map((cust: any) => (
@@ -242,7 +242,7 @@ export default function LogsTab({ userRole }: LogsTabProps) {
       ) : logMode === 'audit' ? (
         <div className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
           <table className="w-full text-left text-sm border-collapse">
-            <thead className="bg-gray-50 text-gray-400 uppercase text-xs border-b border-gray-150">
+            <thead className="bg-gray-50 text-gray-400 uppercase text-xs border-b border-border">
               <tr>
                 <th className="px-4 py-3 font-semibold text-gray-600">Status</th>
                 <th className="px-4 py-3 font-semibold text-gray-600">Action</th>
@@ -267,7 +267,7 @@ export default function LogsTab({ userRole }: LogsTabProps) {
                         className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
                           log.status === 'denied'
                             ? 'bg-red-50 text-red-600 border border-red-100'
-                            : 'bg-green-50 text-green-600 border border-green-100'
+                            : 'bg-success-container-50 text-green-600 border border-green-100'
                         }`}
                       >
                         {log.status}
@@ -297,7 +297,7 @@ export default function LogsTab({ userRole }: LogsTabProps) {
                   </tr>
                   {expandedLogId === String(log.id) && (
                     <tr className="bg-gray-50/50">
-                      <td colSpan={7} className="px-6 py-6 border-b border-gray-150">
+                      <td colSpan={7} className="px-6 py-6 border-b border-border">
                         <JsonTreeView data={log.details || {}} />
                       </td>
                     </tr>
@@ -310,7 +310,7 @@ export default function LogsTab({ userRole }: LogsTabProps) {
       ) : (
         <div className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
           <table className="w-full text-left text-sm border-collapse">
-            <thead className="bg-gray-50 text-gray-400 uppercase text-xs border-b border-gray-150">
+            <thead className="bg-gray-50 text-gray-400 uppercase text-xs border-b border-border">
               <tr>
                 <th className="px-4 py-3 font-semibold text-gray-600">Status</th>
                 <th className="px-4 py-3 font-semibold text-gray-600">Workflow ID / Name</th>
@@ -335,14 +335,14 @@ export default function LogsTab({ userRole }: LogsTabProps) {
                       <span
                         className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
                           log.status === 'running'
-                            ? 'bg-blue-50 text-bg-primary border border-blue-100 animate-pulse'
+                            ? 'bg-blue-50 text-primary border border-blue-100 animate-pulse'
                             : log.status === 'stopped'
                               ? 'bg-gray-100 text-gray-600 border border-gray-200'
                               : log.status === 'failure' ||
                                   log.status === 'failed' ||
                                   log.violations?.length > 0
                                 ? 'bg-red-50 text-red-600 border border-red-100'
-                                : 'bg-green-50 text-green-600 border border-green-100'
+                                : 'bg-success-container-50 text-green-600 border border-green-100'
                         }`}
                       >
                         {log.status === 'running'
@@ -399,7 +399,7 @@ export default function LogsTab({ userRole }: LogsTabProps) {
                         {log.status !== 'running' && (
                           <button
                             onClick={(e) => handleRestartTrace(e, log.trace_id)}
-                            className="inline-flex items-center gap-1 rounded bg-green-50 hover:bg-green-100 text-green-700 px-2 py-1 text-xs font-semibold transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1 rounded bg-success-container-50 hover:bg-success-container-100 text-green-700 px-2 py-1 text-xs font-semibold transition-colors cursor-pointer"
                           >
                             Restart
                           </button>
@@ -415,7 +415,7 @@ export default function LogsTab({ userRole }: LogsTabProps) {
                   </tr>
                   {expandedLogId === log.trace_id && (
                     <tr className="bg-gray-50/50 w-full">
-                      <td colSpan={9} className="px-6 py-6 border-b border-gray-150 max-w-0">
+                      <td colSpan={9} className="px-6 py-6 border-b border-border max-w-0">
                         <div className="w-full overflow-hidden">
                           {log.violations?.length > 0 && (
                             <div className="mb-4 p-4 bg-red-50 border border-red-100 rounded-lg text-xs flex flex-col gap-2">
@@ -479,7 +479,7 @@ export default function LogsTab({ userRole }: LogsTabProps) {
                                     e.stopPropagation();
                                     handleCopyLog(log);
                                   }}
-                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-gray-650 hover:text-gray-900 bg-white border border-gray-200 rounded-lg shadow-sm hover:bg-gray-50 transition-colors cursor-pointer"
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-on-surface-variant hover:text-gray-900 bg-white border border-gray-200 rounded-lg shadow-sm hover:bg-gray-50 transition-colors cursor-pointer"
                                 >
                                   {copiedLogId === log.trace_id ? (
                                     <>
@@ -490,7 +490,7 @@ export default function LogsTab({ userRole }: LogsTabProps) {
                                     </>
                                   ) : (
                                     <>
-                                      <Copy className="h-3.5 w-3.5 text-gray-450" />
+                                      <Copy className="h-3.5 w-3.5 text-muted-foreground" />
                                       <span className="font-sans">Copy JSON</span>
                                     </>
                                   )}

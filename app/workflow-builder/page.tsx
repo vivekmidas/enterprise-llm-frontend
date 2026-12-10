@@ -2,6 +2,7 @@
 
 import { useCallback, useState, useEffect, useMemo, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { X } from 'lucide-react';
 import { getDemoFlowById } from '@/lib/demo-flows';
 import {
   useNodesState,
@@ -445,7 +446,7 @@ function AgentBuilderContent() {
 
             setNodes((nds) => nds.concat(newNode));
             setIsDirty(true);
-            setStatus(`✅ Added ${fullAgent.label || fullAgent.name}`);
+            setStatus(`Added ${fullAgent.label || fullAgent.name}`);
           })
           .catch((err) => {
             console.error('normalizeAgent failed:', err);
@@ -482,15 +483,15 @@ function AgentBuilderContent() {
   const onSaveInstanceProperties = useCallback(
     async (nodeId: string, properties: NodeProperties) => {
       if (!agentId) {
-        setStatus('❌ Save the workflow first before saving node properties.');
+        setStatus('Save the workflow first before saving node properties.');
         return;
       }
       try {
         await api.updateAgentNodeProperties(agentId, nodeId, properties);
         await refreshInvocationSpec(agentId);
-        setStatus('✅ Node instance properties saved.');
+        setStatus('Node instance properties saved.');
       } catch (error) {
-        setStatus('❌ Unable to save node instance properties.');
+        setStatus('Unable to save node instance properties.');
         throw error;
       }
     },
@@ -1087,7 +1088,10 @@ function AgentBuilderContent() {
   }
 
   return (
-    <div className="flex h-[calc(100vh-64px)] flex-col bg-background text-foreground overflow-hidden">
+    <main
+      id="main-content"
+      className="flex h-[calc(100vh-64px)] flex-col bg-background text-foreground overflow-hidden"
+    >
       <WorkflowHeader
         agentId={agentId}
         agentDescription={description}
@@ -1139,16 +1143,21 @@ function AgentBuilderContent() {
 
       {/* Demo mode banner */}
       {isDemoMode && (
-        <div className="flex items-center gap-3 px-4 py-2 bg-amber-50 border-b border-amber-200 text-amber-800 text-xs font-medium">
+        <div
+          role="status"
+          className="flex items-center gap-3 px-4 py-2 bg-warning-container border-b border-warning/25 text-on-warning-container text-xs font-medium"
+        >
           <span className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+            <span aria-hidden="true" className="w-2 h-2 rounded-full bg-warning animate-pulse" />
             Demo Mode — inspect every node, customize properties, then click Save to make it yours.
           </span>
           <button
+            type="button"
             onClick={() => setIsDemoMode(false)}
-            className="ml-auto text-amber-500 hover:text-amber-700 transition-colors"
+            aria-label="Dismiss demo mode banner"
+            className="ml-auto p-1 rounded hover:bg-warning/15 text-on-warning-container transition-colors cursor-pointer"
           >
-            ✕
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>
       )}
@@ -1270,7 +1279,7 @@ function AgentBuilderContent() {
           userRole={userRole}
         />
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -1279,7 +1288,7 @@ export default function AgentBuilder() {
     <ReactFlowProvider>
       <Suspense
         fallback={
-          <div className="flex h-screen w-screen items-center justify-center bg-slate-900 text-white">
+          <div className="flex h-screen w-screen items-center justify-center bg-background text-muted-foreground">
             Loading workflow builder...
           </div>
         }

@@ -40,6 +40,9 @@ import {
   ChevronRight,
   FileCode,
   Cloud,
+  Tag,
+  Building2,
+  AlertTriangle,
 } from 'lucide-react';
 import { COLOR_PALETTE } from '@/lib/utils';
 
@@ -99,7 +102,7 @@ function renderDynamicExtractedJson(data: any) {
   return (
     <div className="mt-2 text-xs bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
       {executiveSummary && (
-        <div className="p-2.5 bg-blue-50/70 border border-blue-150 rounded-lg text-blue-950">
+        <div className="p-2.5 bg-blue-50/70 border border-info/25 rounded-lg text-blue-950">
           <div className="flex items-center gap-1.5 font-bold text-[11px] text-blue-800 uppercase tracking-wider mb-1">
             <BookOpen className="w-3.5 h-3.5 text-blue-600" />
             Executive Summary
@@ -120,8 +123,8 @@ function renderDynamicExtractedJson(data: any) {
           )}
 
           {bench && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-purple-50 text-purple-900 border border-purple-200 shadow-2xs">
-              <span className="font-semibold text-purple-700">Bench:</span>{' '}
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-primary/5 text-primary border border-primary/20 shadow-2xs">
+              <span className="font-semibold text-primary">Bench:</span>{' '}
               {Array.isArray(bench)
                 ? bench
                     .map((b) => (typeof b === 'object' ? JSON.stringify(b) : String(b)))
@@ -1835,13 +1838,13 @@ export default function KnowledgeBasesTab({
               onClick={() => setActiveMainTab('kb')}
               className={`px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
                 activeMainTab === 'kb'
-                  ? 'bg-white text-indigo-700 shadow-xs border border-gray-200'
+                  ? 'bg-white text-primary shadow-xs border border-gray-200'
                   : 'text-gray-600 hover:bg-slate-200/60'
               }`}
             >
               <BookOpen className="w-4 h-4" />
               <span>Knowledge Bases</span>
-              <span className="ml-1 px-1.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px]">
+              <span className="ml-1 px-1.5 py-0.5 rounded-full bg-primary/5 text-primary text-[10px]">
                 {kbList.length}
               </span>
             </button>
@@ -1850,13 +1853,13 @@ export default function KnowledgeBasesTab({
               onClick={() => setActiveMainTab('domains')}
               className={`px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
                 activeMainTab === 'domains'
-                  ? 'bg-white text-indigo-700 shadow-xs border border-gray-200'
+                  ? 'bg-white text-primary shadow-xs border border-gray-200'
                   : 'text-gray-600 hover:bg-slate-200/60'
               }`}
             >
               <SlidersHorizontal className="w-4 h-4" />
               <span>Domain Schemas</span>
-              <span className="ml-1 px-1.5 py-0.5 rounded-full bg-purple-50 text-purple-700 text-[10px]">
+              <span className="ml-1 px-1.5 py-0.5 rounded-full bg-primary/5 text-primary text-[10px]">
                 {domainSchemas.length}
               </span>
             </button>
@@ -1896,7 +1899,7 @@ export default function KnowledgeBasesTab({
                     }
                     setShowCreateModal(true);
                   }}
-                  className="px-3 py-1.5 bg-primary text-white rounded-lg hover:bg-blue-700 text-xs font-bold transition-all flex items-center gap-1 cursor-pointer shadow-2xs"
+                  className="px-3 py-1.5 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 text-xs font-bold transition-all flex items-center gap-1 cursor-pointer shadow-2xs"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Create Knowledge Base</span>
@@ -1917,7 +1920,7 @@ export default function KnowledgeBasesTab({
                       }
                       setShowCreateModal(true);
                     }}
-                    className="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                    className="px-3 py-1.5 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs"
                     title="Create a Domain-Level Knowledge Base shared across all tenants configured with this domain"
                   >
                     <Shield className="w-3.5 h-3.5" />
@@ -1930,7 +1933,7 @@ export default function KnowledgeBasesTab({
             {activeMainTab === 'domains' && (
               <button
                 onClick={handleOpenCreateDomain}
-                className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer shadow-2xs"
+                className="px-3 py-1.5 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer shadow-2xs"
               >
                 <Plus className="w-4 h-4" />
                 <span>Create Domain Schema</span>
@@ -1994,8 +1997,8 @@ export default function KnowledgeBasesTab({
                   onClick={() => setKbScopeFilter('SYSTEM')}
                   className={`px-2.5 py-1 rounded-full text-xs font-bold transition-colors cursor-pointer shrink-0 flex items-center gap-1 ${
                     kbScopeFilter === 'SYSTEM'
-                      ? 'bg-purple-600 text-white shadow-2xs'
-                      : 'bg-white text-purple-700 border border-purple-200 hover:bg-purple-50'
+                      ? 'bg-primary text-primary-foreground shadow-2xs'
+                      : 'bg-white text-primary border border-primary/20 hover:bg-primary/5'
                   }`}
                 >
                   <Shield className="w-3 h-3" />
@@ -2057,7 +2060,7 @@ export default function KnowledgeBasesTab({
                                 {kb.name}
                               </h4>
                               {isKbSystem && (
-                                <span className="px-1.5 py-0.5 rounded-full bg-purple-100 text-purple-700 border border-purple-200 text-[10px] font-bold flex items-center gap-0.5">
+                                <span className="px-1.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 text-[10px] font-bold flex items-center gap-0.5">
                                   <Shield className="w-2.5 h-2.5" />
                                   Domain KB
                                 </span>
@@ -2071,7 +2074,7 @@ export default function KnowledgeBasesTab({
                             {/* BLOCK: Tenant badge for system_admin */}
                             {isSystemAdmin && kb.customer_id && (
                               <div className="pt-0.5">
-                                <span className="px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200 text-[10px] font-bold">
+                                <span className="px-1.5 py-0.5 rounded bg-primary/5 text-primary border border-primary/20 text-[10px] font-bold">
                                   Tenant:{' '}
                                   {customersMap[kb.customer_id] || `Tenant #${kb.customer_id}`}
                                 </span>
@@ -2082,8 +2085,8 @@ export default function KnowledgeBasesTab({
                             {/* Linked Domain Schema Badge */}
                             {kb.domain_id && domainSchemasMap[kb.domain_id] && (
                               <div className="pt-0.5">
-                                <span className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold inline-flex items-center gap-1">
-                                  🏷️ {domainSchemasMap[kb.domain_id].name} (
+                                <span className="px-1.5 py-0.5 rounded bg-primary/5 text-primary border border-primary/20 text-[10px] font-bold inline-flex items-center gap-1">
+                                  <Tag className="inline h-3 w-3 mr-1" aria-hidden="true" />{domainSchemasMap[kb.domain_id].name} (
                                   {domainSchemasMap[kb.domain_id].scope})
                                 </span>
                               </div>
@@ -2110,7 +2113,7 @@ export default function KnowledgeBasesTab({
                                   <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
                                   <circle cx="12" cy="7" r="4" />
                                 </svg>
-                                <span className="font-medium text-gray-550">{uploaderName}</span>
+                                <span className="font-medium text-muted-foreground">{uploaderName}</span>
                               </span>
                               <span className="text-gray-300">·</span>
                               <span className="inline-flex items-center gap-1">
@@ -2138,7 +2141,7 @@ export default function KnowledgeBasesTab({
                                     e.stopPropagation();
                                     openEditKbModal(kb);
                                   }}
-                                  className="p-1 text-gray-400 hover:text-bg-primary rounded hover:bg-blue-50 transition-all cursor-pointer"
+                                  className="p-1 text-gray-400 hover:text-primary rounded hover:bg-blue-50 transition-all cursor-pointer"
                                   title="KB Settings"
                                 >
                                   <Pencil className="w-3.5 h-3.5" />
@@ -2179,7 +2182,7 @@ export default function KnowledgeBasesTab({
                     <div className="flex items-center gap-2">
                       <h3 className="font-bold text-base text-gray-800">{selectedKb.name}</h3>
                       {(selectedKb.is_system || selectedKb.scope === 'SYSTEM') && (
-                        <span className="px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 border border-purple-200 text-xs font-bold flex items-center gap-1">
+                        <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 text-xs font-bold flex items-center gap-1">
                           <Shield className="w-3 h-3" />
                           System Knowledge Base
                         </span>
@@ -2188,7 +2191,7 @@ export default function KnowledgeBasesTab({
                         (!selectedKb.is_system && selectedKb.scope !== 'SYSTEM')) && (
                         <button
                           onClick={() => openEditKbModal(selectedKb)}
-                          className="p-1 text-gray-400 hover:text-bg-primary rounded transition-colors cursor-pointer"
+                          className="p-1 text-gray-400 hover:text-primary rounded transition-colors cursor-pointer"
                           title="Edit Settings"
                         >
                           <Pencil className="w-3.5 h-3.5" />
@@ -2206,7 +2209,7 @@ export default function KnowledgeBasesTab({
                         onClick={() =>
                           onSwitchToPlayground && onSwitchToPlayground(String(selectedKb.id))
                         }
-                        className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-violet-750 bg-white rounded-md shadow-xs hover:bg-violet-50 transition-colors cursor-pointer"
+                        className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-primary bg-white rounded-md shadow-xs hover:bg-primary/5 transition-colors cursor-pointer"
                       >
                         <SlidersHorizontal className="w-3.5 h-3.5" />
                         Test Retrieval
@@ -2218,7 +2221,7 @@ export default function KnowledgeBasesTab({
                         type="checkbox"
                         checked={autoRefresh}
                         onChange={(e) => setAutoRefresh(e.target.checked)}
-                        className="rounded border-gray-350 text-bg-primary focus:ring-blue-500 w-3.5 h-3.5"
+                        className="rounded border-outline text-primary focus:ring-blue-500 w-3.5 h-3.5"
                       />
                       Auto-Refresh Status
                     </label>
@@ -2226,7 +2229,7 @@ export default function KnowledgeBasesTab({
                     {isSystemAdmin || (!selectedKb.is_system && selectedKb.scope !== 'SYSTEM') ? (
                       <button
                         onClick={() => setShowUploadModal(true)}
-                        className="flex items-center gap-1.5 px-3 py-1.5 bg-primary text-white rounded-lg text-xs font-semibold hover:bg-blue-700 shadow-sm transition-colors cursor-pointer"
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-primary text-primary-foreground rounded-lg text-xs font-semibold hover:bg-primary/90 shadow-sm transition-colors cursor-pointer"
                       >
                         <Upload className="w-3.5 h-3.5" />
                         Upload Document
@@ -2265,7 +2268,7 @@ export default function KnowledgeBasesTab({
                       placeholder="Search documents by name, type, tags..."
                       value={docSearchQuery}
                       onChange={(e) => setDocSearchQuery(e.target.value)}
-                      className="w-full bg-white border border-gray-300 rounded-lg pl-8 pr-8 py-1.5 text-xs text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-indigo-500 shadow-2xs"
+                      className="w-full bg-white border border-gray-300 rounded-lg pl-8 pr-8 py-1.5 text-xs text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-primary shadow-2xs"
                     />
                     {docSearchQuery && (
                       <button
@@ -2289,7 +2292,7 @@ export default function KnowledgeBasesTab({
                         key: 'all',
                         label: 'All',
                         count: statusCounts.all,
-                        activeClass: 'bg-indigo-600 text-white',
+                        activeClass: 'bg-primary text-primary-foreground',
                       },
                       {
                         key: 'ready',
@@ -2351,7 +2354,7 @@ export default function KnowledgeBasesTab({
                           }}
                           disabled={isBulkDeleting}
                           onChange={toggleSelectAllFiltered}
-                          className="w-4 h-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer disabled:cursor-not-allowed"
+                          className="w-4 h-4 rounded border-gray-300 text-primary focus:ring-primary/35 cursor-pointer disabled:cursor-not-allowed"
                         />
                         <span>
                           {allFilteredSelected
@@ -2365,7 +2368,7 @@ export default function KnowledgeBasesTab({
                       {selectedDocIds.length > 0 && (
                         <>
                           <span className="text-gray-400 text-xs">·</span>
-                          <span className="text-indigo-600 font-semibold text-xs">
+                          <span className="text-primary font-semibold text-xs">
                             {selectedDocIds.length} of {docList.length} selected
                           </span>
                         </>
@@ -2478,8 +2481,8 @@ export default function KnowledgeBasesTab({
                             key={doc.id}
                             className={`border rounded-xl p-4 transition-all shadow-xs ${
                               isSelected
-                                ? 'border-indigo-300 bg-indigo-50/25 ring-1 ring-indigo-200'
-                                : 'border-gray-150 hover:bg-slate-50/30 bg-white'
+                                ? 'border-primary/35 bg-primary/5 ring-1 ring-primary/20'
+                                : 'border-border hover:bg-slate-50/30 bg-white'
                             } ${isDeleting ? 'opacity-50 pointer-events-none' : ''}`}
                           >
                             {/* Top Row: Checkbox, Title/Badges/Meta on Left, Operations on Right */}
@@ -2492,7 +2495,7 @@ export default function KnowledgeBasesTab({
                                     checked={isSelected}
                                     disabled={isBulkDeleting || isDeleting}
                                     onChange={() => toggleSelectDoc(doc.id)}
-                                    className="w-4 h-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer disabled:cursor-not-allowed"
+                                    className="w-4 h-4 rounded border-gray-300 text-primary focus:ring-primary/35 cursor-pointer disabled:cursor-not-allowed"
                                   />
                                 </div>
 
@@ -2506,7 +2509,7 @@ export default function KnowledgeBasesTab({
                                         value={docType.toLowerCase()}
                                         disabled={updatingDocTypeIds[doc.id] || isDeleting}
                                         onChange={(e) => handleUpdateDocType(doc, e.target.value)}
-                                        className="appearance-none pl-2 pr-5 py-0.5 bg-blue-50 hover:bg-blue-100 disabled:bg-blue-50 text-bg-primary rounded text-xs font-bold uppercase tracking-wider border-none focus:ring-1 focus:ring-blue-500 cursor-pointer disabled:cursor-not-allowed outline-none transition-colors duration-150"
+                                        className="appearance-none pl-2 pr-5 py-0.5 bg-blue-50 hover:bg-blue-100 disabled:bg-blue-50 text-primary rounded text-xs font-bold uppercase tracking-wider border-none focus:ring-1 focus:ring-blue-500 cursor-pointer disabled:cursor-not-allowed outline-none transition-colors duration-150"
                                         title="Change Document Type"
                                       >
                                         {(docTypes && docTypes.length > 0
@@ -2522,7 +2525,7 @@ export default function KnowledgeBasesTab({
                                           </option>
                                         ))}
                                       </select>
-                                      <span className="absolute right-1.5 pointer-events-none text-bg-primary flex items-center justify-center">
+                                      <span className="absolute right-1.5 pointer-events-none text-primary flex items-center justify-center">
                                         {updatingDocTypeIds[doc.id] ? (
                                           <RefreshCw className="w-2.5 h-2.5 animate-spin" />
                                         ) : (
@@ -2533,7 +2536,7 @@ export default function KnowledgeBasesTab({
                                     <span
                                       className={`px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider ${
                                         isSuccess
-                                          ? 'bg-green-100 text-green-800 border border-green-200'
+                                          ? 'bg-success-container-100 text-green-800 border border-green-200'
                                           : isProcessing
                                             ? 'bg-amber-100 text-amber-800 border border-amber-200 animate-pulse'
                                             : 'bg-red-100 text-red-800 border border-red-200'
@@ -2582,14 +2585,14 @@ export default function KnowledgeBasesTab({
                                       if (isApi) {
                                         return (
                                           <span
-                                            className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-50 text-purple-900 border border-purple-200"
+                                            className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/5 text-primary border border-primary/20"
                                             title={
                                               doc.source_uri
                                                 ? `API: ${doc.source_uri}`
                                                 : 'Workflow API Ingestion'
                                             }
                                           >
-                                            <Code2 className="w-3.5 h-3.5 text-purple-600 shrink-0" />
+                                            <Code2 className="w-3.5 h-3.5 text-primary shrink-0" />
                                             <span>API</span>
                                           </span>
                                         );
@@ -2631,9 +2634,9 @@ export default function KnowledgeBasesTab({
                                   )}
 
                                   {/* Metadata Details Row: Size · Chunks · Created */}
-                                  <div className="flex items-center gap-3 text-xs text-gray-450 font-medium flex-wrap">
+                                  <div className="flex items-center gap-3 text-xs text-muted-foreground font-medium flex-wrap">
                                     {docDescription && (
-                                      <p className="text-xs text-gray-550 leading-relaxed">
+                                      <p className="text-xs text-muted-foreground leading-relaxed">
                                         {docDescription}
                                       </p>
                                     )}
@@ -2692,10 +2695,10 @@ export default function KnowledgeBasesTab({
                               <div className="flex items-center gap-1.5 shrink-0">
                                 <button
                                   onClick={() => fetchEkpDocDetails(doc)}
-                                  className="px-2.5 py-1 text-xs font-semibold text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs"
+                                  className="px-2.5 py-1 text-xs font-semibold text-primary bg-primary/5 hover:bg-primary/15 border border-primary/20 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs"
                                   title="Inspect 3-Way Extracted Data (Text, JSON Metadata, Entities)"
                                 >
-                                  <Eye className="w-3.5 h-3.5 text-purple-600" />
+                                  <Eye className="w-3.5 h-3.5 text-primary" />
                                   <span>Inspect</span>
                                 </button>
                                 {(() => {
@@ -2761,7 +2764,7 @@ export default function KnowledgeBasesTab({
                                       <button
                                         onClick={() => openEditDocModal(doc)}
                                         disabled={isDeleting || isBulkDeleting}
-                                        className="p-1.5 text-gray-400 hover:text-bg-primary hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed rounded-lg transition-all cursor-pointer"
+                                        className="p-1.5 text-gray-400 hover:text-primary hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed rounded-lg transition-all cursor-pointer"
                                         title="Edit Document Meta"
                                       >
                                         <Pencil className="w-3.5 h-3.5" />
@@ -2769,7 +2772,7 @@ export default function KnowledgeBasesTab({
                                       <button
                                         onClick={() => handleUploadNewVersion(doc)}
                                         disabled={isDeleting || isBulkDeleting}
-                                        className="p-1.5 text-gray-400 hover:text-indigo-600 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed rounded-lg transition-all cursor-pointer"
+                                        className="p-1.5 text-gray-400 hover:text-primary hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed rounded-lg transition-all cursor-pointer"
                                         title="Upload New Version"
                                       >
                                         <Upload className="w-3.5 h-3.5" />
@@ -2777,7 +2780,7 @@ export default function KnowledgeBasesTab({
                                       <button
                                         onClick={() => handleDeleteDoc(doc.id, doc.name)}
                                         disabled={isDeleting || isBulkDeleting}
-                                        className="p-1.5 text-gray-400 hover:text-red-650 hover:bg-red-50 disabled:opacity-40 disabled:cursor-not-allowed rounded-lg transition-all cursor-pointer"
+                                        className="p-1.5 text-gray-400 hover:text-destructive hover:bg-red-50 disabled:opacity-40 disabled:cursor-not-allowed rounded-lg transition-all cursor-pointer"
                                         title="Delete Document"
                                       >
                                         {isDeleting ? (
@@ -2817,7 +2820,7 @@ export default function KnowledgeBasesTab({
                 </p>
                 <button
                   onClick={() => setShowCreateModal(true)}
-                  className="mt-4 px-4 py-2 bg-primary text-white rounded-lg text-xs font-semibold hover:bg-blue-700 shadow-sm transition-colors cursor-pointer"
+                  className="mt-4 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-xs font-semibold hover:bg-primary/90 shadow-sm transition-colors cursor-pointer"
                 >
                   New Knowledge Base
                 </button>
@@ -2840,7 +2843,7 @@ export default function KnowledgeBasesTab({
                     placeholder="Search domains..."
                     value={domainSearchQuery}
                     onChange={(e) => setDomainSearchQuery(e.target.value)}
-                    className="w-full bg-white border border-gray-300 rounded-lg pl-8 pr-3 py-1.5 text-xs text-gray-900 focus:outline-none focus:border-indigo-500"
+                    className="w-full bg-white border border-gray-300 rounded-lg pl-8 pr-3 py-1.5 text-xs text-gray-900 focus:outline-none focus:border-primary"
                   />
                 </div>
 
@@ -2855,7 +2858,7 @@ export default function KnowledgeBasesTab({
                       onClick={() => setDomainScopeFilter(sc)}
                       className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all cursor-pointer ${
                         domainScopeFilter === sc
-                          ? 'bg-indigo-600 text-white'
+                          ? 'bg-primary text-primary-foreground'
                           : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-100'
                       }`}
                     >
@@ -2890,8 +2893,8 @@ export default function KnowledgeBasesTab({
                         }}
                         className={`p-3 rounded-xl cursor-pointer transition-all border ${
                           isSelected
-                            ? 'bg-indigo-50/70 border-indigo-300 ring-1 ring-indigo-200 shadow-xs'
-                            : 'bg-white border-gray-200 hover:border-indigo-200 hover:bg-slate-50'
+                            ? 'bg-primary/5 border-primary/35 ring-1 ring-primary/20 shadow-xs'
+                            : 'bg-white border-gray-200 hover:border-primary/40 hover:bg-slate-50'
                         }`}
                       >
                         <div className="flex items-center justify-between mb-1">
@@ -2899,7 +2902,7 @@ export default function KnowledgeBasesTab({
                           <span
                             className={`px-1.5 py-0.5 rounded text-[10px] font-extrabold uppercase ${
                               d.scope === 'SYSTEM'
-                                ? 'bg-purple-100 text-purple-800'
+                                ? 'bg-primary/10 text-primary'
                                 : 'bg-blue-100 text-blue-800'
                             }`}
                           >
@@ -2928,7 +2931,7 @@ export default function KnowledgeBasesTab({
                       <span
                         className={`px-2 py-0.5 rounded text-xs font-bold uppercase ${
                           domainScope === 'SYSTEM'
-                            ? 'bg-purple-100 text-purple-800'
+                            ? 'bg-primary/10 text-primary'
                             : 'bg-blue-100 text-blue-800'
                         }`}
                       >
@@ -2958,17 +2961,17 @@ export default function KnowledgeBasesTab({
                             setNewKbTags(domainName.toUpperCase().replace(/[^A-Z0-9]/g, '_'));
                             setShowCreateModal(true);
                           }}
-                          className="px-3 py-1.5 bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
+                          className="px-3 py-1.5 bg-primary/5 text-primary hover:bg-primary/15 border border-primary/20 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
                           title="Create a shared Domain Knowledge Base for this schema"
                         >
-                          <Shield className="w-3.5 h-3.5 text-purple-600" />
+                          <Shield className="w-3.5 h-3.5 text-primary" />
                           <span>+ Add Domain KB</span>
                         </button>
                       )}
                       <button
                         type="submit"
                         disabled={savingDomain}
-                        className="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold transition-all disabled:opacity-50 cursor-pointer flex items-center gap-1.5 shadow-xs"
+                        className="px-4 py-1.5 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg text-xs font-bold transition-all disabled:opacity-50 cursor-pointer flex items-center gap-1.5 shadow-xs"
                       >
                         {savingDomain && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                         <span>Save Changes</span>
@@ -2993,7 +2996,7 @@ export default function KnowledgeBasesTab({
                         value={domainName}
                         disabled={!isSystemAdmin && domainScope === 'SYSTEM'}
                         onChange={(e) => setDomainName(e.target.value)}
-                        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs bg-white text-gray-900 focus:border-indigo-500 focus:outline-none disabled:bg-gray-100"
+                        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs bg-white text-gray-900 focus:border-primary focus:outline-none disabled:bg-gray-100"
                       />
                     </div>
 
@@ -3009,7 +3012,7 @@ export default function KnowledgeBasesTab({
                         onChange={(e) =>
                           setDomainKey(e.target.value.toLowerCase().replace(/\s+/g, '_'))
                         }
-                        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs font-mono bg-white text-gray-900 focus:border-indigo-500 focus:outline-none disabled:bg-gray-100"
+                        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs font-mono bg-white text-gray-900 focus:border-primary focus:outline-none disabled:bg-gray-100"
                       />
                     </div>
 
@@ -3031,7 +3034,7 @@ export default function KnowledgeBasesTab({
                       value={domainDescription}
                       disabled={!isSystemAdmin && domainScope === 'SYSTEM'}
                       onChange={(e) => setDomainDescription(e.target.value)}
-                      className="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs bg-white text-gray-900 focus:border-indigo-500 focus:outline-none disabled:bg-gray-100"
+                      className="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs bg-white text-gray-900 focus:border-primary focus:outline-none disabled:bg-gray-100"
                     />
                   </div>
 
@@ -3044,7 +3047,7 @@ export default function KnowledgeBasesTab({
                       <button
                         type="button"
                         onClick={handleAddField}
-                        className="px-2.5 py-1 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 rounded text-xs font-bold transition-all cursor-pointer flex items-center gap-1"
+                        className="px-2.5 py-1 bg-primary/5 text-primary hover:bg-primary/15 border border-primary/20 rounded text-xs font-bold transition-all cursor-pointer flex items-center gap-1"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         <span>Add Tenant Field</span>
@@ -3119,7 +3122,7 @@ export default function KnowledgeBasesTab({
                             <div className="col-span-2 flex items-center justify-end">
                               {isSystemField ? (
                                 <span className="text-[10px] font-bold text-gray-400 flex items-center gap-0.5">
-                                  🔒 System Field
+                                  <Lock className="h-3 w-3" aria-hidden="true" /> System Field
                                 </span>
                               ) : (
                                 <button
@@ -3148,7 +3151,7 @@ export default function KnowledgeBasesTab({
                         value={domainSystemPrompt}
                         disabled={!isSystemAdmin && domainScope === 'SYSTEM'}
                         onChange={(e) => setDomainSystemPrompt(e.target.value)}
-                        className="w-full border border-gray-300 rounded-lg p-2.5 text-xs font-mono bg-slate-900 text-slate-100 focus:outline-none focus:border-indigo-500 resize-none disabled:opacity-80"
+                        className="w-full border border-gray-300 rounded-lg p-2.5 text-xs font-mono bg-slate-900 text-slate-100 focus:outline-none focus:border-primary resize-none disabled:opacity-80"
                       />
                     </div>
 
@@ -3161,7 +3164,7 @@ export default function KnowledgeBasesTab({
                         value={domainUserPrompt}
                         disabled={!isSystemAdmin && domainScope === 'SYSTEM'}
                         onChange={(e) => setDomainUserPrompt(e.target.value)}
-                        className="w-full border border-gray-300 rounded-lg p-2.5 text-xs font-mono bg-slate-900 text-slate-100 focus:outline-none focus:border-indigo-500 resize-none disabled:opacity-80"
+                        className="w-full border border-gray-300 rounded-lg p-2.5 text-xs font-mono bg-slate-900 text-slate-100 focus:outline-none focus:border-primary resize-none disabled:opacity-80"
                       />
                     </div>
                   </div>
@@ -3191,7 +3194,7 @@ export default function KnowledgeBasesTab({
                 onClick={() => setShowCreateModal(false)}
                 className="text-gray-400 hover:text-gray-600 font-bold text-xs p-1 rounded-md hover:bg-gray-200 transition-colors cursor-pointer"
               >
-                ✕
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
             <form onSubmit={handleCreateKB} className="p-6 space-y-4">
@@ -3217,7 +3220,7 @@ export default function KnowledgeBasesTab({
                     >
                       <div className="flex items-center justify-between w-full mb-1">
                         <span className="text-xs font-bold text-gray-900 flex items-center gap-1.5">
-                          🏢 Tenant Knowledge Base
+                          <Building2 className="h-3.5 w-3.5" aria-hidden="true" /> Tenant Knowledge Base
                         </span>
                         {!newKbIsSystem && (
                           <span className="w-2 h-2 rounded-full bg-blue-600"></span>
@@ -3246,20 +3249,20 @@ export default function KnowledgeBasesTab({
                       }}
                       className={`p-3 rounded-lg border text-left transition-all cursor-pointer flex flex-col justify-between ${
                         newKbIsSystem
-                          ? 'border-purple-500 bg-purple-50/50 ring-2 ring-purple-500/20'
+                          ? 'border-primary bg-primary/5 ring-2 ring-primary/35'
                           : 'border-gray-200 bg-white hover:border-gray-300'
                       }`}
                     >
                       <div className="flex items-center justify-between w-full mb-1">
-                        <span className="text-xs font-bold text-purple-900 flex items-center gap-1.5">
-                          <Shield className="w-3.5 h-3.5 text-purple-600" />
+                        <span className="text-xs font-bold text-primary flex items-center gap-1.5">
+                          <Shield className="w-3.5 h-3.5 text-primary" />
                           Domain Knowledge Base
                         </span>
                         {newKbIsSystem && (
-                          <span className="w-2 h-2 rounded-full bg-purple-600"></span>
+                          <span className="w-2 h-2 rounded-full bg-primary"></span>
                         )}
                       </div>
-                      <p className="text-[11px] text-purple-700 leading-relaxed">
+                      <p className="text-[11px] text-primary leading-relaxed">
                         Global shared repository across all tenants configured in this domain (e.g.
                         Legal).
                       </p>
@@ -3268,11 +3271,11 @@ export default function KnowledgeBasesTab({
 
                   {/* Context-sensitive configuration panel */}
                   {newKbIsSystem ? (
-                    <div className="p-3 bg-purple-50/60 border border-purple-200 rounded-lg space-y-2">
+                    <div className="p-3 bg-primary/5 border border-primary/20 rounded-lg space-y-2">
                       <div className="space-y-1">
-                        <label className="block text-xs font-bold text-purple-900 flex items-center justify-between">
+                        <label className="block text-xs font-bold text-primary flex items-center justify-between">
                           <span>Target Domain Schema *</span>
-                          <span className="text-[10px] font-semibold text-purple-600">
+                          <span className="text-[10px] font-semibold text-primary">
                             Shared with all tenants in this domain
                           </span>
                         </label>
@@ -3280,7 +3283,7 @@ export default function KnowledgeBasesTab({
                           value={newKbDomainId}
                           required
                           onChange={(e) => setNewKbDomainId(e.target.value)}
-                          className="w-full border border-purple-300 rounded-lg px-3 py-2 text-xs bg-white text-slate-900 focus:outline-none focus:border-purple-600 cursor-pointer font-semibold"
+                          className="w-full border border-primary/35 rounded-lg px-3 py-2 text-xs bg-white text-slate-900 focus:outline-none focus:border-primary cursor-pointer font-semibold"
                         >
                           <option value="">Select Domain (e.g. Legal)...</option>
                           {domainSchemas.map((d) => (
@@ -3290,8 +3293,8 @@ export default function KnowledgeBasesTab({
                           ))}
                         </select>
                       </div>
-                      <p className="text-[11px] text-purple-800 leading-relaxed flex items-center gap-1.5">
-                        <Shield className="w-3.5 h-3.5 text-purple-600 shrink-0" />
+                      <p className="text-[11px] text-primary leading-relaxed flex items-center gap-1.5">
+                        <Shield className="w-3.5 h-3.5 text-primary shrink-0" />
                         <span>
                           All customer tenants configured with the selected domain will
                           automatically have read-only access to this KB and its indexed documents.
@@ -3360,11 +3363,11 @@ export default function KnowledgeBasesTab({
                   </div>
                 ) : (
                   <div className="space-y-1">
-                    <label className="block text-xs font-semibold text-purple-900">
+                    <label className="block text-xs font-semibold text-primary">
                       Domain Scope Status
                     </label>
-                    <div className="px-3 py-2 bg-purple-50 border border-purple-200 rounded-lg text-xs font-semibold text-purple-700 flex items-center gap-1.5 h-[38px]">
-                      <Shield className="w-3.5 h-3.5 text-purple-600 shrink-0" />
+                    <div className="px-3 py-2 bg-primary/5 border border-primary/20 rounded-lg text-xs font-semibold text-primary flex items-center gap-1.5 h-[38px]">
+                      <Shield className="w-3.5 h-3.5 text-primary shrink-0" />
                       <span className="truncate">
                         {newKbDomainId && domainSchemasMap[newKbDomainId]
                           ? `Domain: ${domainSchemasMap[newKbDomainId].name}`
@@ -3432,7 +3435,7 @@ export default function KnowledgeBasesTab({
                         {prof.provider || prof.provider_name
                           ? ` (${prof.provider || prof.provider_name})`
                           : ''}
-                        {prof.is_default ? ' ★ Default' : ''}
+                        {prof.is_default ? ' (Default)' : ''}
                       </option>
                     ))}
                   </select>
@@ -3448,7 +3451,7 @@ export default function KnowledgeBasesTab({
                       <Lock className="w-2.5 h-2.5" /> Immutable
                     </span>
                   </div>
-                  <div className="flex items-center gap-2 p-1.5 px-2.5 rounded-lg border border-blue-150 bg-blue-50/70 h-[38px] overflow-hidden">
+                  <div className="flex items-center gap-2 p-1.5 px-2.5 rounded-lg border border-info/25 bg-blue-50/70 h-[38px] overflow-hidden">
                     <span
                       className="px-2 py-0.5 bg-white border border-blue-200 rounded text-xs font-mono font-bold text-slate-800 truncate max-w-[190px]"
                       title={activeCreateEmbeddingSettings.model}
@@ -3544,7 +3547,7 @@ export default function KnowledgeBasesTab({
                     <span className="block text-xs font-semibold text-gray-700 flex items-center gap-1.5">
                       Enable Paragraph & Boilerplate Deduplication
                       {!(newKbEnableDocling && newKbEnableOpenDataLoader) && (
-                        <span className="px-1.5 py-0.5 bg-gray-150 text-gray-500 rounded text-[9px] font-medium">
+                        <span className="px-1.5 py-0.5 bg-surface-container-high text-gray-500 rounded text-[9px] font-medium">
                           Requires Both Parsers
                         </span>
                       )}
@@ -3597,14 +3600,14 @@ export default function KnowledgeBasesTab({
                 <button
                   type="button"
                   onClick={() => setShowCreateModal(false)}
-                  className="flex-1 py-2.5 bg-gray-150 hover:bg-gray-200 text-gray-755 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                  className="flex-1 py-2.5 bg-surface-container-high hover:bg-gray-200 text-gray-755 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={creating || !newKbName.trim()}
-                  className="flex-1 py-2.5 bg-primary hover:bg-blue-700 text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-colors disabled:opacity-50 cursor-pointer shadow-xs"
+                  className="flex-1 py-2.5 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-colors disabled:opacity-50 cursor-pointer shadow-xs"
                 >
                   {creating ? (
                     <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -3624,7 +3627,7 @@ export default function KnowledgeBasesTab({
         <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-[100] p-4 animate-fade-in">
           <div className="bg-white rounded-xl shadow-xl w-full max-w-lg border border-gray-100 overflow-hidden animate-in fade-in zoom-in duration-150">
             <div className="px-6 py-4 bg-gray-50 border-b border-gray-255 flex items-center justify-between">
-              <h3 className="font-bold text-gray-850 text-sm uppercase tracking-wider">
+              <h3 className="font-bold text-foreground text-sm uppercase tracking-wider">
                 Upload Documents to {selectedKb.name}
               </h3>
               <button
@@ -3635,7 +3638,7 @@ export default function KnowledgeBasesTab({
                 }}
                 className="text-gray-400 hover:text-gray-600 font-bold text-xs"
               >
-                ✕
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
             <form onSubmit={handleUploadAllFiles} className="p-6 space-y-4">
@@ -3680,7 +3683,7 @@ export default function KnowledgeBasesTab({
                       >
                         <div className="flex items-center justify-between text-xs">
                           <div className="flex items-center gap-2 truncate pr-2 flex-1">
-                            <FileText className="w-4 h-4 text-bg-primary shrink-0" />
+                            <FileText className="w-4 h-4 text-primary shrink-0" />
                             <span className="font-semibold text-gray-800 truncate">
                               {item.file.name}
                             </span>
@@ -3693,7 +3696,7 @@ export default function KnowledgeBasesTab({
                             <span
                               className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
                                 item.status === 'completed'
-                                  ? 'bg-green-100 text-green-700'
+                                  ? 'bg-success-container-100 text-green-700'
                                   : item.status === 'uploading'
                                     ? 'bg-amber-100 text-amber-700 animate-pulse'
                                     : item.status === 'failed'
@@ -3710,14 +3713,14 @@ export default function KnowledgeBasesTab({
                                 className="text-gray-400 hover:text-red-500 font-bold text-xs p-0.5"
                                 title="Remove file"
                               >
-                                ✕
+                                <X className="h-4 w-4" aria-hidden="true" />
                               </button>
                             )}
                           </div>
                         </div>
 
                         {item.status === 'uploading' && (
-                          <div className="w-full bg-gray-150 rounded-full h-1.5 overflow-hidden">
+                          <div className="w-full bg-surface-container-high rounded-full h-1.5 overflow-hidden">
                             <div
                               className="bg-primary h-full transition-all duration-300 animate-pulse"
                               style={{ width: `${item.progress}%` }}
@@ -3808,7 +3811,7 @@ export default function KnowledgeBasesTab({
                     <span className="block text-xs font-semibold text-gray-700 flex items-center gap-1.5">
                       Enable Paragraph & Boilerplate Deduplication
                       {docParserStrategy !== 'dual' && (
-                        <span className="px-1.5 py-0.5 bg-gray-150 text-gray-500 rounded text-[9px] font-medium">
+                        <span className="px-1.5 py-0.5 bg-surface-container-high text-gray-500 rounded text-[9px] font-medium">
                           Requires Dual Parser
                         </span>
                       )}
@@ -3860,14 +3863,14 @@ export default function KnowledgeBasesTab({
                     setUploadQueue([]);
                     setUploadProgress(null);
                   }}
-                  className="flex-1 py-2.5 bg-gray-150 hover:bg-gray-200 text-gray-755 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                  className="flex-1 py-2.5 bg-surface-container-high hover:bg-gray-200 text-gray-755 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={uploading || uploadQueue.length === 0}
-                  className="flex-1 py-2.5 bg-primary hover:bg-blue-700 text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-colors disabled:opacity-50 cursor-pointer"
+                  className="flex-1 py-2.5 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-colors disabled:opacity-50 cursor-pointer"
                 >
                   {uploading ? (
                     <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -3887,14 +3890,14 @@ export default function KnowledgeBasesTab({
         <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-[100] p-4 animate-fade-in">
           <div className="bg-white rounded-xl shadow-xl w-full max-w-sm border border-gray-100 overflow-hidden animate-in fade-in zoom-in duration-150">
             <div className="px-6 py-4 bg-gray-50 border-b border-gray-255 flex items-center justify-between">
-              <h3 className="font-bold text-gray-850 text-sm uppercase tracking-wider">
+              <h3 className="font-bold text-foreground text-sm uppercase tracking-wider">
                 Document Types
               </h3>
               <button
                 onClick={() => setShowDocTypesModal(false)}
                 className="text-gray-400 hover:text-gray-600 font-bold text-xs"
               >
-                ✕
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
             <form onSubmit={handleSaveDocTypes} className="p-6 space-y-4">
@@ -3902,7 +3905,7 @@ export default function KnowledgeBasesTab({
                 {docTypes.map((type, idx) => (
                   <div
                     key={idx}
-                    className="flex items-center gap-2 bg-gray-50 p-2 rounded-lg border border-gray-150"
+                    className="flex items-center gap-2 bg-gray-50 p-2 rounded-lg border border-border"
                   >
                     <span className="text-xs text-gray-700 font-bold flex-1">{type}</span>
                     <button
@@ -3910,7 +3913,7 @@ export default function KnowledgeBasesTab({
                       onClick={() => setDocTypes((prev) => prev.filter((_, i) => i !== idx))}
                       className="text-gray-400 hover:text-red-500 cursor-pointer font-semibold text-xs"
                     >
-                      ✕
+                      <X className="h-4 w-4" aria-hidden="true" />
                     </button>
                   </div>
                 ))}
@@ -3943,14 +3946,14 @@ export default function KnowledgeBasesTab({
                 <button
                   type="button"
                   onClick={() => setShowDocTypesModal(false)}
-                  className="flex-1 py-2 bg-gray-150 hover:bg-gray-200 text-gray-755 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                  className="flex-1 py-2 bg-surface-container-high hover:bg-gray-200 text-gray-755 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingDocTypes}
-                  className="flex-1 py-2 bg-primary hover:bg-blue-700 text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer"
+                  className="flex-1 py-2 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer"
                 >
                   {savingDocTypes ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : null}
                   Save Document Types
@@ -3973,7 +3976,7 @@ export default function KnowledgeBasesTab({
                 onClick={() => setShowEditKbModal(false)}
                 className="text-gray-400 hover:text-gray-600 font-bold text-xs p-1 rounded-md hover:bg-gray-200 transition-colors cursor-pointer"
               >
-                ✕
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
             <form onSubmit={handleSaveKb} className="p-6 space-y-4">
@@ -4011,7 +4014,7 @@ export default function KnowledgeBasesTab({
                   <label className="block text-xs font-semibold text-gray-700 flex items-center justify-between">
                     <span>Linked Domain Schema</span>
                     {(selectedKb.is_system || selectedKb.scope === 'SYSTEM') && (
-                      <span className="text-[10px] text-purple-700 font-bold bg-purple-50 px-1.5 py-0.5 rounded border border-purple-200 flex items-center gap-1">
+                      <span className="text-[10px] text-primary font-bold bg-primary/5 px-1.5 py-0.5 rounded border border-primary/20 flex items-center gap-1">
                         <Shield className="w-2.5 h-2.5" /> Domain KB
                       </span>
                     )}
@@ -4081,7 +4084,7 @@ export default function KnowledgeBasesTab({
                         {prof.provider || prof.provider_name
                           ? ` (${prof.provider || prof.provider_name})`
                           : ''}
-                        {prof.is_default ? ' ★ Default' : ''}
+                        {prof.is_default ? ' (Default)' : ''}
                       </option>
                     ))}
                   </select>
@@ -4097,7 +4100,7 @@ export default function KnowledgeBasesTab({
                       <Lock className="w-2.5 h-2.5" /> Immutable
                     </span>
                   </div>
-                  <div className="flex items-center gap-2 p-1.5 px-2.5 rounded-lg border border-blue-150 bg-blue-50/70 h-[38px] overflow-hidden">
+                  <div className="flex items-center gap-2 p-1.5 px-2.5 rounded-lg border border-info/25 bg-blue-50/70 h-[38px] overflow-hidden">
                     <span
                       className="px-2 py-0.5 bg-white border border-blue-200 rounded text-xs font-mono font-bold text-slate-800 truncate max-w-[190px]"
                       title={activeEditEmbeddingSettings.model}
@@ -4227,7 +4230,7 @@ export default function KnowledgeBasesTab({
                     <span className="block text-xs font-semibold text-gray-700 flex items-center gap-1.5">
                       Enable Paragraph & Boilerplate Deduplication
                       {!(editKbEnableDocling && editKbEnableOpenDataLoader) && (
-                        <span className="px-1.5 py-0.5 bg-gray-150 text-gray-500 rounded text-[9px] font-medium">
+                        <span className="px-1.5 py-0.5 bg-surface-container-high text-gray-500 rounded text-[9px] font-medium">
                           Requires Both Parsers
                         </span>
                       )}
@@ -4282,14 +4285,14 @@ export default function KnowledgeBasesTab({
                 <button
                   type="button"
                   onClick={() => setShowEditKbModal(false)}
-                  className="flex-1 py-2.5 bg-gray-150 hover:bg-gray-200 text-gray-755 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                  className="flex-1 py-2.5 bg-surface-container-high hover:bg-gray-200 text-gray-755 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingKb || !editKbName.trim() || isDimensionMismatch}
-                  className="flex-1 py-2.5 bg-primary hover:bg-blue-700 text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-colors disabled:opacity-50 cursor-pointer shadow-xs"
+                  className="flex-1 py-2.5 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-colors disabled:opacity-50 cursor-pointer shadow-xs"
                 >
                   {savingKb ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : null}
                   Save Settings
@@ -4305,7 +4308,7 @@ export default function KnowledgeBasesTab({
         <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-[100] p-4 animate-fade-in">
           <div className="bg-white rounded-xl shadow-xl w-full max-w-md border border-gray-100 overflow-hidden animate-in fade-in zoom-in duration-150">
             <div className="px-6 py-4 bg-gray-50 border-b border-gray-255 flex items-center justify-between">
-              <h3 className="font-bold text-gray-850 text-sm uppercase tracking-wider">
+              <h3 className="font-bold text-foreground text-sm uppercase tracking-wider">
                 Edit Document
               </h3>
               <button
@@ -4315,7 +4318,7 @@ export default function KnowledgeBasesTab({
                 }}
                 className="text-gray-400 hover:text-gray-600 font-bold text-xs"
               >
-                ✕
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
             <form onSubmit={handleSaveDoc} className="p-6 space-y-4">
@@ -4370,14 +4373,14 @@ export default function KnowledgeBasesTab({
                     setShowEditDocModal(false);
                     setEditDoc(null);
                   }}
-                  className="flex-1 py-2.5 bg-gray-150 hover:bg-gray-200 text-gray-755 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                  className="flex-1 py-2.5 bg-surface-container-high hover:bg-gray-200 text-gray-755 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingDoc || !editDocName.trim()}
-                  className="flex-1 py-2.5 bg-primary hover:bg-blue-700 text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-colors disabled:opacity-50 cursor-pointer"
+                  className="flex-1 py-2.5 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-colors disabled:opacity-50 cursor-pointer"
                 >
                   {savingDoc ? (
                     <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -4403,7 +4406,7 @@ export default function KnowledgeBasesTab({
             {/* DRAWER HEADER */}
             <div className="px-6 py-3.5 bg-slate-900 text-white flex items-center justify-between shrink-0">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="p-2 bg-purple-500/20 text-purple-300 rounded-lg shrink-0">
+                <div className="p-2 bg-primary-foreground/15 text-primary-foreground rounded-lg shrink-0">
                   <SlidersHorizontal className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
@@ -4411,7 +4414,7 @@ export default function KnowledgeBasesTab({
                     <h3 className="font-bold text-sm text-white truncate max-w-md">
                       {selectedEkpDoc.file_name || selectedEkpDoc.name || 'Document Details'}
                     </h3>
-                    <span className="text-[10px] font-mono bg-purple-900/80 text-purple-200 px-2 py-0.5 rounded uppercase font-semibold border border-purple-700/50">
+                    <span className="text-[10px] font-mono bg-primary/80 text-primary-foreground px-2 py-0.5 rounded uppercase font-semibold border border-primary-foreground/20">
                       3-Way Extraction Inspector
                     </span>
                     <span className="text-[10px] font-mono bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded border border-slate-700">
@@ -4435,7 +4438,7 @@ export default function KnowledgeBasesTab({
 
               <div className="flex items-center gap-3 shrink-0">
                 {ekpLoading && (
-                  <span className="text-xs text-purple-300 flex items-center gap-1.5 font-medium">
+                  <span className="text-xs text-primary-foreground/85 flex items-center gap-1.5 font-medium">
                     <RefreshCw className="w-3.5 h-3.5 animate-spin" /> Loading Extraction...
                   </span>
                 )}
@@ -4630,14 +4633,14 @@ export default function KnowledgeBasesTab({
                 {/* ========================================================================= */}
                 <div className="flex flex-col h-full overflow-hidden bg-white">
                   {/* Column 2 Header */}
-                  <div className="p-3 border-b border-gray-200 bg-purple-50/50 flex items-center justify-between shrink-0">
+                  <div className="p-3 border-b border-gray-200 bg-primary/5 flex items-center justify-between shrink-0">
                     <div className="flex items-center gap-2">
-                      <div className="p-1 rounded bg-purple-600 text-white">
+                      <div className="p-1 rounded bg-primary text-primary-foreground">
                         <FileJson className="w-3.5 h-3.5" />
                       </div>
                       <div>
                         <h4 className="font-bold text-xs text-slate-900">2. JSON Metadata</h4>
-                        <p className="text-[10px] text-purple-800 font-medium">
+                        <p className="text-[10px] text-primary font-medium">
                           Structured Schema & Domain Data
                         </p>
                       </div>
@@ -4646,7 +4649,7 @@ export default function KnowledgeBasesTab({
                       <span
                         className={`px-2 py-0.5 rounded text-[10px] font-bold border font-mono ${
                           jsonExtractedData.isExtracted
-                            ? 'bg-purple-100 text-purple-800 border-purple-200'
+                            ? 'bg-primary/10 text-primary border-primary/20'
                             : 'bg-gray-100 text-gray-500 border-gray-200'
                         }`}
                       >
@@ -4659,11 +4662,11 @@ export default function KnowledgeBasesTab({
                             setCopiedJson(true);
                             setTimeout(() => setCopiedJson(false), 2000);
                           }}
-                          className="p-1 rounded text-slate-400 hover:text-purple-700 hover:bg-white transition-colors cursor-pointer"
+                          className="p-1 rounded text-slate-400 hover:text-primary/80 hover:bg-white transition-colors cursor-pointer"
                           title="Copy JSON Metadata"
                         >
                           {copiedJson ? (
-                            <Check className="w-3.5 h-3.5 text-purple-600" />
+                            <Check className="w-3.5 h-3.5 text-primary" />
                           ) : (
                             <Copy className="w-3.5 h-3.5" />
                           )}
@@ -4675,8 +4678,8 @@ export default function KnowledgeBasesTab({
                   {/* Column 2 Body */}
                   <div className="flex-1 overflow-y-auto p-3 space-y-2">
                     {!jsonExtractedData.isExtracted ? (
-                      <div className="p-6 text-center border border-dashed border-purple-200 rounded-xl bg-purple-50/20 space-y-3 my-auto">
-                        <div className="w-10 h-10 mx-auto rounded-full bg-purple-100 flex items-center justify-center text-purple-600">
+                      <div className="p-6 text-center border border-dashed border-primary/20 rounded-xl bg-primary/5 space-y-3 my-auto">
+                        <div className="w-10 h-10 mx-auto rounded-full bg-primary/10 flex items-center justify-center text-primary">
                           <FileJson className="w-5 h-5" />
                         </div>
                         <div>
@@ -4689,7 +4692,7 @@ export default function KnowledgeBasesTab({
                         </div>
                         <button
                           onClick={() => handleReprocessDocument(selectedEkpDoc.id)}
-                          className="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-xs font-bold transition-all shadow-2xs inline-flex items-center gap-1.5 cursor-pointer"
+                          className="px-3 py-1.5 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg text-xs font-bold transition-all shadow-2xs inline-flex items-center gap-1.5 cursor-pointer"
                         >
                           <RefreshCw className="w-3 h-3" />
                           <span>Extract Domain JSON</span>
@@ -4703,14 +4706,14 @@ export default function KnowledgeBasesTab({
                         {/* ===================================================================== */}
                         {jsonExtractedData.domainInfo &&
                           jsonExtractedData.domainInfo.domain_name && (
-                            <div className="p-2 rounded-lg bg-indigo-50 border border-indigo-200 text-xs flex items-center justify-between">
-                              <span className="font-bold text-indigo-900 text-xs">
-                                🏷️ Domain: {jsonExtractedData.domainInfo.domain_name} (
+                            <div className="p-2 rounded-lg bg-primary/5 border border-primary/20 text-xs flex items-center justify-between">
+                              <span className="font-bold text-primary text-xs">
+                                <Tag className="inline h-3 w-3 mr-1" aria-hidden="true" />Domain: {jsonExtractedData.domainInfo.domain_name} (
                                 {jsonExtractedData.domainInfo.domain_key || ''})
                               </span>
                               {jsonExtractedData.domainInfo.status_note && (
                                 <span className="text-xs text-amber-700 font-semibold">
-                                  ⚠️ {jsonExtractedData.domainInfo.status_note}
+                                  <AlertTriangle className="inline h-3.5 w-3.5 mr-1" aria-hidden="true" />{jsonExtractedData.domainInfo.status_note}
                                 </span>
                               )}
                             </div>
@@ -4743,23 +4746,23 @@ export default function KnowledgeBasesTab({
                   return (
                     <div className="flex flex-col h-full overflow-hidden bg-white">
                       {/* Column 3 Header */}
-                      <div className="p-3 border-b border-gray-200 bg-indigo-50/50 flex items-center justify-between shrink-0">
+                      <div className="p-3 border-b border-gray-200 bg-primary/5 flex items-center justify-between shrink-0">
                         <div className="flex items-center gap-2">
-                          <div className="p-1 rounded bg-indigo-600 text-white">
+                          <div className="p-1 rounded bg-primary text-primary-foreground">
                             <Sparkles className="w-3.5 h-3.5" />
                           </div>
                           <div>
                             <h4 className="font-bold text-xs text-slate-900">
                               3. Entities Extracted
                             </h4>
-                            <p className="text-[10px] text-indigo-800 font-medium">
+                            <p className="text-[10px] text-primary font-medium">
                               Domain Entities & Field Values
                             </p>
                           </div>
                         </div>
 
                         <div className="flex items-center gap-1.5">
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200 font-mono">
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-primary/10 text-primary border border-primary/20 font-mono">
                             {jsonExtractedData.entities.length} Entities
                           </span>
                           {jsonExtractedData.entities.length > 0 && (
@@ -4771,11 +4774,11 @@ export default function KnowledgeBasesTab({
                                 setCopiedEntitiesJson(true);
                                 setTimeout(() => setCopiedEntitiesJson(false), 2000);
                               }}
-                              className="p-1 rounded text-slate-400 hover:text-indigo-700 hover:bg-white transition-colors cursor-pointer"
+                              className="p-1 rounded text-slate-400 hover:text-primary/80 hover:bg-white transition-colors cursor-pointer"
                               title="Copy Entities JSON"
                             >
                               {copiedEntitiesJson ? (
-                                <Check className="w-3.5 h-3.5 text-indigo-600" />
+                                <Check className="w-3.5 h-3.5 text-primary" />
                               ) : (
                                 <Copy className="w-3.5 h-3.5" />
                               )}
@@ -4812,12 +4815,12 @@ export default function KnowledgeBasesTab({
                             return (
                               <div
                                 key={ent.id}
-                                className="p-2.5 rounded-lg border border-gray-200 bg-white hover:border-indigo-300 transition-colors text-xs space-y-1.5 shadow-2xs"
+                                className="p-2.5 rounded-lg border border-gray-200 bg-white hover:border-primary/40 transition-colors text-xs space-y-1.5 shadow-2xs"
                               >
                                 {isEditing ? (
                                   <div className="space-y-2 p-1">
                                     <div className="flex items-center justify-between">
-                                      <span className="text-xs font-bold text-indigo-700">
+                                      <span className="text-xs font-bold text-primary">
                                         Editing Entity
                                       </span>
                                       <button
@@ -4853,7 +4856,7 @@ export default function KnowledgeBasesTab({
                                     <button
                                       onClick={() => handleSaveEntity(ent.id)}
                                       disabled={savingEntity}
-                                      className="w-full py-1 rounded text-xs font-semibold bg-primary text-white cursor-pointer"
+                                      className="w-full py-1 rounded text-xs font-semibold bg-primary text-primary-foreground cursor-pointer"
                                     >
                                       Save Entity
                                     </button>
@@ -4862,7 +4865,7 @@ export default function KnowledgeBasesTab({
                                   <>
                                     <div className="flex items-center justify-between">
                                       <div className="flex items-center gap-1.5 min-w-0">
-                                        <span className="px-1.5 py-0.2 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[9px] font-bold uppercase shrink-0">
+                                        <span className="px-1.5 py-0.2 rounded bg-primary/5 text-primary border border-primary/20 text-[9px] font-bold uppercase shrink-0">
                                           {ent.entity_type}
                                         </span>
                                         <span className="font-bold text-xs text-slate-900 truncate">
@@ -4871,13 +4874,13 @@ export default function KnowledgeBasesTab({
                                       </div>
                                       <button
                                         onClick={() => startEditEntity(ent)}
-                                        className="p-1 rounded text-slate-400 hover:text-indigo-700 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+                                        className="p-1 rounded text-slate-400 hover:text-primary/80 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
                                         title="Edit Entity"
                                       >
                                         <Pencil className="w-3 h-3" />
                                       </button>
                                     </div>
-                                    <p className="text-xs text-slate-800 font-medium leading-relaxed bg-slate-50/70 p-2 rounded border border-slate-150 break-words">
+                                    <p className="text-xs text-slate-800 font-medium leading-relaxed bg-slate-50/70 p-2 rounded border border-border break-words">
                                       {typeof ent.value === 'object'
                                         ? JSON.stringify(ent.value)
                                         : String(ent.value)}
@@ -4892,7 +4895,7 @@ export default function KnowledgeBasesTab({
                                       <span
                                         className={`px-1.5 py-0.2 rounded text-[9px] font-bold uppercase ${
                                           ent.basis === 'FACT'
-                                            ? 'bg-green-100 text-green-800'
+                                            ? 'bg-success-container-100 text-green-800'
                                             : 'bg-amber-100 text-amber-800'
                                         }`}
                                       >
@@ -4925,7 +4928,7 @@ export default function KnowledgeBasesTab({
                   setSelectedEkpDoc(null);
                   setEditingEntityId(null);
                 }}
-                className="px-4 py-1.5 bg-primary hover:bg-blue-700 text-white rounded-lg text-xs font-semibold transition-opacity cursor-pointer shadow-2xs"
+                className="px-4 py-1.5 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg text-xs font-semibold transition-opacity cursor-pointer shadow-2xs"
               >
                 Done Viewing
               </button>

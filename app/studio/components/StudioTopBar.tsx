@@ -102,7 +102,7 @@ export default function StudioTopBar({ onOpenMobileGovernance }: StudioTopBarPro
   };
 
   return (
-    <header className="sticky top-16 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 sm:px-6 py-3">
+    <header className="sticky top-16 z-30 bg-card/95 backdrop-blur border-b border-border px-4 sm:px-6 py-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         {/* Left: Mobile Admin Governance Trigger + Workspace / Tenant Scope */}
         <div className="flex items-center gap-2.5 min-w-0">
@@ -110,16 +110,16 @@ export default function StudioTopBar({ onOpenMobileGovernance }: StudioTopBarPro
             <button
               type="button"
               onClick={onOpenMobileGovernance}
-              className="md:hidden p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"
+              className="md:hidden p-2 rounded-lg border border-border text-muted-foreground hover:bg-surface-container cursor-pointer"
               aria-label="Open workspace governance menu"
             >
-              <Menu className="h-4 w-4" />
+              <Menu className="h-4 w-4" aria-hidden="true" />
             </button>
           )}
 
           {isSystemAdmin ? (
-            <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
-              <Building2 className="h-4 w-4 text-violet-600 shrink-0" />
+            <div className="flex items-center gap-2 bg-secondary border border-border rounded-xl px-2.5 py-1.5">
+              <Building2 className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
               <label htmlFor="studio-tenant-selector" className="sr-only">
                 Workspace tenant filter
               </label>
@@ -131,7 +131,7 @@ export default function StudioTopBar({ onOpenMobileGovernance }: StudioTopBarPro
                   const val = e.target.value;
                   setSelectedCustomerId(val === 'all' ? null : val);
                 }}
-                className="bg-transparent text-xs sm:text-sm font-semibold text-slate-800 outline-none cursor-pointer max-w-[180px] sm:max-w-[240px]"
+                className="bg-transparent text-xs sm:text-sm font-semibold text-card-foreground outline-none cursor-pointer max-w-[180px] sm:max-w-[240px]"
               >
                 <option value="all">All Tenants</option>
                 {customers.map((c) => (
@@ -143,14 +143,14 @@ export default function StudioTopBar({ onOpenMobileGovernance }: StudioTopBarPro
               </select>
             </div>
           ) : (
-            <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 min-w-0">
-              <Building2 className="h-4 w-4 text-violet-600 shrink-0" />
+            <div className="flex items-center gap-2 bg-secondary border border-border rounded-xl px-3 py-1.5 min-w-0">
+              <Building2 className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
               <div className="truncate">
-                <span className="text-xs sm:text-sm font-semibold text-slate-800">
+                <span className="text-xs sm:text-sm font-semibold text-card-foreground">
                   {tenantName || 'Workspace'}
                 </span>
                 {tenantDomain && (
-                  <span className="hidden sm:inline text-xs text-slate-400 ml-1.5">
+                  <span className="hidden sm:inline text-xs text-muted-foreground ml-1.5">
                     · {tenantDomain}
                   </span>
                 )}
@@ -162,7 +162,7 @@ export default function StudioTopBar({ onOpenMobileGovernance }: StudioTopBarPro
         {/* Center: Global Search (Cmd+K) */}
         <div ref={searchBoxRef} className="relative flex-1 min-w-[200px] max-w-md">
           <div className="relative flex items-center">
-            <Search className="h-4 w-4 text-slate-400 absolute left-3 pointer-events-none" />
+            <Search className="h-4 w-4 text-muted-foreground absolute left-3 pointer-events-none" aria-hidden="true" />
             <input
               ref={searchInputRef}
               type="search"
@@ -174,7 +174,7 @@ export default function StudioTopBar({ onOpenMobileGovernance }: StudioTopBarPro
               }}
               placeholder="Search agents, workflows, tools..."
               aria-label="Search agents, workflows, and tools"
-              className="w-full pl-9 pr-14 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-violet-400 focus:ring-2 focus:ring-violet-100 outline-none transition-all"
+              className="w-full pl-9 pr-14 py-2 text-sm bg-secondary border border-border rounded-xl text-card-foreground placeholder:text-muted-foreground focus:bg-card focus:border-primary focus:ring-2 focus:ring-ring/20 outline-none transition-all"
             />
             {searchInput ? (
               <button
@@ -184,12 +184,12 @@ export default function StudioTopBar({ onOpenMobileGovernance }: StudioTopBarPro
                   setDebouncedQuery('');
                 }}
                 aria-label="Clear search"
-                className="absolute right-2.5 p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="absolute right-2.5 p-1 text-muted-foreground hover:text-foreground cursor-pointer"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             ) : (
-              <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[10px] font-semibold text-slate-400 bg-white border border-slate-200 rounded absolute right-2.5 pointer-events-none">
+              <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 text-xs font-medium text-muted-foreground bg-card border border-border rounded absolute right-2.5 pointer-events-none">
                 ⌘K
               </kbd>
             )}
@@ -199,23 +199,23 @@ export default function StudioTopBar({ onOpenMobileGovernance }: StudioTopBarPro
             <div
               role="region"
               aria-label="Global search results"
-              className="absolute left-0 right-0 top-full mt-2 bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden z-50 max-h-96 overflow-y-auto"
+              className="absolute left-0 right-0 top-full mt-2 bg-popover text-popover-foreground border border-border rounded-2xl shadow-lg overflow-hidden z-50 max-h-96 overflow-y-auto"
             >
               {searchQuery.isPending ? (
-                <div className="p-4 text-xs text-slate-500 text-center">Searching Studio...</div>
+                <div className="p-4 text-xs text-muted-foreground text-center">Searching Studio...</div>
               ) : searchQuery.isError ? (
-                <div className="p-4 text-xs text-rose-600 text-center">
+                <div className="p-4 text-xs text-destructive text-center">
                   Search failed. Please try again.
                 </div>
               ) : !hasResults ? (
-                <div className="p-4 text-xs text-slate-500 text-center">
+                <div className="p-4 text-xs text-muted-foreground text-center">
                   No matching agents, workflows, or tools for &ldquo;{debouncedQuery}&rdquo;.
                 </div>
               ) : (
-                <div className="divide-y divide-slate-100">
+                <div className="divide-y divide-border/60">
                   {searchData!.agents.length > 0 && (
                     <div className="p-2">
-                      <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      <div className="px-2 py-1 text-xs font-semibold text-muted-foreground">
                         Agents
                       </div>
                       {searchData!.agents.map((item) => (
@@ -226,15 +226,15 @@ export default function StudioTopBar({ onOpenMobileGovernance }: StudioTopBarPro
                             setSearchOpen(false);
                             router.push(`/studio/profile/${encodeURIComponent(item.id)}`);
                           }}
-                          className="w-full text-left flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-violet-50 transition-colors cursor-pointer"
+                          className="w-full text-left flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-primary/5 transition-colors cursor-pointer"
                         >
-                          <Bot className="h-4 w-4 text-violet-600 shrink-0" />
+                          <Bot className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
                           <div className="min-w-0 flex-1">
-                            <div className="text-sm font-semibold text-slate-800 truncate">
+                            <div className="text-sm font-semibold text-popover-foreground truncate">
                               {item.name}
                             </div>
                             {item.description && (
-                              <div className="text-xs text-slate-500 truncate">{item.description}</div>
+                              <div className="text-xs text-muted-foreground truncate">{item.description}</div>
                             )}
                           </div>
                         </button>
@@ -244,7 +244,7 @@ export default function StudioTopBar({ onOpenMobileGovernance }: StudioTopBarPro
 
                   {searchData!.workflows.length > 0 && (
                     <div className="p-2">
-                      <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      <div className="px-2 py-1 text-xs font-semibold text-muted-foreground">
                         Workflows
                       </div>
                       {searchData!.workflows.map((item) => (
@@ -255,15 +255,15 @@ export default function StudioTopBar({ onOpenMobileGovernance }: StudioTopBarPro
                             setSearchOpen(false);
                             router.push(`/studio/profile/${encodeURIComponent(item.id)}`);
                           }}
-                          className="w-full text-left flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-violet-50 transition-colors cursor-pointer"
+                          className="w-full text-left flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-primary/5 transition-colors cursor-pointer"
                         >
-                          <Workflow className="h-4 w-4 text-cyan-600 shrink-0" />
+                          <Workflow className="h-4 w-4 text-info shrink-0" aria-hidden="true" />
                           <div className="min-w-0 flex-1">
-                            <div className="text-sm font-semibold text-slate-800 truncate">
+                            <div className="text-sm font-semibold text-popover-foreground truncate">
                               {item.name}
                             </div>
                             {item.description && (
-                              <div className="text-xs text-slate-500 truncate">{item.description}</div>
+                              <div className="text-xs text-muted-foreground truncate">{item.description}</div>
                             )}
                           </div>
                         </button>
@@ -273,7 +273,7 @@ export default function StudioTopBar({ onOpenMobileGovernance }: StudioTopBarPro
 
                   {searchData!.tools.length > 0 && (
                     <div className="p-2">
-                      <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      <div className="px-2 py-1 text-xs font-semibold text-muted-foreground">
                         Base Tools
                       </div>
                       {searchData!.tools.map((item) => (
@@ -286,15 +286,15 @@ export default function StudioTopBar({ onOpenMobileGovernance }: StudioTopBarPro
                               `/studio/tools?subtab=base-mcp&q=${encodeURIComponent(item.name)}`,
                             );
                           }}
-                          className="w-full text-left flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-violet-50 transition-colors cursor-pointer"
+                          className="w-full text-left flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-primary/5 transition-colors cursor-pointer"
                         >
-                          <Wrench className="h-4 w-4 text-emerald-600 shrink-0" />
+                          <Wrench className="h-4 w-4 text-success shrink-0" aria-hidden="true" />
                           <div className="min-w-0 flex-1">
-                            <div className="text-sm font-semibold text-slate-800 truncate">
+                            <div className="text-sm font-semibold text-popover-foreground truncate">
                               {item.name}
                             </div>
                             {item.description && (
-                              <div className="text-xs text-slate-500 truncate">{item.description}</div>
+                              <div className="text-xs text-muted-foreground truncate">{item.description}</div>
                             )}
                           </div>
                         </button>
@@ -310,36 +310,37 @@ export default function StudioTopBar({ onOpenMobileGovernance }: StudioTopBarPro
         {/* Right: + Create Primary CTA Dropdown */}
         {canCreate && (
           <div ref={createMenuRef} className="relative shrink-0">
+            {/* Primary CTA uses globals.css primary/primary-foreground tokens for client rebranding */}
             <button
               type="button"
               onClick={() => setCreateOpen((prev) => !prev)}
               aria-haspopup="menu"
               aria-expanded={createOpen}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 shadow-sm hover:shadow-md transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold text-primary-foreground bg-primary hover:bg-primary/90 shadow-xs hover:shadow-sm transition-all cursor-pointer"
             >
-              <Plus className="h-4 w-4" />
+              <Plus className="h-4 w-4" aria-hidden="true" />
               <span>Create</span>
-              <ChevronDown className="h-3.5 w-3.5 opacity-80" />
+              <ChevronDown className="h-3.5 w-3.5 opacity-80" aria-hidden="true" />
             </button>
 
             {createOpen && (
               <div
                 role="menu"
                 aria-label="Create new Studio asset"
-                className="absolute right-0 top-full mt-2 w-64 bg-white border border-slate-200 rounded-2xl shadow-xl py-1.5 z-50"
+                className="absolute right-0 top-full mt-2 w-64 bg-popover text-popover-foreground border border-border rounded-2xl shadow-lg py-1.5 z-50"
               >
                 <button
                   type="button"
                   role="menuitem"
                   onClick={() => handleCreateNavigate(`/workflow-builder?mode=new&type=agent${cidParam}`)}
-                  className="w-full text-left px-3.5 py-2.5 hover:bg-violet-50 flex items-start gap-3 transition-colors cursor-pointer"
+                  className="w-full text-left px-3.5 py-2.5 hover:bg-primary/5 flex items-start gap-3 transition-colors cursor-pointer"
                 >
-                  <div className="p-1.5 rounded-lg bg-violet-100 text-violet-700 mt-0.5">
-                    <Bot className="h-4 w-4" />
+                  <div className="p-1.5 rounded-lg bg-primary/10 text-primary mt-0.5">
+                    <Bot className="h-4 w-4" aria-hidden="true" />
                   </div>
                   <div>
-                    <div className="text-sm font-semibold text-slate-900">New Agent</div>
-                    <div className="text-xs text-slate-500">Create an autonomous agent canvas</div>
+                    <div className="text-sm font-semibold text-popover-foreground">New Agent</div>
+                    <div className="text-xs text-muted-foreground">Create an autonomous agent canvas</div>
                   </div>
                 </button>
 
@@ -347,36 +348,36 @@ export default function StudioTopBar({ onOpenMobileGovernance }: StudioTopBarPro
                   type="button"
                   role="menuitem"
                   onClick={() => handleCreateNavigate(`/workflow-builder?mode=new&type=workflow${cidParam}`)}
-                  className="w-full text-left px-3.5 py-2.5 hover:bg-violet-50 flex items-start gap-3 transition-colors cursor-pointer"
+                  className="w-full text-left px-3.5 py-2.5 hover:bg-primary/5 flex items-start gap-3 transition-colors cursor-pointer"
                 >
-                  <div className="p-1.5 rounded-lg bg-cyan-100 text-cyan-700 mt-0.5">
-                    <Workflow className="h-4 w-4" />
+                  <div className="p-1.5 rounded-lg bg-info-container text-on-info-container mt-0.5">
+                    <Workflow className="h-4 w-4" aria-hidden="true" />
                   </div>
                   <div>
-                    <div className="text-sm font-semibold text-slate-900">New Workflow</div>
-                    <div className="text-xs text-slate-500">Build a deterministic DAG flow</div>
+                    <div className="text-sm font-semibold text-popover-foreground">New Workflow</div>
+                    <div className="text-xs text-muted-foreground">Build a deterministic DAG flow</div>
                   </div>
                 </button>
 
-                <div className="my-1 border-t border-slate-100" />
+                <div className="my-1 border-t border-border" />
 
                 <button
                   type="button"
                   role="menuitem"
                   onClick={() => handleCreateNavigate('/studio/tools?subtab=configured&action=create')}
-                  className="w-full text-left px-3.5 py-2.5 hover:bg-slate-50 flex items-start gap-3 transition-colors cursor-pointer"
+                  className="w-full text-left px-3.5 py-2.5 hover:bg-surface-container flex items-start gap-3 transition-colors cursor-pointer"
                 >
-                  <div className="p-1.5 rounded-lg bg-emerald-100 text-emerald-700 mt-0.5">
-                    <Wrench className="h-4 w-4" />
+                  <div className="p-1.5 rounded-lg bg-success-container text-on-success-container mt-0.5">
+                    <Wrench className="h-4 w-4" aria-hidden="true" />
                   </div>
                   <div>
-                    <div className="text-sm font-semibold text-slate-900 flex items-center gap-1.5">
+                    <div className="text-sm font-semibold text-popover-foreground flex items-center gap-1.5">
                       Configure New Tool
-                      <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">
+                      <span className="text-xs font-medium px-1.5 py-0.5 rounded bg-surface-container text-muted-foreground">
                         Next
                       </span>
                     </div>
-                    <div className="text-xs text-slate-500">Single-purpose tool from Base Tool</div>
+                    <div className="text-xs text-muted-foreground">Single-purpose tool from Base Tool</div>
                   </div>
                 </button>
 
@@ -385,19 +386,19 @@ export default function StudioTopBar({ onOpenMobileGovernance }: StudioTopBarPro
                     type="button"
                     role="menuitem"
                     onClick={() => handleCreateNavigate('/studio/tools?subtab=base-mcp&action=connect-mcp')}
-                    className="w-full text-left px-3.5 py-2.5 hover:bg-slate-50 flex items-start gap-3 transition-colors cursor-pointer"
+                    className="w-full text-left px-3.5 py-2.5 hover:bg-surface-container flex items-start gap-3 transition-colors cursor-pointer"
                   >
-                    <div className="p-1.5 rounded-lg bg-amber-100 text-amber-700 mt-0.5">
-                      <Plug className="h-4 w-4" />
+                    <div className="p-1.5 rounded-lg bg-warning-container text-on-warning-container mt-0.5">
+                      <Plug className="h-4 w-4" aria-hidden="true" />
                     </div>
                     <div>
-                      <div className="text-sm font-semibold text-slate-900 flex items-center gap-1.5">
+                      <div className="text-sm font-semibold text-popover-foreground flex items-center gap-1.5">
                         Connect MCP Server
-                        <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">
+                        <span className="text-xs font-medium px-1.5 py-0.5 rounded bg-surface-container text-muted-foreground">
                           Next
                         </span>
                       </div>
-                      <div className="text-xs text-slate-500">Register external MCP tool source</div>
+                      <div className="text-xs text-muted-foreground">Register external MCP tool source</div>
                     </div>
                   </button>
                 )}

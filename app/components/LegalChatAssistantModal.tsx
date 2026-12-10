@@ -19,6 +19,7 @@ Description:
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import { ChatMessage } from '@components/ui/chat-message';
 import {
   Bot,
   Mic,
@@ -398,14 +399,14 @@ export default function LegalChatAssistantModal({
 
   // Quick Prompt pills
   const quickPrompts = [
-    { label: 'CrPC 156(3) ➔ BNSS', query: 'What is the conversion for CrPC 156(3) in BNSS?' },
+    { label: 'CrPC 156(3) -> BNSS', query: 'What is the conversion for CrPC 156(3) in BNSS?' },
     { label: 'CrPC 302 / BNS 103 Cases', query: 'Show me cases related to crpc 302 and bns 103' },
     {
       label: 'Next Hearing Dates',
       query: 'What are the upcoming hearing dates for my active cases?',
     },
     {
-      label: 'Sec 65B ➔ Sec 63 BSA',
+      label: 'Sec 65B -> Sec 63 BSA',
       query: 'Explain Section 63 BSA electronic evidence certificate conversion from Section 65B',
     },
   ];
@@ -421,7 +422,7 @@ export default function LegalChatAssistantModal({
             setIsOpen(true);
             setIsMinimized(false);
           }}
-          className="group flex items-center gap-3 px-4 py-3 bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 text-white rounded-full shadow-2xl hover:shadow-blue-500/25 transition-all duration-300 transform hover:-translate-y-0.5 active:translate-y-0"
+          className="group flex items-center gap-3 px-4 py-3 bg-primary text-primary-foreground rounded-full shadow-2xl hover:shadow-blue-500/25 transition-all duration-300 transform hover:-translate-y-0.5 active:translate-y-0"
           title="Open Legal AI Assistant"
         >
           <div className="relative">
@@ -472,7 +473,7 @@ export default function LegalChatAssistantModal({
   return (
     <div className="fixed bottom-6 right-6 z-50 w-full max-w-lg sm:w-[480px] h-[640px] max-h-[85vh] flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden transition-all duration-300">
       {/* 1. Header Bar with Minimize (_) and Close (X) */}
-      <div className="px-4 py-3 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white flex items-center justify-between border-b border-slate-800">
+      <div className="px-4 py-3 bg-primary text-primary-foreground flex items-center justify-between border-b border-slate-800">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-lg bg-blue-600/30 border border-blue-500/40 flex items-center justify-center text-blue-400">
             <Bot className="w-5 h-5" />
@@ -629,50 +630,41 @@ export default function LegalChatAssistantModal({
 
             if (isSystem) {
               return (
-                <div key={msg.id} className="text-center my-2">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 text-xs rounded-full">
-                    <AlertCircle className="w-3.5 h-3.5" />
-                    {msg.content}
-                  </span>
-                </div>
+                <ChatMessage key={msg.id} role="warning">
+                  {msg.content}
+                </ChatMessage>
               );
             }
 
             return (
-              <div
+              <ChatMessage
                 key={msg.id}
-                className={`flex flex-col ${isBot ? 'items-start' : 'items-end'} space-y-1.5`}
-              >
-                <div className="flex items-end gap-2 max-w-[90%]">
-                  {isBot && (
-                    <div className="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0 text-xs mb-1">
-                      <Bot className="w-3.5 h-3.5" />
+                role={isBot ? 'assistant' : 'user'}
+                timestamp={msg.timestamp}
+                avatar={
+                  isBot ? (
+                    <div className="w-6 h-6 rounded-icon-button bg-primary text-primary-foreground flex items-center justify-center shrink-0 text-xs">
+                      <Bot className="w-3.5 h-3.5" aria-hidden="true" />
                     </div>
-                  )}
+                  ) : undefined
+                }
+              >
+                <FormattedMarkdown
+                  content={msg.content}
+                  variant={isBot ? 'bot' : 'user'}
+                  onLinkClick={handleLinkNavigation}
+                />
 
-                  <div
-                    className={`p-3.5 rounded-2xl text-xs leading-relaxed ${
-                      isBot
-                        ? 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700/80 shadow-sm rounded-bl-sm'
-                        : 'bg-blue-600 text-white shadow-md rounded-br-sm'
-                    }`}
-                  >
-                    <FormattedMarkdown
-                      content={msg.content}
-                      variant={isBot ? 'bot' : 'user'}
-                      onLinkClick={handleLinkNavigation}
-                    />
-
-                    {/* Direct Clickable Case Link Badges */}
-                    {msg.referenced_cases && msg.referenced_cases.length > 0 && (
-                      <div className="mt-3 pt-2.5 border-t border-slate-200 dark:border-slate-700 space-y-2">
-                        <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1">
-                          <FileText className="w-3 h-3 text-blue-500" /> Matched Case Dossiers:
-                        </div>
-                        {msg.referenced_cases.map((cs) => (
-                          <div
-                            key={cs.case_id}
-                            className="p-2.5 bg-blue-50/70 dark:bg-slate-900/80 border border-blue-200 dark:border-blue-900/40 rounded-xl flex items-center justify-between hover:border-blue-400 transition group"
+                {/* Direct Clickable Case Link Badges */}
+                {msg.referenced_cases && msg.referenced_cases.length > 0 && (
+                  <div className="mt-3 pt-2.5 border-t border-outline-variant space-y-2">
+                    <div className="text-xs font-semibold text-muted-foreground flex items-center gap-1">
+                      <FileText className="w-3 h-3 text-primary" aria-hidden="true" /> Matched Case Dossiers:
+                    </div>
+                    {msg.referenced_cases.map((cs) => (
+                      <div
+                        key={cs.case_id}
+                        className="p-2.5 bg-surface-container border border-outline-variant rounded-field flex items-center justify-between hover:border-primary/40 transition group"
                           >
                             <div className="pr-2">
                               <p className="font-semibold text-blue-900 dark:text-blue-300 text-xs">
@@ -695,23 +687,19 @@ export default function LegalChatAssistantModal({
 
                     {/* Citations Badges */}
                     {msg.citations && msg.citations.length > 0 && (
-                      <div className="mt-2 pt-2 border-t border-slate-100 dark:border-slate-700/60 flex flex-wrap gap-1">
+                      <div className="mt-2 pt-2 border-t border-outline-variant flex flex-wrap gap-1">
                         {msg.citations.map((c, i) => (
                           <span
                             key={i}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 bg-slate-100 dark:bg-slate-700/60 text-slate-600 dark:text-slate-300 text-[10px] rounded-md font-mono"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 bg-surface-container text-on-surface-variant text-xs rounded-chip font-mono"
                           >
-                            <Scale className="w-2.5 h-2.5 text-blue-500" />
+                            <Scale className="w-2.5 h-2.5 text-primary" aria-hidden="true" />
                             {c.code}
                           </span>
                         ))}
                       </div>
                     )}
-                  </div>
-                </div>
-
-                <span className="text-[10px] text-slate-400 px-1">{msg.timestamp}</span>
-              </div>
+              </ChatMessage>
             );
           })}
 
@@ -790,7 +778,7 @@ export default function LegalChatAssistantModal({
                 ? 'Listening... speak legal query now'
                 : language === 'hi'
                   ? 'कानून या केस के बारे में यहाँ पूछें...'
-                  : 'Ask about statutes, CrPC ➔ BNS, or cases...'
+                  : 'Ask about statutes, CrPC -> BNS, or cases...'
             }
             className="flex-1 px-3.5 py-2 text-xs bg-slate-100 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
           />

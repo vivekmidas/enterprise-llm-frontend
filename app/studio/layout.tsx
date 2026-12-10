@@ -1,12 +1,11 @@
 'use client';
 
 import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { X } from 'lucide-react';
 import { authQueries, customerQueries, studioQueries } from '@/lib/queries';
 import { getDefaultRedirectForPermissions, hasPermissionScope } from '@/lib/config/route_permissions';
+import { Snackbar } from '@/app/components/ui/snackbar';
 import RunVisualizerModal from '@/app/components/RunVisualizerModal';
 import type { StudioAssetType } from '@/lib/types/studio';
 import { StudioProvider, type StudioToast } from './context/StudioContext';
@@ -174,10 +173,10 @@ function StudioLayoutInner({ children }: { children: React.ReactNode }) {
 
   if (!isMounted || meQuery.isPending) {
     return (
-      <div className="flex min-h-[calc(100vh-4rem)] w-full items-center justify-center bg-slate-50 text-slate-600">
-        <div className="text-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-violet-600 border-t-transparent mx-auto mb-3" />
-          <p className="text-xs font-bold uppercase tracking-wider">Loading Studio Control Panel...</p>
+      <div className="flex min-h-[calc(100vh-4rem)] w-full items-center justify-center bg-background text-muted-foreground">
+        <div className="text-center" role="status" aria-live="polite">
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent mx-auto mb-3" />
+          <p className="text-xs font-semibold tracking-wide">Loading Studio Control Panel...</p>
         </div>
       </div>
     );
@@ -185,7 +184,7 @@ function StudioLayoutInner({ children }: { children: React.ReactNode }) {
 
   if (!isAuthenticated) {
     return (
-      <div className="flex min-h-[calc(100vh-4rem)] w-full items-center justify-center bg-slate-50 text-slate-600">
+      <div className="flex min-h-[calc(100vh-4rem)] w-full items-center justify-center bg-background text-muted-foreground">
         <p className="text-sm font-medium">Redirecting...</p>
       </div>
     );
@@ -236,7 +235,7 @@ function StudioLayoutInner({ children }: { children: React.ReactNode }) {
         showToast,
       }}
     >
-      <div className="min-h-[calc(100vh-4rem)] bg-slate-50 text-slate-900 flex flex-col md:flex-row">
+      <div className="min-h-[calc(100vh-4rem)] bg-background text-foreground flex flex-col md:flex-row">
         <StudioSidebar
           counts={sidebarCounts}
           mobileGovernanceOpen={mobileGovernanceOpen}
@@ -245,7 +244,8 @@ function StudioLayoutInner({ children }: { children: React.ReactNode }) {
 
         <div className="flex-1 min-w-0 flex flex-col pb-20 md:pb-8">
           <StudioTopBar onOpenMobileGovernance={() => setMobileGovernanceOpen(true)} />
-          <main id="main-content" className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          {/* Keep Studio main content full-width with compact inline margins (12px mobile, 24px sm+) aligned to StudioTopBar */}
+          <main id="main-content" className="flex-1 min-w-0 mx-3 sm:mx-6 py-6">
             {children}
           </main>
         </div>
@@ -266,39 +266,17 @@ function StudioLayoutInner({ children }: { children: React.ReactNode }) {
           <RunVisualizerModal trace={activeTrace} isOpen onClose={() => setActiveTrace(null)} />
         )}
 
-        {/* Studio Toast Notification */}
-        {toast && (
-          <div
-            role="status"
-            aria-live="polite"
-            className={`fixed bottom-20 md:bottom-6 right-6 z-50 max-w-sm rounded-2xl px-4 py-3 shadow-xl border flex items-center gap-3 text-xs font-semibold ${
-              toast.severity === 'error'
-                ? 'bg-rose-600 text-white border-rose-700'
-                : toast.severity === 'success'
-                  ? 'bg-slate-900 text-white border-slate-800'
-                  : 'bg-white text-slate-800 border-slate-200'
-            }`}
-          >
-            <span className="flex-1">{toast.message}</span>
-            {toast.actionLabel && toast.actionHref && (
-              <Link
-                href={toast.actionHref}
-                onClick={() => setToast(null)}
-                className="underline font-bold text-violet-300 hover:text-white shrink-0"
-              >
-                {toast.actionLabel}
-              </Link>
-            )}
-            <button
-              type="button"
-              onClick={() => setToast(null)}
-              aria-label="Dismiss notification"
-              className="opacity-75 hover:opacity-100 cursor-pointer"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        )}
+        {/* Studio Toast Notification (shared accessible Snackbar primitive) */}
+        <Snackbar
+          open={Boolean(toast)}
+          message={toast?.message ?? ''}
+          severity={toast?.severity ?? 'info'}
+          actionLabel={toast?.actionLabel}
+          actionHref={toast?.actionHref}
+          position="bottom-right"
+          autoHideDuration={null}
+          onClose={() => setToast(null)}
+        />
       </div>
     </StudioProvider>
   );

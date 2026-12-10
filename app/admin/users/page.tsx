@@ -218,7 +218,7 @@ export default function UsersTab({ userId, loginEmail, customerId, userRole }: U
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search users by name, username, or email..."
-            className="w-full text-xs bg-gray-50 border border-gray-300 rounded-lg pl-9 pr-4 py-2 text-black focus:outline-none focus:border-indigo-500"
+            className="w-full text-xs bg-gray-50 border border-gray-300 rounded-lg pl-9 pr-4 py-2 text-black focus:outline-none focus:border-primary"
           />
         </div>
 
@@ -230,7 +230,7 @@ export default function UsersTab({ userId, loginEmail, customerId, userRole }: U
           <select
             value={selectedTenantFilter}
             onChange={(e) => setSelectedTenantFilter(e.target.value)}
-            className="text-xs bg-gray-50 border border-gray-300 rounded-lg px-3 py-2 text-gray-800 font-semibold focus:outline-none focus:border-indigo-500 cursor-pointer w-full sm:w-56"
+            className="text-xs bg-gray-50 border border-gray-300 rounded-lg px-3 py-2 text-gray-800 font-semibold focus:outline-none focus:border-primary cursor-pointer w-full sm:w-56"
           >
             <option value="all">All Tenants ({users.length} Users)</option>
             {customersList.map((c) => {
@@ -246,7 +246,7 @@ export default function UsersTab({ userId, loginEmail, customerId, userRole }: U
       </div>
 
       {/* USERS TABLE */}
-      <div className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
+      <div className="rounded-xl border border-border bg-card shadow-xs overflow-x-auto">
         {loading ? (
           <div className="p-8 text-center text-gray-400 text-sm">Loading users...</div>
         ) : filteredUsers.length === 0 ? (
@@ -304,7 +304,7 @@ export default function UsersTab({ userId, loginEmail, customerId, userRole }: U
                           <span
                             className={`px-2.5 py-1 rounded text-xs font-bold ${
                               isSuperOrAdmin
-                                ? 'bg-purple-50 text-purple-700 border border-purple-200'
+                                ? 'bg-primary/5 text-primary border border-primary/20'
                                 : 'bg-blue-50 text-blue-700 border border-blue-200'
                             }`}
                           >
@@ -327,7 +327,7 @@ export default function UsersTab({ userId, loginEmail, customerId, userRole }: U
                         type="button"
                         onClick={() => handleOpenEditUserModal(u)}
                         title="Edit User Role"
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-indigo-200 text-indigo-600 hover:bg-indigo-50 cursor-pointer"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-primary/20 text-primary hover:bg-primary/5 cursor-pointer"
                       >
                         <Edit2 className="h-4 w-4" />
                       </button>
@@ -382,7 +382,7 @@ export default function UsersTab({ userId, loginEmail, customerId, userRole }: U
                   required
                   value={newUserName}
                   onChange={(e) => setNewUserName(e.target.value)}
-                  className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-indigo-500 focus:outline-none"
+                  className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-primary focus:outline-none"
                   placeholder="e.g. Jane Smith"
                 />
               </div>
@@ -395,7 +395,7 @@ export default function UsersTab({ userId, loginEmail, customerId, userRole }: U
                   required
                   value={newUserEmail}
                   onChange={(e) => setNewUserEmail(e.target.value)}
-                  className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-indigo-500 focus:outline-none"
+                  className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-primary focus:outline-none"
                   placeholder="e.g. jane@acme.com"
                 />
               </div>
@@ -408,7 +408,7 @@ export default function UsersTab({ userId, loginEmail, customerId, userRole }: U
                   required
                   value={newUserPassword}
                   onChange={(e) => setNewUserPassword(e.target.value)}
-                  className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-indigo-500 focus:outline-none"
+                  className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-primary focus:outline-none"
                   placeholder="••••••••"
                 />
               </div>
@@ -421,7 +421,7 @@ export default function UsersTab({ userId, loginEmail, customerId, userRole }: U
                 <select
                   value={newUserCustomerId}
                   onChange={(e) => setNewUserCustomerId(e.target.value)}
-                  className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-indigo-500 focus:outline-none"
+                  className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-primary focus:outline-none"
                 >
                   <option value="">None (System Wide)</option>
                   {customersList.map((c) => (
@@ -439,7 +439,7 @@ export default function UsersTab({ userId, loginEmail, customerId, userRole }: U
                 <select
                   value={newUserRoleId}
                   onChange={(e) => setNewUserRoleId(e.target.value)}
-                  className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-indigo-500 focus:outline-none font-semibold"
+                  className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-primary focus:outline-none font-semibold"
                 >
                   {(() => {
                     const filteredRoles = rolesList.filter(
@@ -471,7 +471,7 @@ export default function UsersTab({ userId, loginEmail, customerId, userRole }: U
                 </button>
                 <button
                   type="submit"
-                  className="px-6 py-2 text-sm font-bold rounded-lg shadow-md transition-all cursor-pointer bg-indigo-600 text-white hover:bg-indigo-700"
+                  className="px-6 py-2 text-sm font-bold rounded-lg shadow-md transition-all cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90"
                 >
                   Add User
                 </button>
@@ -500,7 +500,7 @@ export default function UsersTab({ userId, loginEmail, customerId, userRole }: U
                 <select
                   value={editUserCustomerId}
                   onChange={(e) => setEditUserCustomerId(e.target.value)}
-                  className="w-full rounded-lg border border-gray-200 p-2.5 text-sm text-black focus:border-indigo-500 focus:outline-none bg-white cursor-pointer"
+                  className="w-full rounded-lg border border-gray-200 p-2.5 text-sm text-black focus:border-primary focus:outline-none bg-white cursor-pointer"
                 >
                   <option value="system">System-wide (No Tenant)</option>
                   {customersList.map((c) => (
@@ -518,7 +518,7 @@ export default function UsersTab({ userId, loginEmail, customerId, userRole }: U
                 <select
                   value={editUserRoleId}
                   onChange={(e) => setEditUserRoleId(e.target.value)}
-                  className="w-full rounded-lg border border-gray-200 p-2.5 text-sm text-black focus:border-indigo-500 focus:outline-none font-semibold"
+                  className="w-full rounded-lg border border-gray-200 p-2.5 text-sm text-black focus:border-primary focus:outline-none font-semibold"
                 >
                   {(() => {
                     const filteredRoles = rolesList.filter(
@@ -553,7 +553,7 @@ export default function UsersTab({ userId, loginEmail, customerId, userRole }: U
                 <button
                   type="submit"
                   disabled={updating}
-                  className="px-5 py-2 text-xs font-bold rounded-lg shadow-sm transition-all cursor-pointer bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50"
+                  className="px-5 py-2 text-xs font-bold rounded-lg shadow-sm transition-all cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
                 >
                   {updating ? 'Saving...' : 'Update Role'}
                 </button>

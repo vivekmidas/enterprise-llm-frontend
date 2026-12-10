@@ -30,6 +30,7 @@ import {
 import { api } from '@/lib/api';
 import { studioQueries, workflowQueries } from '@/lib/queries';
 import type { StudioAssetSummary, StudioAssetType } from '@/lib/types/studio';
+import { Button, Dialog } from '@components/ui';
 import { useStudio } from '../context/StudioContext';
 
 function downloadJson(data: any, filename: string) {
@@ -181,6 +182,16 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
     },
   });
 
+  // Dismiss delete confirmation dialog on Escape key
+  useEffect(() => {
+    if (!deleteTarget) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDeleteTarget(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [deleteTarget]);
+
   const handleFileImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -227,7 +238,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
         <div>
           <div className="flex items-center gap-2.5">
             {isAgent ? (
-              <Bot className="h-6 w-6 text-violet-600" />
+              <Bot className="h-6 w-6 text-primary" />
             ) : (
               <Workflow className="h-6 w-6 text-cyan-600" />
             )}
@@ -260,7 +271,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
               </button>
               <Link
                 href={`/workflow-builder?mode=new&type=${assetType}${cidQuery}`}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold shadow-xs transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold shadow-xs transition-colors"
               >
                 <Plus className="h-3.5 w-3.5" />
                 {isAgent ? 'New Agent' : 'New Workflow'}
@@ -283,7 +294,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
                 setPage(0);
               }}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                scope === s ? 'bg-white text-violet-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                scope === s ? 'bg-white text-primary shadow-xs' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               {s === 'all' ? 'All Tenant' : 'My Created'}
@@ -299,7 +310,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
             setStatusFilter(e.target.value as 'all' | 'enabled' | 'disabled');
             setPage(0);
           }}
-          className="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 outline-none focus:border-violet-400"
+          className="px-3 py-1.5 rounded-xl border border-slate-200 bg-secondary text-xs font-semibold text-slate-700 outline-none focus:border-primary"
         >
           <option value="all">All Status</option>
           <option value="enabled">Active</option>
@@ -315,7 +326,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
               setModelProfileId(e.target.value);
               setPage(0);
             }}
-            className="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 outline-none focus:border-violet-400 max-w-[200px]"
+            className="px-3 py-1.5 rounded-xl border border-slate-200 bg-secondary text-xs font-semibold text-slate-700 outline-none focus:border-primary max-w-[200px]"
           >
             <option value="all">All Models</option>
             {availableModels.map((m) => (
@@ -335,7 +346,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder={`Filter ${title.toLowerCase()} by name or tag...`}
             aria-label={`Filter ${title.toLowerCase()}`}
-            className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 focus:bg-white focus:border-violet-400 outline-none"
+            className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-secondary text-xs text-slate-800 focus:bg-white focus:border-primary outline-none"
           />
         </div>
 
@@ -346,7 +357,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
             onClick={() => setViewMode('grid')}
             aria-label="Grid view"
             className={`p-1.5 rounded-lg cursor-pointer ${
-              viewMode === 'grid' ? 'bg-white text-violet-700 shadow-xs' : 'text-slate-500'
+              viewMode === 'grid' ? 'bg-white text-primary shadow-xs' : 'text-slate-500'
             }`}
           >
             <LayoutGrid className="h-4 w-4" />
@@ -356,7 +367,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
             onClick={() => setViewMode('table')}
             aria-label="Table view"
             className={`p-1.5 rounded-lg cursor-pointer ${
-              viewMode === 'table' ? 'bg-white text-violet-700 shadow-xs' : 'text-slate-500'
+              viewMode === 'table' ? 'bg-white text-primary shadow-xs' : 'text-slate-500'
             }`}
           >
             <List className="h-4 w-4" />
@@ -384,7 +395,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
         </div>
       ) : items.length === 0 ? (
         <div className="bg-white border border-dashed border-slate-300 rounded-2xl p-10 text-center">
-          <div className="mx-auto h-12 w-12 rounded-2xl bg-violet-50 text-violet-600 flex items-center justify-center mb-3">
+          <div className="mx-auto h-12 w-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mb-3">
             {isAgent ? <Bot className="h-6 w-6" /> : <Workflow className="h-6 w-6" />}
           </div>
           <p className="text-base font-bold text-slate-900">
@@ -400,7 +411,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
           {canCreate && (
             <Link
               href={`/workflow-builder?mode=new&type=${assetType}${cidQuery}`}
-              className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-violet-600 text-white text-sm font-semibold hover:bg-violet-700 transition-colors"
+              className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
             >
               <Plus className="h-4 w-4" />
               {isAgent ? 'Create First Agent' : 'Create First Workflow'}
@@ -412,7 +423,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
           {items.map((item) => (
             <article
               key={item.id}
-              className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-violet-300 hover:shadow-md transition-all relative"
+              className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-primary/40 hover:shadow-md transition-all relative"
             >
               <div className="space-y-3">
                 {/* Card Top Row */}
@@ -420,7 +431,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div
                       className={`h-9 w-9 rounded-xl flex items-center justify-center shrink-0 ${
-                        isAgent ? 'bg-violet-100 text-violet-700' : 'bg-cyan-100 text-cyan-700'
+                        isAgent ? 'bg-primary/10 text-primary' : 'bg-cyan-100 text-cyan-700'
                       }`}
                     >
                       {isAgent ? <Bot className="h-4.5 w-4.5" /> : <Workflow className="h-4.5 w-4.5" />}
@@ -428,12 +439,21 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
                     <div className="min-w-0">
                       <Link
                         href={`/studio/profile/${encodeURIComponent(item.id)}`}
-                        className="text-sm font-bold text-slate-900 hover:text-violet-700 truncate block"
+                        className="text-sm font-bold text-slate-900 hover:text-primary truncate block"
                       >
                         {item.name}
                       </Link>
-                      <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-400">
                         <span>v{item.version}</span>
+                        {/* Show resolved bound model/profile subtly under Name instead of a standalone badge */}
+                        {item.bound_model && (
+                          <span
+                            className="text-slate-500 font-medium truncate max-w-[170px]"
+                            title={`Model: ${item.bound_model}`}
+                          >
+                            · {item.bound_model}
+                          </span>
+                        )}
                         {!item.is_runnable && (
                           <span className="text-amber-600 font-semibold">· Missing node</span>
                         )}
@@ -481,10 +501,6 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
 
                 {/* Metadata Badges */}
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-medium">
-                    {item.bound_model || 'No LLM'}
-                  </span>
-
                   <div className="relative">
                     <button
                       type="button"
@@ -492,7 +508,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
                         e.stopPropagation();
                         setExpandedToolsId(expandedToolsId === item.id ? null : item.id);
                       }}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-violet-50 text-violet-700 text-[11px] font-semibold hover:bg-violet-100 cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-primary/10 text-primary text-[11px] font-semibold hover:bg-primary/15 cursor-pointer"
                     >
                       <Wrench className="h-3 w-3" />
                       {item.attached_tools_count} {item.attached_tools_count === 1 ? 'Tool' : 'Tools'}
@@ -548,7 +564,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
                         ? 'Missing required node entitlement'
                         : `Run ${item.name}`
                   }
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
                 >
                   <Play className="h-3.5 w-3.5" />
                   Run
@@ -679,7 +695,6 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
                 <tr>
                   <th className="px-4 py-3 font-semibold">Name</th>
                   <th className="px-4 py-3 font-semibold">Status</th>
-                  <th className="px-4 py-3 font-semibold">Model</th>
                   <th className="px-4 py-3 font-semibold">Tools</th>
                   <th className="px-4 py-3 font-semibold">24h Latency</th>
                   <th className="px-4 py-3 font-semibold text-right">Actions</th>
@@ -689,8 +704,21 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
                 {items.map((item) => (
                   <tr key={item.id} className="hover:bg-slate-50/70">
                     <td className="px-4 py-3">
-                      <div className="font-bold text-slate-900">{item.name}</div>
-                      <div className="text-slate-500 truncate max-w-xs">{item.description}</div>
+                      <Link
+                        href={`/studio/profile/${encodeURIComponent(item.id)}`}
+                        className="font-bold text-slate-900 hover:text-primary block"
+                      >
+                        {item.name}
+                      </Link>
+                      {/* Secondary bound model info shown beneath Name when configured */}
+                      {item.bound_model && (
+                        <div className="text-[11px] font-mono text-slate-400 mt-0.5">
+                          Model: {item.bound_model}
+                        </div>
+                      )}
+                      {item.description && (
+                        <div className="text-slate-500 truncate max-w-xs mt-0.5">{item.description}</div>
+                      )}
                     </td>
                     <td className="px-4 py-3">
                       <span
@@ -703,7 +731,6 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
                         {item.is_enabled ? 'Active' : 'Disabled'}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-slate-700">{item.bound_model || '—'}</td>
                     <td className="px-4 py-3 text-slate-700">{item.attached_tools_count}</td>
                     <td className="px-4 py-3 font-mono text-slate-600">
                       {item.avg_latency_ms_24h !== null && item.avg_latency_ms_24h !== undefined
@@ -716,7 +743,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
                           type="button"
                           disabled={!canExecute || !item.is_enabled || !item.is_runnable}
                           onClick={() => openQuickRunner(item)}
-                          className="px-2.5 py-1 rounded-lg bg-violet-600 text-white font-semibold hover:bg-violet-700 disabled:opacity-45 cursor-pointer"
+                          className="px-2.5 py-1 rounded-lg bg-primary text-primary-foreground font-semibold hover:bg-primary/90 disabled:opacity-45 cursor-pointer"
                         >
                           Run
                         </button>
@@ -781,46 +808,41 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
         </div>
       )}
 
-      {/* Explicit Delete Confirmation Modal */}
-      {deleteTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Confirm delete asset">
-          <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs" onClick={() => setDeleteTarget(null)} />
-          <div className="relative z-10 w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl p-6 space-y-4">
-            <div className="flex items-start gap-3">
-              <div className="p-2 rounded-xl bg-rose-100 text-rose-600 shrink-0">
-                <AlertTriangle className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-900">
-                  Delete &ldquo;{deleteTarget.name}&rdquo;?
-                </h3>
-                <p className="text-xs text-slate-500 mt-1">
-                  This permanently removes the {deleteTarget.asset_type}, its node properties, and
-                  saved configuration. This action cannot be undone.
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setDeleteTarget(null)}
-                className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={deleteMutation.isPending}
-                onClick={() => deleteMutation.mutate(deleteTarget.id)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold disabled:opacity-50 cursor-pointer"
-              >
-                {deleteMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                Delete Permanently
-              </button>
-            </div>
+      {/* Explicit Delete Confirmation Modal (shared @base-ui/react Dialog) */}
+      <Dialog
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        maxWidthClassName="max-w-md"
+        title={deleteTarget ? `Delete "${deleteTarget.name}"?` : 'Confirm delete'}
+        description={
+          deleteTarget
+            ? `This permanently removes the ${deleteTarget.asset_type}, its node properties, and saved configuration. This action cannot be undone.`
+            : undefined
+        }
+        footer={
+          <>
+            <Button variant="outline" size="sm" onClick={() => setDeleteTarget(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              size="sm"
+              loading={deleteMutation.isPending}
+              disabled={deleteMutation.isPending}
+              onClick={() => deleteTarget && deleteMutation.mutate(deleteTarget.id)}
+            >
+              Delete Permanently
+            </Button>
+          </>
+        }
+      >
+        <div className="flex items-center gap-3 text-sm text-muted-foreground">
+          <div className="p-2 rounded-icon-button bg-error-container text-destructive shrink-0">
+            <AlertTriangle className="h-5 w-5" aria-hidden="true" />
           </div>
+          <span>Confirm permanent deletion of this Studio asset.</span>
         </div>
-      )}
+      </Dialog>
     </div>
   );
 }

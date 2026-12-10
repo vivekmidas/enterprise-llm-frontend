@@ -184,7 +184,7 @@ export default function AgentSidebar({
           onDragStart(event, { ...node, category_color: themeColor, color: node.color || themeColor })
         }
         onDragEnd={onDragEnd}
-        className="cursor-grab rounded-lg border border-slate-150 bg-white p-2 shadow-sm transition-all duration-200 hover:border-slate-305 hover:shadow-md hover:scale-[1.01] active:cursor-grabbing active:scale-[0.98] flex items-center gap-1.5 text-[10px] font-semibold text-slate-650 min-w-0"
+        className="cursor-grab rounded-lg border border-border bg-white p-2 shadow-sm transition-all duration-200 hover:border-slate-305 hover:shadow-md hover:scale-[1.01] active:cursor-grabbing active:scale-[0.98] flex items-center gap-1.5 text-[10px] font-semibold text-on-surface-variant min-w-0"
         title={node.label || node.name}
         style={{
           borderLeft: `2.5px solid ${themeColor}`,
@@ -219,7 +219,7 @@ export default function AgentSidebar({
           onDragStart(event, { ...node, category_color: themeColor, color: node.color || themeColor })
         }
         onDragEnd={onDragEnd}
-        className="cursor-grab rounded-lg border border-slate-150 bg-white p-2.5 shadow-sm transition-all duration-200 hover:border-slate-300 hover:shadow-md hover:translate-y-[-1px] active:cursor-grabbing active:scale-[0.98]"
+        className="cursor-grab rounded-lg border border-border bg-white p-2.5 shadow-sm transition-all duration-200 hover:border-slate-300 hover:shadow-md hover:translate-y-[-1px] active:cursor-grabbing active:scale-[0.98]"
         title={node.label || node.name}
         style={{
           borderLeft: `3px solid ${themeColor}`,
@@ -241,7 +241,7 @@ export default function AgentSidebar({
               {node.label || node.name}
             </div>
             <div className="mt-1 flex items-center gap-1.5">
-              <span className="inline-block px-1 py-0.5 rounded text-[8px] font-bold text-slate-500 bg-slate-100 border border-slate-150 uppercase tracking-wide">
+              <span className="inline-block px-1 py-0.5 rounded text-[8px] font-bold text-slate-500 bg-slate-100 border border-border uppercase tracking-wide">
                 {node.node_type || 'node'}
               </span>
               {node.version && (
@@ -269,11 +269,11 @@ export default function AgentSidebar({
                 <button
                   key={`saved-${agent.id || index}-${index}`}
                   onClick={() => onSelectAgent?.(agent.id)}
-                  className="flex w-full font-bold items-center justify-between text-left p-0.5 rounded-lg transition-all hover:bg-white hover:text-indigo-600 hover:shadow-sm border border-transparent hover:border-slate-100 cursor-pointer group"
+                  className="flex w-full font-bold items-center justify-between text-left p-0.5 rounded-lg transition-all hover:bg-white hover:text-primary hover:shadow-sm border border-transparent hover:border-slate-100 cursor-pointer group"
                 >
                   <div className="flex items-center gap-1 min-w-0">
-                    <FileText className="h-3.5 w-3.5 text-slate-400 shrink-0 group-hover:text-indigo-500 transition-colors" />
-                    <span className="text-xs font-medium text-slate-650 truncate">
+                    <FileText className="h-3.5 w-3.5 text-slate-400 shrink-0 group-hover:text-primary transition-colors" />
+                    <span className="text-xs font-medium text-on-surface-variant truncate">
                       {agent.name || agent.id}
                     </span>
                   </div>
@@ -308,7 +308,7 @@ export default function AgentSidebar({
           </h4>
 
           {/* Search bar */}
-          <div className="mb-3 flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-1.5 text-slate-450 focus-within:border-indigo-400 focus-within:bg-white focus-within:shadow-sm transition-all">
+          <div className="mb-3 flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-1.5 text-muted-foreground focus-within:border-primary focus-within:bg-white focus-within:shadow-sm transition-all">
             <IconMap.search className="h-4 w-4 shrink-0 text-slate-400" />
             <input
               value={searchQuery}
@@ -334,8 +334,8 @@ export default function AgentSidebar({
                     onClick={() => handleCategoryClick(category.id)}
                     className={`flex h-7 w-7 items-center justify-center rounded-lg border transition-all hover:scale-[1.05] cursor-pointer ${
                       isActive
-                        ? 'border-indigo-400 bg-indigo-50 shadow-sm ring-1 ring-indigo-300'
-                        : 'border-slate-200 bg-white hover:border-slate-350 hover:bg-slate-50'
+                        ? 'border-primary/35 bg-primary/5 shadow-sm ring-1 ring-primary/20'
+                        : 'border-slate-200 bg-white hover:border-outline hover:bg-slate-50'
                     }`}
                   >
                     <Icon className="h-4.5 w-4.5" style={{ color: category.color }} />
@@ -353,8 +353,8 @@ export default function AgentSidebar({
               </div>
 
               {loading ? (
-                <div className="flex items-center gap-2 text-slate-450 text-[10px]">
-                  <Loader2 className="h-3 w-3 animate-spin text-indigo-500" />
+                <div className="flex items-center gap-2 text-muted-foreground text-[10px]">
+                  <Loader2 className="h-3 w-3 animate-spin text-primary" />
                   <span>Loading nodes...</span>
                 </div>
               ) : (

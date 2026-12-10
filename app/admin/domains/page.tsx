@@ -33,7 +33,7 @@ import {
   Lock,
   Upload,
 } from 'lucide-react';
-import Alert from '@mui/material/Alert';
+import { Alert } from '@components/Alert';
 
 interface DomainField {
   key: string;
@@ -472,7 +472,7 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-gray-200 shadow-xs">
         <div>
           <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-indigo-50 text-indigo-600 rounded-xl">
+            <div className="p-2 bg-primary/5 text-primary rounded-xl">
               <Globe className="w-5 h-5" />
             </div>
             <div>
@@ -489,17 +489,18 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
           <button
             type="button"
             onClick={fetchDomains}
-            className="p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-xl transition-all border border-gray-200 cursor-pointer"
+            aria-label="Refresh domains"
+            className="p-2 text-muted-foreground hover:text-foreground hover:bg-surface-container rounded-xl transition-colors border border-border cursor-pointer"
             title="Refresh domains"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
           </button>
 
           {(isSystemAdmin || userRole === 'admin') && (
             <button
               type="button"
               onClick={openAddModal}
-              className="flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer"
+              className="flex items-center gap-1.5 px-4 py-2 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Register Domain</span>
@@ -510,12 +511,12 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
 
       {alertMessage && (
         <Alert
-          severity={alertMessage.type}
+          type={alertMessage.type}
+          message={alertMessage.text}
+          dismissible
           onClose={() => setAlertMessage(null)}
           className="shadow-xs rounded-xl"
-        >
-          {alertMessage.text}
-        </Alert>
+        />
       )}
 
       {/* Filter and Search Bar */}
@@ -527,7 +528,7 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
             placeholder="Search domain name, key, or default path (e.g. /admin/knowledge)..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-slate-50 border border-gray-200 rounded-lg pl-9 pr-3 py-1.5 text-xs text-gray-900 focus:bg-white focus:outline-none focus:border-indigo-500 transition-all"
+            className="w-full bg-slate-50 border border-gray-200 rounded-lg pl-9 pr-3 py-1.5 text-xs text-gray-900 focus:bg-white focus:outline-none focus:border-primary transition-all"
           />
         </div>
 
@@ -542,7 +543,7 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
                 onClick={() => setScopeFilter(sc)}
                 className={`px-2.5 py-1 rounded text-xs font-bold transition-all cursor-pointer ${
                   scopeFilter === sc
-                    ? 'bg-white text-indigo-600 shadow-xs border border-gray-200'
+                    ? 'bg-white text-primary shadow-xs border border-gray-200'
                     : 'text-gray-600 hover:text-gray-900'
                 }`}
               >
@@ -561,7 +562,7 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
                 onClick={() => setStatusFilter(st)}
                 className={`px-2.5 py-1 rounded text-xs font-bold transition-all cursor-pointer ${
                   statusFilter === st
-                    ? 'bg-white text-indigo-600 shadow-xs border border-gray-200'
+                    ? 'bg-white text-primary shadow-xs border border-gray-200'
                     : 'text-gray-600 hover:text-gray-900'
                 }`}
               >
@@ -575,7 +576,7 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
       {/* Main Domains Grid */}
       {loading ? (
         <div className="p-12 text-center bg-white rounded-2xl border border-gray-200 flex flex-col items-center justify-center gap-3">
-          <RefreshCw className="w-7 h-7 animate-spin text-indigo-600" />
+          <RefreshCw className="w-7 h-7 animate-spin text-primary" />
           <p className="text-xs text-gray-500 font-semibold">Loading configured domains...</p>
         </div>
       ) : filteredDomains.length === 0 ? (
@@ -618,7 +619,7 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
                         <IconComponent className="w-5 h-5" />
                       </div>
                       <div>
-                        <h3 className="text-sm font-bold text-gray-900 group-hover:text-indigo-600 transition-colors">
+                        <h3 className="text-sm font-bold text-gray-900 group-hover:text-primary transition-colors">
                           {domain.name}
                         </h3>
                         <div className="flex items-center gap-1.5 mt-0.5">
@@ -633,7 +634,7 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
                       <span
                         className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider ${
                           isSystem
-                            ? 'bg-purple-100 text-purple-800 border border-purple-200'
+                            ? 'bg-primary/10 text-primary border border-primary/20'
                             : 'bg-blue-100 text-blue-800 border border-blue-200'
                         }`}
                       >
@@ -660,7 +661,7 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
                   <div className="p-2.5 bg-slate-50 border border-gray-200 rounded-xl space-y-1.5">
                     <div className="flex items-center justify-between text-[10px] font-bold text-gray-500 uppercase tracking-wider">
                       <span>Default Path</span>
-                      <span className="text-indigo-600 flex items-center gap-1">
+                      <span className="text-primary flex items-center gap-1">
                         <Sliders className="w-3 h-3" />
                         {fieldsCount} Schema Fields
                       </span>
@@ -673,7 +674,7 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
                         href={defaultPath}
                         target="_blank"
                         rel="noreferrer"
-                        className="px-2.5 py-1 bg-white hover:bg-indigo-50 text-gray-700 hover:text-indigo-600 border border-gray-200 hover:border-indigo-200 rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer shrink-0"
+                        className="px-2.5 py-1 bg-white hover:bg-primary/5 text-gray-700 hover:text-primary border border-gray-200 hover:border-primary/40 rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer shrink-0"
                         title={`Open default route: ${defaultPath}`}
                       >
                         <span>Launch</span>
@@ -704,7 +705,7 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
                     <button
                       type="button"
                       onClick={() => openEditModal(domain)}
-                      className="flex items-center gap-1 px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg text-xs font-bold transition-all cursor-pointer"
+                      className="flex items-center gap-1 px-3 py-1.5 bg-primary/5 hover:bg-primary/15 text-primary border border-primary/20 rounded-lg text-xs font-bold transition-all cursor-pointer"
                     >
                       <Edit2 className="w-3.5 h-3.5" />
                       <span>Edit Config</span>
@@ -765,7 +766,7 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
                 onClick={() => setActiveConfigTab('general')}
                 className={`py-3 px-3 text-xs font-bold border-b-2 transition-all cursor-pointer flex items-center gap-1.5 ${
                   activeConfigTab === 'general'
-                    ? 'border-indigo-600 text-indigo-600'
+                    ? 'border-primary text-primary'
                     : 'border-transparent text-gray-500 hover:text-gray-800'
                 }`}
               >
@@ -778,7 +779,7 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
                 onClick={() => setActiveConfigTab('schema')}
                 className={`py-3 px-3 text-xs font-bold border-b-2 transition-all cursor-pointer flex items-center gap-1.5 ${
                   activeConfigTab === 'schema'
-                    ? 'border-indigo-600 text-indigo-600'
+                    ? 'border-primary text-primary'
                     : 'border-transparent text-gray-500 hover:text-gray-800'
                 }`}
               >
@@ -791,7 +792,7 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
                 onClick={() => setActiveConfigTab('prompts')}
                 className={`py-3 px-3 text-xs font-bold border-b-2 transition-all cursor-pointer flex items-center gap-1.5 ${
                   activeConfigTab === 'prompts'
-                    ? 'border-indigo-600 text-indigo-600'
+                    ? 'border-primary text-primary'
                     : 'border-transparent text-gray-500 hover:text-gray-800'
                 }`}
               >
@@ -804,7 +805,7 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
                 onClick={() => setActiveConfigTab('kbs')}
                 className={`py-3 px-3 text-xs font-bold border-b-2 transition-all cursor-pointer flex items-center gap-1.5 ${
                   activeConfigTab === 'kbs'
-                    ? 'border-indigo-600 text-indigo-600'
+                    ? 'border-primary text-primary'
                     : 'border-transparent text-gray-500 hover:text-gray-800'
                 }`}
               >
@@ -817,7 +818,7 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
                 onClick={() => setActiveConfigTab('advanced')}
                 className={`py-3 px-3 text-xs font-bold border-b-2 transition-all cursor-pointer flex items-center gap-1.5 ${
                   activeConfigTab === 'advanced'
-                    ? 'border-indigo-600 text-indigo-600'
+                    ? 'border-primary text-primary'
                     : 'border-transparent text-gray-500 hover:text-gray-800'
                 }`}
               >
@@ -847,7 +848,7 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
                         }}
                         onBlur={() => setFormName(toSentenceCase(formName))}
                         placeholder="e.g. Legal AI Platform"
-                        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs bg-white text-gray-900 focus:outline-none focus:border-indigo-500"
+                        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs bg-white text-gray-900 focus:outline-none focus:border-primary"
                       />
                     </div>
 
@@ -865,19 +866,19 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
                         onChange={(e) => setFormDomainKey(toIdCase(e.target.value))}
                         onBlur={() => setFormDomainKey(toIdCase(formDomainKey))}
                         placeholder="e.g. legal_ai_platform"
-                        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs font-mono bg-white text-gray-900 focus:outline-none focus:border-indigo-500 disabled:bg-gray-100"
+                        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs font-mono bg-white text-gray-900 focus:outline-none focus:border-primary disabled:bg-gray-100"
                       />
                     </div>
                   </div>
 
                   {/* Default Path / Routing Configuration */}
-                  <div className="p-4 bg-indigo-50/50 border border-indigo-100 rounded-xl space-y-3">
+                  <div className="p-4 bg-primary/5 border border-primary/20 rounded-xl space-y-3">
                     <div className="flex items-center justify-between">
                       <div>
-                        <label className="block text-xs font-bold text-indigo-950">
+                        <label className="block text-xs font-bold text-primary">
                           Default Routing Path *
                         </label>
-                        <p className="text-[11px] text-indigo-800/80">
+                        <p className="text-[11px] text-primary/80">
                           Destination path for users assigned to this domain or navigation links
                         </p>
                       </div>
@@ -885,14 +886,14 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
                         <button
                           type="button"
                           onClick={() => setFormDefaultPath('/admin/knowledge')}
-                          className="px-2 py-0.5 bg-white text-indigo-700 border border-indigo-200 rounded text-[10px] font-bold hover:bg-indigo-100 transition-all cursor-pointer"
+                          className="px-2 py-0.5 bg-white text-primary border border-primary/20 rounded text-[10px] font-bold hover:bg-primary/15 transition-all cursor-pointer"
                         >
                           /admin/knowledge
                         </button>
                         <button
                           type="button"
                           onClick={() => setFormDefaultPath(`/${formDomainKey || 'custom'}`)}
-                          className="px-2 py-0.5 bg-white text-indigo-700 border border-indigo-200 rounded text-[10px] font-bold hover:bg-indigo-100 transition-all cursor-pointer"
+                          className="px-2 py-0.5 bg-white text-primary border border-primary/20 rounded text-[10px] font-bold hover:bg-primary/15 transition-all cursor-pointer"
                         >
                           /{formDomainKey || 'slug'}
                         </button>
@@ -905,7 +906,7 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
                       value={formDefaultPath}
                       onChange={(e) => setFormDefaultPath(e.target.value)}
                       placeholder="/admin/knowledge"
-                      className="w-full border border-indigo-200 rounded-lg px-3 py-2 text-xs font-mono bg-white text-gray-900 focus:outline-none focus:border-indigo-500 shadow-xs"
+                      className="w-full border border-primary/20 rounded-lg px-3 py-2 text-xs font-mono bg-white text-gray-900 focus:outline-none focus:border-primary shadow-xs"
                     />
                   </div>
 
@@ -917,7 +918,7 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
                       value={formDescription}
                       onChange={(e) => setFormDescription(e.target.value)}
                       placeholder="Brief overview of the domain scope and purpose..."
-                      className="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs bg-white text-gray-900 focus:outline-none focus:border-indigo-500"
+                      className="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs bg-white text-gray-900 focus:outline-none focus:border-primary"
                     />
                   </div>
 
@@ -940,7 +941,7 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
                               onClick={() => setFormThemeColor(p.value)}
                               className={`w-5 h-5 rounded-md transition-transform cursor-pointer ${
                                 formThemeColor === p.value
-                                  ? 'ring-2 ring-indigo-500 scale-110'
+                                  ? 'ring-2 ring-primary/35 scale-110'
                                   : 'opacity-80 hover:opacity-100'
                               }`}
                               style={{ backgroundColor: p.value }}
@@ -958,7 +959,7 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
                       <select
                         value={formIcon}
                         onChange={(e) => setFormIcon(e.target.value)}
-                        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs bg-white text-gray-900 focus:outline-none focus:border-indigo-500"
+                        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs bg-white text-gray-900 focus:outline-none focus:border-primary"
                       >
                         {Object.keys(AVAILABLE_ICONS).map((icon) => (
                           <option key={icon} value={icon}>
@@ -974,7 +975,7 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
                         disabled={!isSystemAdmin}
                         value={formScope}
                         onChange={(e) => setFormScope(e.target.value as 'SYSTEM' | 'TENANT')}
-                        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs bg-white text-gray-900 focus:outline-none focus:border-indigo-500 disabled:bg-gray-100"
+                        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs bg-white text-gray-900 focus:outline-none focus:border-primary disabled:bg-gray-100"
                       >
                         <option value="SYSTEM">SYSTEM (Global All Tenants)</option>
                         <option value="TENANT">TENANT (Current Tenant Only)</option>
@@ -986,7 +987,7 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
                       <select
                         value={formStatus}
                         onChange={(e) => setFormStatus(e.target.value)}
-                        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs bg-white text-gray-900 focus:outline-none focus:border-indigo-500"
+                        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs bg-white text-gray-900 focus:outline-none focus:border-primary"
                       >
                         <option value="active">Active</option>
                         <option value="disabled">Disabled</option>
@@ -1012,7 +1013,7 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
                     <button
                       type="button"
                       onClick={handleAddField}
-                      className="flex items-center gap-1 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold transition-all cursor-pointer"
+                      className="flex items-center gap-1 px-3 py-1.5 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg text-xs font-bold transition-all cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>Add Field</span>
@@ -1025,7 +1026,7 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
                       <button
                         type="button"
                         onClick={handleAddField}
-                        className="text-xs text-indigo-600 font-bold hover:underline cursor-pointer"
+                        className="text-xs text-primary font-bold hover:underline cursor-pointer"
                       >
                         + Add your first extraction field
                       </button>
@@ -1115,7 +1116,7 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
                                   onChange={(e) =>
                                     handleUpdateField(idx, 'required', e.target.checked)
                                   }
-                                  className="rounded text-indigo-600"
+                                  className="rounded text-primary"
                                 />
                                 <span>Req.</span>
                               </label>
@@ -1167,7 +1168,7 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
                         setFormSystemPrompt(DEFAULT_SYSTEM_PROMPT);
                         setFormUserPrompt(DEFAULT_USER_PROMPT);
                       }}
-                      className="text-xs text-indigo-600 font-bold hover:underline cursor-pointer"
+                      className="text-xs text-primary font-bold hover:underline cursor-pointer"
                     >
                       Reset to Default Templates
                     </button>
@@ -1181,7 +1182,7 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
                       rows={4}
                       value={formSystemPrompt}
                       onChange={(e) => setFormSystemPrompt(e.target.value)}
-                      className="w-full border border-gray-300 rounded-lg p-3 text-xs font-mono bg-slate-900 text-slate-100 focus:outline-none focus:border-indigo-500"
+                      className="w-full border border-gray-300 rounded-lg p-3 text-xs font-mono bg-slate-900 text-slate-100 focus:outline-none focus:border-primary"
                     />
                   </div>
 
@@ -1210,7 +1211,7 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
                       rows={6}
                       value={formUserPrompt}
                       onChange={(e) => setFormUserPrompt(e.target.value)}
-                      className="w-full border border-gray-300 rounded-lg p-3 text-xs font-mono bg-slate-900 text-slate-100 focus:outline-none focus:border-indigo-500"
+                      className="w-full border border-gray-300 rounded-lg p-3 text-xs font-mono bg-slate-900 text-slate-100 focus:outline-none focus:border-primary"
                     />
                   </div>
                 </div>
@@ -1240,7 +1241,7 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
                           setNewKbIsSystem(true);
                           setShowAddKbModal(true);
                         }}
-                        className="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 shadow-2xs cursor-pointer"
+                        className="px-3 py-1.5 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 shadow-2xs cursor-pointer"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         <span>Add System KB to Domain</span>
@@ -1250,7 +1251,7 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
 
                   {kbsLoading ? (
                     <div className="p-8 text-center text-gray-400 text-xs">
-                      <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-indigo-500" />
+                      <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-primary" />
                       Loading domain knowledge bases...
                     </div>
                   ) : domainKbs.length === 0 ? (
@@ -1271,14 +1272,14 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
                         return (
                           <div
                             key={kb.id}
-                            className="p-3 bg-white border border-gray-200 rounded-xl flex items-center justify-between hover:border-indigo-200 transition-colors shadow-2xs"
+                            className="p-3 bg-white border border-gray-200 rounded-xl flex items-center justify-between hover:border-primary/40 transition-colors shadow-2xs"
                           >
                             <div className="space-y-1">
                               <div className="flex items-center gap-2">
                                 <h5 className="font-bold text-xs text-gray-900">{kb.name}</h5>
                                 {isSystem ? (
-                                  <span className="px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 border border-purple-200 text-[10px] font-bold flex items-center gap-1">
-                                    <Shield className="w-3 h-3 text-purple-600" />
+                                  <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 text-[10px] font-bold flex items-center gap-1">
+                                    <Shield className="w-3 h-3 text-primary" />
                                     System KB (Domain-Common)
                                   </span>
                                 ) : (
@@ -1312,8 +1313,8 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
                                     }}
                                     className={`px-2.5 py-1 border rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
                                       selectedDomainKbForDocs?.id === kb.id
-                                        ? 'bg-indigo-600 text-white border-indigo-600'
-                                        : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border-indigo-200'
+                                        ? 'bg-primary text-primary-foreground border-primary'
+                                        : 'bg-primary/5 hover:bg-primary/15 text-primary border-primary/20'
                                     }`}
                                   >
                                     <FileText className="w-3.5 h-3.5" />
@@ -1330,7 +1331,7 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
                                       fetchDomainKbDocs(kb.id);
                                       setTimeout(() => domainKbFileInputRef.current?.click(), 50);
                                     }}
-                                    className="px-2.5 py-1 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                                    className="px-2.5 py-1 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
                                     title="Upload document to this Knowledge Base"
                                   >
                                     <Upload className="w-3.5 h-3.5" />
@@ -1372,16 +1373,16 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
 
                   {/* EXPANDABLE DOCUMENT MANAGEMENT DRAWER FOR DOMAIN KB */}
                   {selectedDomainKbForDocs && (
-                    <div className="p-4 bg-slate-50 border border-indigo-200 rounded-xl space-y-4 animate-in fade-in">
+                    <div className="p-4 bg-slate-50 border border-primary/20 rounded-xl space-y-4 animate-in fade-in">
                       <div className="flex items-center justify-between border-b border-gray-200 pb-3">
                         <div>
                           <div className="flex items-center gap-2">
                             <h5 className="font-bold text-xs text-gray-900 flex items-center gap-1.5">
-                              <BookOpen className="w-4 h-4 text-indigo-600" />
+                              <BookOpen className="w-4 h-4 text-primary" />
                               <span>{selectedDomainKbForDocs.name}</span>
                             </h5>
-                            <span className="px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 border border-purple-200 text-[10px] font-bold flex items-center gap-1">
-                              <Shield className="w-3 h-3 text-purple-600" />
+                            <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 text-[10px] font-bold flex items-center gap-1">
+                              <Shield className="w-3 h-3 text-primary" />
                               Shared Domain Vector Repository
                             </span>
                           </div>
@@ -1402,18 +1403,19 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
                           <button
                             type="button"
                             onClick={() => setSelectedDomainKbForDocs(null)}
-                            className="p-1 text-gray-400 hover:text-gray-600 rounded text-xs cursor-pointer font-bold"
+                            aria-label="Close"
+                            className="p-1 text-muted-foreground hover:text-foreground rounded-icon-button cursor-pointer"
                           >
-                            ✕
+                            <X className="h-4 w-4" aria-hidden="true" />
                           </button>
                         </div>
                       </div>
 
                       {/* Upload action bar */}
                       {isSystemAdmin && (
-                        <div className="flex items-center justify-between p-3 bg-white border border-dashed border-indigo-300 rounded-lg">
+                        <div className="flex items-center justify-between p-3 bg-white border border-dashed border-primary/35 rounded-lg">
                           <div className="flex items-center gap-2">
-                            <Upload className="w-4 h-4 text-indigo-600" />
+                            <Upload className="w-4 h-4 text-primary" />
                             <div>
                               <p className="text-xs font-bold text-gray-800">
                                 Upload Law / Statute / Precedent Document
@@ -1427,7 +1429,7 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
                             type="button"
                             disabled={uploadingDomainKbDoc}
                             onClick={() => domainKbFileInputRef.current?.click()}
-                            className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold transition-all disabled:opacity-50 cursor-pointer flex items-center gap-1.5 shadow-2xs"
+                            className="px-3 py-1.5 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg text-xs font-bold transition-all disabled:opacity-50 cursor-pointer flex items-center gap-1.5 shadow-2xs"
                           >
                             {uploadingDomainKbDoc ? (
                               <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -1451,7 +1453,7 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
 
                         {loadingDomainKbDocs ? (
                           <div className="p-4 text-center text-gray-400 text-xs">
-                            <RefreshCw className="w-4 h-4 animate-spin mx-auto mb-1 text-indigo-500" />
+                            <RefreshCw className="w-4 h-4 animate-spin mx-auto mb-1 text-primary" />
                             Loading documents...
                           </div>
                         ) : domainKbDocs.length === 0 ? (
@@ -1467,7 +1469,7 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
                                 className="p-2.5 flex items-center justify-between text-xs hover:bg-slate-50"
                               >
                                 <div className="flex items-center gap-2 min-w-0">
-                                  <FileText className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                                  <FileText className="w-3.5 h-3.5 text-primary shrink-0" />
                                   <span className="font-semibold text-gray-900 truncate max-w-xs">
                                     {doc.name}
                                   </span>
@@ -1507,18 +1509,19 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
 
                   {/* INLINE ADD SYSTEM KB MODAL */}
                   {showAddKbModal && (
-                    <div className="p-4 bg-purple-50/70 border border-purple-200 rounded-xl space-y-3 animate-in fade-in">
+                    <div className="p-4 bg-primary/5 border border-primary/20 rounded-xl space-y-3 animate-in fade-in">
                       <div className="flex items-center justify-between">
-                        <h5 className="font-bold text-xs text-purple-900 flex items-center gap-1.5">
-                          <Shield className="w-4 h-4 text-purple-600" />
+                        <h5 className="font-bold text-xs text-primary flex items-center gap-1.5">
+                          <Shield className="w-4 h-4 text-primary" />
                           New System Knowledge Base for {formName || 'Domain'}
                         </h5>
                         <button
                           type="button"
                           onClick={() => setShowAddKbModal(false)}
-                          className="text-gray-400 hover:text-gray-600 text-xs cursor-pointer"
+                          aria-label="Close"
+                          className="p-1 text-muted-foreground hover:text-foreground rounded-icon-button cursor-pointer"
                         >
-                          ✕
+                          <X className="h-4 w-4" aria-hidden="true" />
                         </button>
                       </div>
 
@@ -1587,7 +1590,7 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
                               setSavingKb(false);
                             }
                           }}
-                          className="px-3 py-1 bg-purple-600 hover:bg-purple-700 text-white rounded text-xs font-bold transition-all disabled:opacity-50 cursor-pointer flex items-center gap-1"
+                          className="px-3 py-1 bg-primary hover:bg-primary/90 text-primary-foreground rounded text-xs font-bold transition-all disabled:opacity-50 cursor-pointer flex items-center gap-1"
                         >
                           {savingKb && <RefreshCw className="w-3 h-3 animate-spin" />}
                           <span>Create System KB</span>
@@ -1631,7 +1634,7 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
                     rows={10}
                     value={formConfigJson}
                     onChange={(e) => setFormConfigJson(e.target.value)}
-                    className="w-full border border-gray-300 rounded-lg p-3 text-xs font-mono bg-slate-950 text-emerald-400 focus:outline-none focus:border-indigo-500"
+                    className="w-full border border-gray-300 rounded-lg p-3 text-xs font-mono bg-slate-950 text-emerald-400 focus:outline-none focus:border-primary"
                     placeholder='{\n  "capabilities": ["vector_search"]\n}'
                   />
                 </div>
@@ -1654,7 +1657,7 @@ export default function DomainsTab({ userRole, customerId }: DomainsTabProps) {
                   <button
                     type="submit"
                     disabled={saving}
-                    className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
+                    className="px-5 py-2 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl text-xs font-bold transition-all shadow-xs disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
                   >
                     {saving && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                     <span>{editingDomain ? 'Save Domain Config' : 'Create Domain'}</span>

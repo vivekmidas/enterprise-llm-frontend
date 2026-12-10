@@ -25,6 +25,7 @@ import {
   Trash2,
   X,
   Zap,
+  CheckCircle2,
 } from 'lucide-react';
 
 // ---------------------------------------------------------------------------
@@ -1163,13 +1164,18 @@ const ProfileEditor = ({
           {/* Footer with Save Button - ALWAYS VISIBLE */}
           <div className="mt-4 pt-3 border-t border-gray-200 flex items-center justify-between shrink-0 bg-white">
             <div className="text-xs font-semibold">
-              {error && <span className="text-red-600">{error}</span>}
-              {success && <span className="text-green-600">✓ {success}</span>}
+              {error && <span className="text-destructive">{error}</span>}
+              {success && (
+                <span className="inline-flex items-center gap-1 text-success">
+                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  {success}
+                </span>
+              )}
             </div>
             <button
               onClick={() => saveSection(activeSection)}
               disabled={!!savingSection}
-              className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg text-xs font-semibold hover:bg-blue-700 shadow-sm transition-colors cursor-pointer disabled:opacity-60"
+              className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-xs font-semibold hover:bg-primary/90 shadow-sm transition-colors cursor-pointer disabled:opacity-60"
             >
               {savingSection === activeSection ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1196,7 +1202,7 @@ const ProfileEditor = ({
               type="button"
               onClick={handleTestConnection}
               disabled={testingConnection}
-              className="w-full py-2.5 bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 font-semibold rounded-lg text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+              className="w-full py-2.5 bg-success-container-50 hover:bg-success-container-100 text-green-700 border border-green-200 font-semibold rounded-lg text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
             >
               {testingConnection && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
               Test Connection
@@ -1206,7 +1212,7 @@ const ProfileEditor = ({
               <div
                 className={`p-3 rounded-lg border text-xs leading-relaxed flex items-start gap-2 ${
                   testResult.status === 'success'
-                    ? 'bg-green-50/50 border-green-200 text-green-800'
+                    ? 'bg-success-container-50/50 border-green-200 text-green-800'
                     : 'bg-red-50/50 border-red-200 text-red-800'
                 }`}
               >
@@ -1263,7 +1269,7 @@ const ProfileEditor = ({
                         key={step.step}
                         className={`flex flex-col p-2.5 rounded-lg border transition-all duration-200 select-none cursor-pointer ${
                           step.status === 'success'
-                            ? 'bg-green-50/30 border-green-100 hover:bg-green-50/60 text-green-900'
+                            ? 'bg-success-container-50/30 border-green-100 hover:bg-success-container-50/60 text-green-900'
                             : step.status === 'error'
                               ? 'bg-red-50/30 border-red-100 hover:bg-red-50/60 text-red-900'
                               : step.status === 'loading'
@@ -1374,14 +1380,15 @@ const CreateProfileModal = ({
     <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-[100] p-4 animate-fade-in">
       <div className="bg-white rounded-xl shadow-xl w-full max-w-md border border-gray-100 overflow-hidden animate-in fade-in zoom-in duration-155">
         <div className="px-6 py-4 bg-gray-50 border-b border-gray-255 flex items-center justify-between">
-          <h3 className="font-bold text-gray-850 text-sm uppercase tracking-wider">
+          <h3 className="font-bold text-foreground text-sm uppercase tracking-wider">
             Create LLM Profile
           </h3>
           <button
             onClick={onCancel}
-            className="text-gray-400 hover:text-gray-600 font-bold text-xs cursor-pointer"
+            aria-label="Close"
+            className="p-1 text-muted-foreground hover:text-foreground rounded-icon-button cursor-pointer"
           >
-            ✕
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
         <div className="p-6 space-y-4">
@@ -1423,7 +1430,7 @@ const CreateProfileModal = ({
             <button
               type="button"
               onClick={onCancel}
-              className="flex-1 py-2.5 bg-gray-150 hover:bg-gray-200 text-gray-755 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+              className="flex-1 py-2.5 bg-surface-container-high hover:bg-gray-200 text-gray-755 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
             >
               Cancel
             </button>
@@ -1431,7 +1438,7 @@ const CreateProfileModal = ({
               type="button"
               onClick={create}
               disabled={saving || !name.trim()}
-              className="flex-1 py-2.5 bg-primary hover:bg-blue-700 text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-colors disabled:opacity-50 cursor-pointer"
+              className="flex-1 py-2.5 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-colors disabled:opacity-50 cursor-pointer"
             >
               {saving ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1563,12 +1570,12 @@ export default function ProfilesPage({
     <div className="flex bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden h-[750px] font-sans text-gray-800">
       {/* Left Profile Sidebar */}
       <div className="w-1/4 border-r border-gray-200 flex flex-col h-full bg-slate-50/20">
-        <div className="p-4 border-b border-gray-250 bg-gray-50/50 flex items-center justify-between">
+        <div className="p-4 border-b border-outline bg-gray-50/50 flex items-center justify-between">
           <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider">LLM Profiles</h3>
           <div className="flex items-center gap-2">
             <button
               onClick={() => setShowCreate(true)}
-              className="p-1.5 bg-primary text-white rounded-md hover:bg-blue-700 transition-colors cursor-pointer"
+              className="p-1.5 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors cursor-pointer"
               title="Create LLM Profile"
             >
               <Plus className="w-3.5 h-3.5" />
@@ -1678,7 +1685,7 @@ export default function ProfilesPage({
           </p>
           <button
             onClick={() => setShowCreate(true)}
-            className="mt-4 px-4 py-2 bg-primary text-white rounded-lg text-xs font-semibold hover:bg-blue-700 shadow-sm transition-colors cursor-pointer"
+            className="mt-4 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-xs font-semibold hover:bg-primary/90 shadow-sm transition-colors cursor-pointer"
           >
             Create LLM Profile
           </button>

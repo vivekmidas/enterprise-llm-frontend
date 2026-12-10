@@ -457,7 +457,7 @@ const JsonObjectPropertyField = ({
         className={`w-full border rounded-xl px-3 py-2 text-xs font-mono bg-white text-slate-900 outline-none focus:ring-2 transition-all resize-y min-h-20 disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-slate-100 ${
           error
             ? 'border-amber-400 focus:ring-amber-100'
-            : 'border-slate-200 focus:border-indigo-400 focus:ring-indigo-100 shadow-inner-sm'
+            : 'border-slate-200 focus:border-primary focus:ring-primary/20 shadow-inner-sm'
         }`}
       />
       {error && <p className="text-[10px] text-amber-600 font-medium italic mt-0.5">{error}</p>}
@@ -1076,9 +1076,9 @@ const ContractTreeRenderer: React.FC<{
 
                 {hasChildren ? (
                   isExpanded ? (
-                    <FolderOpen className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                    <FolderOpen className="w-3.5 h-3.5 text-primary shrink-0" />
                   ) : (
-                    <Folder className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                    <Folder className="w-3.5 h-3.5 text-primary/70 shrink-0" />
                   )
                 ) : (
                   <FileCode className="w-3.5 h-3.5 text-slate-400 shrink-0" />
@@ -1093,7 +1093,7 @@ const ContractTreeRenderer: React.FC<{
                   )}
                 </span>
 
-                <span className="text-[8px] font-semibold text-slate-500 bg-slate-100 px-1 rounded border border-slate-250/70 uppercase shrink-0">
+                <span className="text-[8px] font-semibold text-slate-500 bg-slate-100 px-1 rounded border border-outline/70 uppercase shrink-0">
                   {node.type}
                 </span>
               </div>
@@ -1106,7 +1106,7 @@ const ContractTreeRenderer: React.FC<{
                       onClick={() => onToggleRequired?.(node.path, !node.required)}
                       className={`text-[8px] font-bold px-1.5 py-0.5 rounded border transition-colors cursor-pointer shrink-0 uppercase tracking-wider ${
                         node.required
-                          ? 'text-amber-600 bg-amber-50 border-amber-250 hover:bg-amber-100/80'
+                          ? 'text-amber-600 bg-amber-50 border-warning/30 hover:bg-amber-100/80'
                           : 'text-slate-400 bg-slate-50 border-slate-200 hover:bg-slate-100 hover:text-slate-600'
                       }`}
                       title={node.required ? 'Click to make optional' : 'Click to make required'}
@@ -1117,7 +1117,7 @@ const ContractTreeRenderer: React.FC<{
                       onClick={() => onToggleStateable?.(node.path, !node.stateable)}
                       className={`flex items-center gap-0.5 text-[8px] font-bold px-1.5 py-0.5 rounded border transition-colors cursor-pointer shrink-0 uppercase tracking-wider ${
                         node.stateable
-                          ? 'text-emerald-600 bg-emerald-50 border-emerald-250 hover:bg-emerald-100/80'
+                          ? 'text-emerald-600 bg-emerald-50 border-success/30 hover:bg-emerald-100/80'
                           : 'text-slate-400 bg-slate-50 border-slate-200 hover:bg-slate-100 hover:text-slate-600'
                       }`}
                       title={
@@ -1136,7 +1136,7 @@ const ContractTreeRenderer: React.FC<{
                   <>
                     {node.required && (
                       <span
-                        className="text-[8px] font-bold text-amber-600 bg-amber-50 px-1 py-0.5 rounded border border-amber-250 tracking-wider uppercase shrink-0"
+                        className="text-[8px] font-bold text-amber-600 bg-amber-50 px-1 py-0.5 rounded border border-warning/30 tracking-wider uppercase shrink-0"
                         title="Required Parameter"
                       >
                         Req
@@ -1144,7 +1144,7 @@ const ContractTreeRenderer: React.FC<{
                     )}
                     {node.stateable && (
                       <span
-                        className="flex items-center gap-0.5 text-[8px] font-bold text-emerald-600 bg-emerald-50 px-1 py-0.5 rounded border border-emerald-250 tracking-wider uppercase shrink-0"
+                        className="flex items-center gap-0.5 text-[8px] font-bold text-emerald-600 bg-emerald-50 px-1 py-0.5 rounded border border-success/30 tracking-wider uppercase shrink-0"
                         title="State Shared Variable"
                       >
                         <Share2 className="w-2 h-2 text-emerald-500" />
@@ -1235,7 +1235,7 @@ function FieldMapperModal({
       <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl flex flex-col max-h-[80vh]">
         <div className="p-4 border-b flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <ArrowRightLeft className="w-5 h-5 text-bg-primary" />
+            <ArrowRightLeft className="w-5 h-5 text-primary" />
             <h2 className="text-lg font-bold text-gray-800">Field Mapper</h2>
           </div>
           <button onClick={onClose} className="p-1 hover:bg-gray-100 rounded-full">
@@ -1250,7 +1250,7 @@ function FieldMapperModal({
           </p>
           <button
             onClick={handleAutoMap}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-primary hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition-all"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold rounded-lg transition-all"
           >
             <Wand2 size={14} />
             Auto-map Fields
@@ -1295,7 +1295,7 @@ function FieldMapperModal({
           </button>
           <button
             onClick={() => onSaveMapping(mapping)}
-            className="px-6 py-2 bg-primary hover:bg-blue-700 text-white text-sm font-bold rounded-lg"
+            className="px-6 py-2 bg-primary hover:bg-primary/90 text-primary-foreground text-sm font-bold rounded-lg"
           >
             Apply Mapping
           </button>
@@ -2271,8 +2271,8 @@ export default function PropertiesPanel({
               {field.label}
             </label>
             {credentialId && (
-              <span className="flex items-center gap-1 text-[10px] font-bold text-green-600 bg-green-50 px-2 py-0.5 rounded-full border border-green-200">
-                <div className="w-1.5 h-1.5 rounded-full bg-green-500" />
+              <span className="flex items-center gap-1 text-[10px] font-bold text-green-600 bg-success-container-50 px-2 py-0.5 rounded-full border border-green-200">
+                <div className="w-1.5 h-1.5 rounded-full bg-success-container-500" />
                 CONNECTED
               </span>
             )}
@@ -2362,8 +2362,8 @@ export default function PropertiesPanel({
               }}
               className={`w-full py-2.5 rounded-lg text-xs font-bold transition-all shadow-sm flex items-center justify-center gap-2 ${
                 credentialId
-                  ? 'bg-white border border-blue-200 text-bg-primary hover:bg-blue-50'
-                  : 'bg-primary text-white hover:bg-blue-700 disabled:bg-slate-300 disabled:shadow-none'
+                  ? 'bg-white border border-blue-200 text-primary hover:bg-blue-50'
+                  : 'bg-primary text-primary-foreground hover:bg-primary/90 disabled:bg-slate-300 disabled:shadow-none'
               }`}
             >
               {credentialId ? 'Reconnect Account' : 'Authenticate & Connect'}
@@ -2573,7 +2573,7 @@ export default function PropertiesPanel({
           onClick={handleMinimize}
           title="Expand Properties Sidebar"
           aria-label="Expand Properties Sidebar"
-          className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-500 hover:text-indigo-600 transition-colors cursor-pointer"
+          className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-500 hover:text-primary transition-colors cursor-pointer"
         >
           <PanelRightOpen className="w-4 h-4" />
         </button>
@@ -2587,7 +2587,7 @@ export default function PropertiesPanel({
       <div className="w-[340px] shrink-0 border-l border-properties-border bg-properties-bg text-properties-fg flex flex-col h-full overflow-hidden">
         <div className="p-4 border-b border-slate-100 flex items-center justify-between shrink-0">
           <div className="font-bold text-xs text-slate-700 flex items-center gap-2 uppercase tracking-wider">
-            <Settings className="w-4 h-4 text-indigo-500" />
+            <Settings className="w-4 h-4 text-primary" />
             Properties
           </div>
           <button
@@ -2602,7 +2602,7 @@ export default function PropertiesPanel({
         </div>
         <div className="p-6 flex-1 flex flex-col items-center justify-center">
           <div className="text-center text-slate-400 max-w-[200px]">
-            <div className="w-12 h-12 bg-slate-50 border border-slate-150 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-sm">
+            <div className="w-12 h-12 bg-slate-50 border border-border rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-sm">
               <Settings className="w-5 h-5 text-slate-500 animate-[spin_6s_linear_infinite]" />
             </div>
             <h3 className="font-semibold text-slate-700 text-sm mb-1">Properties</h3>
@@ -2621,7 +2621,7 @@ export default function PropertiesPanel({
       <div className="w-[340px] shrink-0 border-l border-properties-border bg-properties-bg text-properties-fg flex flex-col h-full overflow-hidden">
         <div className="p-4 border-b border-slate-100 flex items-center justify-between shrink-0">
           <div className="font-bold text-xs text-slate-700 flex items-center gap-2 uppercase tracking-wider">
-            <ArrowRightLeft className="w-4 h-4 text-indigo-500" />
+            <ArrowRightLeft className="w-4 h-4 text-primary" />
             Connection Settings
           </div>
           <button
@@ -2637,7 +2637,7 @@ export default function PropertiesPanel({
 
         <div className="p-5 space-y-5 flex-1 overflow-y-auto custom-scrollbar">
           <div className="space-y-1.5">
-            <label className="block text-[9px] font-bold text-slate-450 uppercase tracking-widest">
+            <label className="block text-[9px] font-bold text-muted-foreground uppercase tracking-widest">
               Source Output Sample
             </label>
             <pre className="p-3 bg-slate-905 text-emerald-400 text-[10px] rounded-xl overflow-x-auto font-mono border border-slate-800 shadow-inner max-h-40 custom-scrollbar">
@@ -2646,7 +2646,7 @@ export default function PropertiesPanel({
           </div>
 
           <div className="space-y-2">
-            <label className="block text-[9px] font-bold text-slate-450 uppercase tracking-widest">
+            <label className="block text-[9px] font-bold text-muted-foreground uppercase tracking-widest">
               Branch Condition
             </label>
             <select
@@ -2659,7 +2659,7 @@ export default function PropertiesPanel({
                   setEdgeCondition(val);
                 }
               }}
-              className="w-full border border-slate-200 focus:border-indigo-400 rounded-xl px-3 py-2 text-xs bg-slate-50/50 focus:bg-white text-slate-700 outline-none transition-all cursor-pointer"
+              className="w-full border border-slate-200 focus:border-primary rounded-xl px-3 py-2 text-xs bg-slate-50/50 focus:bg-white text-slate-700 outline-none transition-all cursor-pointer"
             >
               {allowedConditions.map((c) => (
                 <option key={c} value={c}>
@@ -2675,7 +2675,7 @@ export default function PropertiesPanel({
                 value={edgeCondition}
                 onChange={(e) => setEdgeCondition(e.target.value)}
                 placeholder="Enter custom condition name (e.g. is_safe)"
-                className="w-full border border-slate-250 focus:border-indigo-400 rounded-xl px-3 py-2 text-xs font-mono text-slate-800 bg-white outline-none focus:ring-2 focus:ring-indigo-100 transition-all"
+                className="w-full border border-outline focus:border-primary rounded-xl px-3 py-2 text-xs font-mono text-slate-800 bg-white outline-none focus:ring-2 focus:ring-primary/20 transition-all"
               />
             )}
             <p className="text-[10px] text-slate-400 leading-normal">
@@ -2684,16 +2684,16 @@ export default function PropertiesPanel({
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-[9px] font-bold text-slate-450 uppercase tracking-widest">
+            <label className="block text-[9px] font-bold text-muted-foreground uppercase tracking-widest">
               Condition Expression (Optional)
             </label>
             <textarea
               value={edgeExpression}
               onChange={(e) => setEdgeExpression(e.target.value)}
               placeholder={'e.g. output.score > 0.5 or output.intent == "cancel"'}
-              className="w-full border border-slate-200 focus:border-indigo-400 rounded-xl px-3 py-2 text-xs font-mono h-28 bg-slate-50/50 focus:bg-white text-slate-800 outline-none focus:ring-2 focus:ring-indigo-100 transition-all resize-none"
+              className="w-full border border-slate-200 focus:border-primary rounded-xl px-3 py-2 text-xs font-mono h-28 bg-slate-50/50 focus:bg-white text-slate-800 outline-none focus:ring-2 focus:ring-primary/20 transition-all resize-none"
             />
-            <p className="text-[10px] text-slate-450 leading-normal">
+            <p className="text-[10px] text-muted-foreground leading-normal">
               JavaScript expression evaluated against source node output. Prefix variables with{' '}
               <code className="bg-slate-100 px-1 rounded text-[9px] font-mono">output.</code>.
             </p>
@@ -2703,7 +2703,7 @@ export default function PropertiesPanel({
         <div className="p-4 border-t border-slate-100 shrink-0 flex gap-2">
           <button
             onClick={() => onClose()}
-            className="flex-1 py-2 text-xs font-semibold text-slate-650 bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 rounded-xl transition-all cursor-pointer"
+            className="flex-1 py-2 text-xs font-semibold text-on-surface-variant bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 rounded-xl transition-all cursor-pointer"
           >
             Cancel
           </button>
@@ -2726,7 +2726,7 @@ export default function PropertiesPanel({
                 } as any);
               }
             }}
-            className="flex-1 py-2 text-xs font-bold text-white bg-primary hover:bg-indigo-750 rounded-xl shadow-sm hover:shadow-md transition-all cursor-pointer"
+            className="flex-1 py-2 text-xs font-bold text-primary-foreground bg-primary hover:bg-primary/90 rounded-xl shadow-sm hover:shadow-md transition-all cursor-pointer"
           >
             Save Connection
           </button>
@@ -2740,7 +2740,7 @@ export default function PropertiesPanel({
       {/* Header */}
       <div className="p-4 border-b border-slate-100 flex items-center justify-between shrink-0">
         <div className="font-bold text-xs text-slate-700 flex items-center gap-2 uppercase tracking-wider">
-          <Settings className="w-4 h-4 text-indigo-500" />
+          <Settings className="w-4 h-4 text-primary" />
           Configure Node
         </div>
         <button
@@ -2757,7 +2757,7 @@ export default function PropertiesPanel({
       {/* Node Metadata (Label & Color) */}
       <div className="p-4 border-b border-slate-100 bg-slate-50/20 space-y-4 shrink-0 shadow-sm">
         <div className="space-y-1.5">
-          <label className="block text-[9px] font-bold text-slate-450 uppercase tracking-widest">
+          <label className="block text-[9px] font-bold text-muted-foreground uppercase tracking-widest">
             Node Label / Display Name
           </label>
           <input
@@ -2776,29 +2776,39 @@ export default function PropertiesPanel({
               });
             }}
             placeholder="e.g. LLM Node"
-            className="w-full border border-slate-200 focus:border-indigo-400 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 outline-none focus:ring-2 focus:ring-indigo-100 transition-all font-medium"
+            className="w-full border border-slate-200 focus:border-primary rounded-xl px-3 py-2 text-xs bg-white text-slate-800 outline-none focus:ring-2 focus:ring-primary/20 transition-all font-medium"
           />
         </div>
       </div>
 
       {/* Tab Switcher */}
-      <div className="flex border-b border-slate-100 text-[10px] font-bold uppercase tracking-widest text-slate-500 shrink-0 mt-2">
+      <div
+        role="tablist"
+        aria-label="Node inspector views"
+        className="flex border-b border-border text-xs font-semibold text-muted-foreground shrink-0 mt-2"
+      >
         <button
+          type="button"
+          role="tab"
+          aria-selected={viewMode === 'config'}
           onClick={() => setViewMode('config')}
-          className={`flex-1 py-3 text-center transition-all cursor-pointer rounded-none border-b-2 shadow-none ${
+          className={`flex-1 py-2.5 text-center transition-colors cursor-pointer rounded-t-md border-b-2 ${
             viewMode === 'config'
-              ? 'bg-white text-primary border-primary font-bold'
-              : 'bg-slate-50/50 border-transparent hover:bg-slate-50 hover:text-slate-700'
+              ? 'bg-card text-primary border-primary'
+              : 'bg-surface-container/60 border-transparent hover:bg-surface-container hover:text-foreground'
           }`}
         >
           Properties
         </button>
         <button
+          type="button"
+          role="tab"
+          aria-selected={viewMode === 'contract'}
           onClick={() => setViewMode('contract')}
-          className={`flex-1 py-3 text-center text-[10px] transition-all cursor-pointer rounded-none border-b-2 shadow-none ${
+          className={`flex-1 py-2.5 text-center transition-colors cursor-pointer rounded-t-md border-b-2 ${
             viewMode === 'contract'
-              ? 'bg-white text-primary border-primary font-bold'
-              : 'bg-slate-50/50 border-transparent hover:bg-slate-50 hover:text-slate-700'
+              ? 'bg-card text-primary border-primary'
+              : 'bg-surface-container/60 border-transparent hover:bg-surface-container hover:text-foreground'
           }`}
         >
           Data Contracts
@@ -2825,7 +2835,7 @@ export default function PropertiesPanel({
               <div className="space-y-5">
                 <div className="space-y-1.5">
                   <div className="flex justify-between items-center">
-                    <label className="text-[10px] font-bold text-slate-450 uppercase tracking-widest">
+                    <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
                       Input Structure
                     </label>
                     {isTriggerNode ? (
@@ -2841,7 +2851,7 @@ export default function PropertiesPanel({
                         Define from JSON
                       </button>
                     ) : (
-                      <span className="flex items-center gap-1 text-[9px] font-bold text-slate-450 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 tracking-wide uppercase">
+                      <span className="flex items-center gap-1 text-[9px] font-bold text-muted-foreground bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 tracking-wide uppercase">
                         <Lock className="w-2.5 h-2.5" />
                         Read-only
                       </span>
@@ -2859,7 +2869,7 @@ export default function PropertiesPanel({
                 </div>
                 <div className="space-y-1.5">
                   <div className="flex justify-between items-center">
-                    <label className="text-[10px] font-bold text-slate-450 uppercase tracking-widest">
+                    <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
                       Output Structure
                     </label>
                     {/* {canEditOutputContract ? (
@@ -2868,13 +2878,13 @@ export default function PropertiesPanel({
                           setGeneratorModalType('output');
                           setIsGeneratorModalOpen(true);
                         }}
-                        className="flex items-center gap-1 text-[12px] font-bold text-emerald-650 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100/80 px-2 py-1 rounded transition-colors cursor-pointer border border-emerald-150"
+                        className="flex items-center gap-1 text-[12px] font-bold text-success hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100/80 px-2 py-1 rounded transition-colors cursor-pointer border border-success/20"
                       >
                         <Sparkles className="w-2.5 h-2.5" />
                         Define from JSON
                       </button>
                     ) : (
-                      <span className="flex items-center gap-1 text-[9px] font-bold text-slate-450 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 tracking-wide uppercase">
+                      <span className="flex items-center gap-1 text-[9px] font-bold text-muted-foreground bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 tracking-wide uppercase">
                         <Lock className="w-2.5 h-2.5" />
                         Read-only
                       </span>
@@ -2900,9 +2910,9 @@ export default function PropertiesPanel({
                     )}
                   </div>
                 </div>
-                <p className="text-[10px] text-slate-450 leading-relaxed italic bg-indigo-50/40 p-3 rounded-xl border border-indigo-50">
+                <p className="text-[10px] text-muted-foreground leading-relaxed italic bg-primary/5 p-3 rounded-xl border border-primary/15">
                   Inject data values dynamically from upstream nodes using
-                  <code className="bg-slate-100 px-1.5 py-0.5 rounded text-[9px] font-mono text-indigo-700 mx-1 font-bold">
+                  <code className="bg-slate-100 px-1.5 py-0.5 rounded text-[9px] font-mono text-primary mx-1 font-bold">
                     {'{{ node_id.output_key }}'}
                   </code>
                   syntax in text parameters.
@@ -2933,24 +2943,24 @@ export default function PropertiesPanel({
                     upstream node's `output_contract` or workflow `state`.
                  ==================================================================== */}
               {!isTrigger && inputContractRules.length > 0 && (
-                <div className="border border-indigo-100 rounded-xl overflow-hidden shadow-sm bg-white">
+                <div className="border border-primary/20 rounded-xl overflow-hidden shadow-sm bg-white">
                   <button
                     type="button"
                     onClick={() => toggleSection('inputContractParams')}
-                    className="w-full flex items-center justify-between p-3.5 bg-indigo-50/40 hover:bg-indigo-50/70 transition-colors text-left cursor-pointer"
+                    className="w-full flex items-center justify-between p-3.5 bg-primary/5 hover:bg-primary/5 transition-colors text-left cursor-pointer"
                   >
                     <div className="flex items-center gap-2">
-                      <ArrowRightLeft className="w-3.5 h-3.5 text-indigo-600" />
+                      <ArrowRightLeft className="w-3.5 h-3.5 text-primary" />
                       <span className="text-[10px] font-bold text-slate-800 uppercase tracking-widest">
                         Input Contract
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[8px] font-bold text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-200 tracking-wide uppercase">
+                      <span className="text-[8px] font-bold text-primary bg-primary/5 px-1.5 py-0.5 rounded border border-primary/20 tracking-wide uppercase">
                         FIXED / MAP
                       </span>
                       <ChevronDown
-                        className={`w-4 h-4 text-slate-450 transition-transform duration-200 ${
+                        className={`w-4 h-4 text-muted-foreground transition-transform duration-200 ${
                           collapsedSections.inputContractParams ? '-rotate-90' : 'rotate-0'
                         }`}
                       />
@@ -2958,7 +2968,7 @@ export default function PropertiesPanel({
                   </button>
 
                   {!collapsedSections.inputContractParams && (
-                    <div className="p-4 space-y-3.5 border-t border-indigo-100/80 bg-white">
+                    <div className="p-4 space-y-3.5 border-t border-primary/20 bg-white">
                       {inputContractRules.map((rule: any) => {
                         const fieldName = String(rule.field_name || rule.name || '');
                         const fieldType = String(rule.field_type || rule.type || 'string').toLowerCase();
@@ -2994,7 +3004,7 @@ export default function PropertiesPanel({
                         return (
                           <div
                             key={fieldName}
-                            className="space-y-1.5 rounded-xl border border-slate-150 bg-slate-50/40 p-2.5"
+                            className="space-y-1.5 rounded-xl border border-border bg-slate-50/40 p-2.5"
                           >
                             <div className="flex items-center justify-between gap-1.5">
                               <div className="flex items-center gap-1 min-w-0">
@@ -3030,7 +3040,7 @@ export default function PropertiesPanel({
                                   }}
                                   className={`px-1.5 py-0.5 rounded text-[9px] font-bold transition-colors cursor-pointer ${
                                     !isMappedExpr
-                                      ? 'bg-indigo-600 text-white'
+                                      ? 'bg-primary text-primary-foreground'
                                       : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
                                   }`}
                                   title="Set Fixed static value"
@@ -3055,7 +3065,7 @@ export default function PropertiesPanel({
                             </div>
 
                             {rule.description && (
-                              <p className="text-[9px] text-slate-450 leading-tight">
+                              <p className="text-[9px] text-muted-foreground leading-tight">
                                 {rule.description}
                               </p>
                             )}
@@ -3067,7 +3077,7 @@ export default function PropertiesPanel({
                                 onChange={(e) =>
                                   handleInputContractParamChange(fieldName, e.target.value)
                                 }
-                                className="w-full border border-slate-200 focus:border-indigo-400 rounded-lg px-2.5 py-1.5 text-xs bg-white text-slate-900 outline-none cursor-pointer font-medium"
+                                className="w-full border border-slate-200 focus:border-primary rounded-lg px-2.5 py-1.5 text-xs bg-white text-slate-900 outline-none cursor-pointer font-medium"
                               >
                                 <option value="">-- Select {fieldName} --</option>
                                 {allowedValues.map((opt: string) => (
@@ -3092,7 +3102,7 @@ export default function PropertiesPanel({
                                     v === 'true' ? true : v === 'false' ? false : '',
                                   );
                                 }}
-                                className="w-full border border-slate-200 focus:border-indigo-400 rounded-lg px-2.5 py-1.5 text-xs bg-white text-slate-900 outline-none cursor-pointer"
+                                className="w-full border border-slate-200 focus:border-primary rounded-lg px-2.5 py-1.5 text-xs bg-white text-slate-900 outline-none cursor-pointer"
                               >
                                 <option value="">-- Select boolean --</option>
                                 <option value="true">true</option>
@@ -3111,7 +3121,7 @@ export default function PropertiesPanel({
                                     ? 'e.g. {"id": 1} or click {} Map'
                                     : `Enter ${fieldName} or {{ upstream_field }}...`)
                                 }
-                                className="w-full border border-slate-200 focus:border-indigo-400 rounded-lg px-2.5 py-1.5 text-xs font-mono bg-white text-slate-900 outline-none resize-y"
+                                className="w-full border border-slate-200 focus:border-primary rounded-lg px-2.5 py-1.5 text-xs font-mono bg-white text-slate-900 outline-none resize-y"
                               />
                             ) : (
                               <input
@@ -3143,7 +3153,7 @@ export default function PropertiesPanel({
                                 className={`w-full border rounded-lg px-2.5 py-1.5 text-xs font-mono outline-none ${
                                   isMappedExpr
                                     ? 'border-emerald-300 bg-emerald-50/40 text-emerald-900 font-semibold'
-                                    : 'border-slate-200 focus:border-indigo-400 bg-white text-slate-900'
+                                    : 'border-slate-200 focus:border-primary bg-white text-slate-900'
                                 }`}
                               />
                             )}
@@ -3277,7 +3287,7 @@ export default function PropertiesPanel({
 
                                 {workflowVariables.length > 0 && (
                                   <div className="border-t border-slate-100 pt-1.5 space-y-1">
-                                    <span className="block text-[8px] font-bold uppercase tracking-wider text-indigo-600">
+                                    <span className="block text-[8px] font-bold uppercase tracking-wider text-primary">
                                       Shared Workflow State
                                     </span>
                                     <div className="flex flex-wrap gap-1">
@@ -3292,7 +3302,7 @@ export default function PropertiesPanel({
                                             );
                                             setActiveOutputPickerField(null);
                                           }}
-                                          className="px-1.5 py-0.5 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-mono text-[9px] border border-indigo-200 cursor-pointer"
+                                          className="px-1.5 py-0.5 rounded bg-primary/5 hover:bg-primary/15 text-primary font-mono text-[9px] border border-primary/20 cursor-pointer"
                                         >
                                           state.{v}
                                         </button>
@@ -3319,20 +3329,20 @@ export default function PropertiesPanel({
                     LLM profile, chunking strategy, etc.), while `system_properties`
                     (`Runtime System` below) remain strictly read-only.
                  ==================================================================== */}
-              <div className="border border-slate-150 rounded-xl overflow-hidden shadow-sm bg-white">
+              <div className="border border-border rounded-xl overflow-hidden shadow-sm bg-white">
                 <button
                   type="button"
                   onClick={() => toggleSection('parameters')}
                   className="w-full flex items-center justify-between p-3.5 bg-slate-50/50 hover:bg-slate-50 transition-colors text-left cursor-pointer"
                 >
                   <div className="flex items-center gap-2">
-                    <Settings className="w-3.5 h-3.5 text-indigo-500" />
+                    <Settings className="w-3.5 h-3.5 text-primary" />
                     <span className="text-[10px] font-bold text-slate-700 uppercase tracking-widest">
                       Properties
                     </span>
                   </div>
                   <ChevronDown
-                    className={`w-4 h-4 text-slate-450 transition-transform duration-200 ${
+                    className={`w-4 h-4 text-muted-foreground transition-transform duration-200 ${
                       collapsedSections.parameters ? '-rotate-90' : 'rotate-0'
                     }`}
                   />
@@ -3532,7 +3542,7 @@ export default function PropertiesPanel({
                                   onChange={(event: React.ChangeEvent<HTMLSelectElement>) =>
                                     handlePropertyChange(key, event.target.value)
                                   }
-                                  className="w-full border border-slate-200 focus:border-indigo-400 rounded-xl px-3 py-2 text-xs bg-white text-slate-900 outline-none focus:ring-2 focus:ring-indigo-100 transition-all shadow-inner-sm cursor-pointer"
+                                  className="w-full border border-slate-200 focus:border-primary rounded-xl px-3 py-2 text-xs bg-white text-slate-900 outline-none focus:ring-2 focus:ring-primary/20 transition-all shadow-inner-sm cursor-pointer"
                                 >
                                   {options.map((option) => (
                                     <option
@@ -3552,7 +3562,7 @@ export default function PropertiesPanel({
                             return (
                               <label
                                 key={key}
-                                className="flex items-center justify-between gap-3 rounded-xl border border-slate-150 bg-slate-50/30 px-3.5 py-2.5 text-xs text-slate-700 cursor-pointer shadow-sm hover:border-slate-250 transition-all hover:bg-slate-50"
+                                className="flex items-center justify-between gap-3 rounded-xl border border-border bg-slate-50/30 px-3.5 py-2.5 text-xs text-slate-700 cursor-pointer shadow-sm hover:border-outline transition-all hover:bg-slate-50"
                                 title={fieldSchema?.description}
                               >
                                 <span className="font-semibold text-slate-655">{label}</span>
@@ -3561,7 +3571,7 @@ export default function PropertiesPanel({
                                   checked={Boolean(value)}
                                   disabled={false}
                                   onChange={(e) => handlePropertyChange(key, e.target.checked)}
-                                  className="h-4 w-4 accent-indigo-600 rounded cursor-pointer"
+                                  className="h-4 w-4 accent-primary rounded cursor-pointer"
                                 />
                               </label>
                             );
@@ -3619,7 +3629,7 @@ export default function PropertiesPanel({
                                   className={`w-full border rounded-xl px-3 py-2 text-xs outline-none transition-all shadow-inner-sm ${
                                     isProfileReadOnly
                                       ? 'border-slate-200 bg-slate-100 text-slate-600 cursor-not-allowed'
-                                      : 'border-slate-200 focus:border-indigo-400 bg-white text-slate-900'
+                                      : 'border-slate-200 focus:border-primary bg-white text-slate-900'
                                   }`}
                                 />
                               </div>
@@ -3667,7 +3677,7 @@ export default function PropertiesPanel({
                                       : fieldSchema?.placeholder || 'Enter text/variables...'
                                   }
                                   rows={isTextareaType ? 4 : 3}
-                                  className="w-full border border-slate-200 focus:border-indigo-400 rounded-xl px-3 py-2 text-xs font-mono bg-white text-slate-900 outline-none focus:ring-2 focus:ring-indigo-100 transition-all resize-y min-h-20"
+                                  className="w-full border border-slate-200 focus:border-primary rounded-xl px-3 py-2 text-xs font-mono bg-white text-slate-900 outline-none focus:ring-2 focus:ring-primary/20 transition-all resize-y min-h-20"
                                 />
                               ) : (
                                 <input
@@ -3677,7 +3687,7 @@ export default function PropertiesPanel({
                                   autoComplete={isSensitive ? 'new-password' : 'off'}
                                   onChange={(e) => handlePropertyChange(key, e.target.value)}
                                   placeholder={fieldSchema?.placeholder || 'Enter value...'}
-                                  className="w-full border border-slate-200 focus:border-indigo-400 rounded-xl px-3 py-2 text-xs bg-white text-slate-900 outline-none focus:ring-2 focus:ring-indigo-100 transition-all shadow-inner-sm"
+                                  className="w-full border border-slate-200 focus:border-primary rounded-xl px-3 py-2 text-xs bg-white text-slate-900 outline-none focus:ring-2 focus:ring-primary/20 transition-all shadow-inner-sm"
                                 />
                               )}
                             </div>
@@ -3695,7 +3705,7 @@ export default function PropertiesPanel({
 
               {/* Accordion Item: Field Mapping */}
               {!isTrigger && (
-                <div className="border border-slate-150 rounded-xl overflow-hidden shadow-sm bg-white">
+                <div className="border border-border rounded-xl overflow-hidden shadow-sm bg-white">
                   <div
                     role="button"
                     tabIndex={0}
@@ -3709,7 +3719,7 @@ export default function PropertiesPanel({
                     className="w-full flex items-center justify-between p-3.5 bg-slate-50/50 hover:bg-slate-50 transition-colors text-left cursor-pointer select-none"
                   >
                     <div className="flex items-center gap-2">
-                      <ArrowRightLeft className="w-3.5 h-3.5 text-indigo-500" />
+                      <ArrowRightLeft className="w-3.5 h-3.5 text-primary" />
                       <span className="text-[10px] font-bold text-slate-700 uppercase tracking-widest">
                         Field Mapping
                       </span>
@@ -3722,14 +3732,14 @@ export default function PropertiesPanel({
                             e.stopPropagation(); // prevent collapsing section
                             onOpenMapper();
                           }}
-                          className="flex items-center gap-1 text-[11px] font-bold text-indigo-650 hover:text-indigo-850 transition-colors cursor-pointer bg-transparent border-0 p-0 mr-1"
+                          className="flex items-center gap-1 text-[11px] font-bold text-primary hover:text-primary/80 transition-colors cursor-pointer bg-transparent border-0 p-0 mr-1"
                         >
                           <ArrowRightLeft className="w-3 h-3" />
                           Modify Mapping
                         </button>
                       )}
                       <ChevronDown
-                        className={`w-4 h-4 text-slate-450 transition-transform duration-200 ${
+                        className={`w-4 h-4 text-muted-foreground transition-transform duration-200 ${
                           collapsedSections.mapping ? '-rotate-90' : 'rotate-0'
                         }`}
                       />
@@ -3737,7 +3747,7 @@ export default function PropertiesPanel({
                   </div>
                   {!collapsedSections.mapping && (
                     <div className="p-4 space-y-4 border-t border-slate-100 bg-white">
-                      <div className="text-[10px] text-slate-655 bg-slate-50 border border-slate-150 rounded-xl p-3.5 space-y-1.5 font-mono max-h-32 overflow-y-auto custom-scrollbar shadow-inner-sm">
+                      <div className="text-[10px] text-slate-655 bg-slate-50 border border-border rounded-xl p-3.5 space-y-1.5 font-mono max-h-32 overflow-y-auto custom-scrollbar shadow-inner-sm">
                         {(() => {
                           let currentMapping: Record<string, string> = {};
                           try {
@@ -3754,8 +3764,8 @@ export default function PropertiesPanel({
                                 key={tgt}
                                 className="truncate flex items-center justify-between gap-1.5 border-b border-slate-100/50 pb-1 last:border-0 last:pb-0"
                               >
-                                <span className="text-indigo-655 font-semibold">{tgt}</span>
-                                <span className="text-slate-450 font-normal truncate">
+                                <span className="text-primary font-semibold">{tgt}</span>
+                                <span className="text-muted-foreground font-normal truncate">
                                   &larr; {String(src)}
                                 </span>
                               </div>
@@ -3774,24 +3784,24 @@ export default function PropertiesPanel({
 
               {/* Accordion Item: Runtime System */}
               {systemEntries.length > 0 && (
-                <div className="border border-slate-150 rounded-xl overflow-hidden shadow-sm bg-white">
+                <div className="border border-border rounded-xl overflow-hidden shadow-sm bg-white">
                   <button
                     type="button"
                     onClick={() => toggleSection('system')}
                     className="w-full flex items-center justify-between p-3.5 bg-slate-50/50 hover:bg-slate-50 transition-colors text-left"
                   >
                     <div className="flex items-center gap-2">
-                      <Lock className="w-3.5 h-3.5 text-slate-450" />
+                      <Lock className="w-3.5 h-3.5 text-muted-foreground" />
                       <span className="text-[10px] font-bold text-slate-700 uppercase tracking-widest">
                         Runtime System
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="text-[8px] font-bold text-slate-450 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-150 tracking-wide uppercase shrink-0">
+                      <span className="text-[8px] font-bold text-muted-foreground bg-slate-100 px-1.5 py-0.5 rounded border border-border tracking-wide uppercase shrink-0">
                         READ ONLY
                       </span>
                       <ChevronDown
-                        className={`w-4 h-4 text-slate-450 transition-transform duration-200 ${
+                        className={`w-4 h-4 text-muted-foreground transition-transform duration-200 ${
                           collapsedSections.system ? '-rotate-90' : 'rotate-0'
                         }`}
                       />
@@ -3799,7 +3809,7 @@ export default function PropertiesPanel({
                   </button>
                   {!collapsedSections.system && (
                     <div className="p-4 space-y-4 border-t border-slate-100 bg-white">
-                      <div className="bg-slate-50/75 rounded-xl p-3 border border-slate-150 space-y-2.5 shadow-sm">
+                      <div className="bg-slate-50/75 rounded-xl p-3 border border-border space-y-2.5 shadow-sm">
                         {systemEntries.map(([key, value]) => {
                           // EPIC-NODE-PROPS-UI-001: schema label + read-only textarea for textarea/long values
                           const sysSchema = schemaByKey[key] || {};
@@ -3825,7 +3835,7 @@ export default function PropertiesPanel({
                                   <button
                                     type="button"
                                     onClick={() => handleCopy(key, value)}
-                                    className="p-1 hover:bg-slate-150 rounded transition-colors shrink-0 opacity-0 group-hover/row:opacity-100 focus:opacity-100 text-slate-400 hover:text-slate-655 cursor-pointer"
+                                    className="p-1 hover:bg-surface-container-high rounded transition-colors shrink-0 opacity-0 group-hover/row:opacity-100 focus:opacity-100 text-slate-400 hover:text-slate-655 cursor-pointer"
                                     title="Copy to clipboard"
                                   >
                                     {isCopied ? (
@@ -3839,7 +3849,7 @@ export default function PropertiesPanel({
                                   readOnly
                                   value={sysStr}
                                   rows={3}
-                                  className="w-full font-mono text-[10px] text-slate-700 bg-white border border-slate-150 px-2 py-1 rounded shadow-inner-sm resize-y outline-none"
+                                  className="w-full font-mono text-[10px] text-slate-700 bg-white border border-border px-2 py-1 rounded shadow-inner-sm resize-y outline-none"
                                 />
                               </div>
                             );
@@ -3854,7 +3864,7 @@ export default function PropertiesPanel({
                               </span>
                               <div className="flex items-center gap-1.5 max-w-[70%]">
                                 <span
-                                  className="font-mono text-[10px] text-slate-700 bg-white border border-slate-150 px-2 py-0.5 rounded shadow-inner-sm truncate"
+                                  className="font-mono text-[10px] text-slate-700 bg-white border border-border px-2 py-0.5 rounded shadow-inner-sm truncate"
                                   title={
                                     typeof value === 'object' && value !== null
                                       ? JSON.stringify(value)
@@ -3868,7 +3878,7 @@ export default function PropertiesPanel({
                                 <button
                                   type="button"
                                   onClick={() => handleCopy(key, value)}
-                                  className="p-1 hover:bg-slate-150 rounded transition-colors shrink-0 opacity-0 group-hover/row:opacity-100 focus:opacity-100 text-slate-400 hover:text-slate-655 cursor-pointer"
+                                  className="p-1 hover:bg-surface-container-high rounded transition-colors shrink-0 opacity-0 group-hover/row:opacity-100 focus:opacity-100 text-slate-400 hover:text-slate-655 cursor-pointer"
                                   title="Copy to clipboard"
                                 >
                                   {isCopied ? (
@@ -3897,7 +3907,7 @@ export default function PropertiesPanel({
           <button
             onClick={handleSaveInstanceProperties}
             disabled={isSaving}
-            className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-primay hover:bg-indigo-750 disabled:bg-indigo-400 rounded-xl text-xs font-bold text-white shadow-sm hover:shadow-md hover:scale-[1.01] active:scale-[0.99] transition-all cursor-pointer"
+            className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-primary hover:bg-primary/90 disabled:bg-primary/60 rounded-xl text-xs font-bold text-primary-foreground shadow-sm hover:shadow-md hover:scale-[1.01] active:scale-[0.99] transition-all cursor-pointer"
           >
             {isSaving ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />

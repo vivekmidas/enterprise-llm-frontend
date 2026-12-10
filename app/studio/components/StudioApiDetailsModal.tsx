@@ -65,7 +65,7 @@ export default function StudioApiDetailsModal({ asset, onClose }: StudioApiDetai
       <div className="relative z-10 w-full max-w-2xl bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
         <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
           <div className="flex items-center gap-2.5 min-w-0">
-            <Code2 className="h-5 w-5 text-violet-600 shrink-0" />
+            <Code2 className="h-5 w-5 text-primary shrink-0" />
             <div className="min-w-0">
               <h2 className="text-base font-bold text-slate-900 truncate">
                 API &amp; Webhook Integration — {asset.name}
@@ -88,7 +88,7 @@ export default function StudioApiDetailsModal({ asset, onClose }: StudioApiDetai
         <div className="p-6 overflow-y-auto space-y-5">
           {specQuery.isPending ? (
             <div className="py-12 flex items-center justify-center gap-2 text-sm text-slate-500">
-              <Loader2 className="h-4 w-4 animate-spin text-violet-600" />
+              <Loader2 className="h-4 w-4 animate-spin text-primary" />
               Loading invocation specification...
             </div>
           ) : specQuery.isError ? (
@@ -104,7 +104,7 @@ export default function StudioApiDetailsModal({ asset, onClose }: StudioApiDetai
                   Direct Execution Endpoint
                 </div>
                 <div className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                  <span className="px-2 py-0.5 rounded-md bg-violet-100 text-violet-700 font-mono text-xs font-bold shrink-0">
+                  <span className="px-2 py-0.5 rounded-md bg-primary/10 text-primary font-mono text-xs font-bold shrink-0">
                     POST
                   </span>
                   <code className="text-xs font-mono text-slate-800 truncate flex-1">{fullUrl}</code>
@@ -176,7 +176,7 @@ export default function StudioApiDetailsModal({ asset, onClose }: StudioApiDetai
                   <button
                     type="button"
                     onClick={() => handleCopy('payload', samplePayloadStr)}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-violet-600 hover:text-violet-800 cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:text-primary/80 cursor-pointer"
                   >
                     {copiedKey === 'payload' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                     {copiedKey === 'payload' ? 'Copied JSON' : 'Copy JSON'}
@@ -197,7 +197,7 @@ export default function StudioApiDetailsModal({ asset, onClose }: StudioApiDetai
                   <button
                     type="button"
                     onClick={() => handleCopy('curl', curlSnippet)}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-violet-600 hover:text-violet-800 cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:text-primary/80 cursor-pointer"
                   >
                     {copiedKey === 'curl' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                     {copiedKey === 'curl' ? 'Copied cURL' : 'Copy cURL'}

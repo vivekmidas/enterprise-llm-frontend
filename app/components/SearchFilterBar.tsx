@@ -65,7 +65,7 @@ export function SearchFilterBar({
               onClick={() => onFilter?.(filter.id)}
               className={`px-3 py-1.5 rounded-full text-sm font-medium transition-all duration-200 ${
                 selectedFilter === filter.id
-                  ? 'bg-primary text-white'
+                  ? 'bg-primary text-primary-foreground'
                   : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
               }`}
             >

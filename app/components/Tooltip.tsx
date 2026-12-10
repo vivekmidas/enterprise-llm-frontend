@@ -1,4 +1,6 @@
-import React, { ReactNode, useState } from 'react';
+'use client';
+
+import React, { ReactNode, useEffect, useId, useRef, useState } from 'react';
 
 export interface TooltipProps {
   content: ReactNode;
@@ -8,6 +10,10 @@ export interface TooltipProps {
   className?: string;
 }
 
+/**
+ * Accessible tooltip supporting pointer hover, keyboard focus, and Escape dismissal
+ * using semantic inverse-surface tokens.
+ */
 export const Tooltip: React.FC<TooltipProps> = ({
   content,
   children,
@@ -16,16 +22,37 @@ export const Tooltip: React.FC<TooltipProps> = ({
   className = '',
 }) => {
   const [isVisible, setIsVisible] = useState(false);
-  const [timeoutId, setTimeoutId] = useState<NodeJS.Timeout | null>(null);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tooltipId = useId();
 
-  const handleMouseEnter = () => {
-    const id = setTimeout(() => setIsVisible(true), delay);
-    setTimeoutId(id);
+  const clearTimer = () => {
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
+    }
   };
 
-  const handleMouseLeave = () => {
-    if (timeoutId) clearTimeout(timeoutId);
+  useEffect(() => clearTimer, []);
+
+  const show = () => {
+    clearTimer();
+    timeoutRef.current = setTimeout(() => setIsVisible(true), delay);
+  };
+
+  const showImmediate = () => {
+    clearTimer();
+    setIsVisible(true);
+  };
+
+  const hide = () => {
+    clearTimer();
     setIsVisible(false);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape' && isVisible) {
+      hide();
+    }
   };
 
   const positionClasses = {
@@ -38,27 +65,35 @@ export const Tooltip: React.FC<TooltipProps> = ({
   return (
     <div
       className="relative inline-block"
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
+      onMouseEnter={show}
+      onMouseLeave={hide}
+      onFocus={showImmediate}
+      onBlur={hide}
+      onKeyDown={handleKeyDown}
+      aria-describedby={isVisible ? tooltipId : undefined}
     >
       {children}
 
       {isVisible && (
-        <div className={`absolute ${positionClasses[position]} animate-fade-in`}>
+        <div
+          id={tooltipId}
+          role="tooltip"
+          className={`absolute ${positionClasses[position]} z-50 animate-fade-in`}
+        >
           <div
-            className={`px-3 py-2 rounded-lg bg-gray-900 border border-gray-800 text-white text-xs font-medium whitespace-pre-wrap max-w-xs z-50 shadow-xl ${className}`}
+            className={`px-3 py-2 rounded-tooltip bg-inverse-surface border border-outline/30 text-inverse-on-surface text-xs font-medium whitespace-pre-wrap max-w-xs shadow-lg ${className}`}
           >
             {content}
-            {/* Arrow */}
             <div
+              aria-hidden="true"
               className={`absolute w-0 h-0 border-4 ${
                 position === 'top'
-                  ? 'top-full left-1/2 -translate-x-1/2 border-t-gray-900 border-l-transparent border-r-transparent border-b-transparent'
+                  ? 'top-full left-1/2 -translate-x-1/2 border-t-inverse-surface border-l-transparent border-r-transparent border-b-transparent'
                   : position === 'bottom'
-                    ? 'bottom-full left-1/2 -translate-x-1/2 border-b-gray-900 border-l-transparent border-r-transparent border-t-transparent'
+                    ? 'bottom-full left-1/2 -translate-x-1/2 border-b-inverse-surface border-l-transparent border-r-transparent border-t-transparent'
                     : position === 'left'
-                      ? 'right-full top-1/2 -translate-y-1/2 border-l-gray-900 border-t-transparent border-b-transparent border-r-transparent'
-                      : 'left-full top-1/2 -translate-y-1/2 border-r-gray-900 border-t-transparent border-b-transparent border-l-transparent'
+                      ? 'right-full top-1/2 -translate-y-1/2 border-l-inverse-surface border-t-transparent border-b-transparent border-r-transparent'
+                      : 'left-full top-1/2 -translate-y-1/2 border-r-inverse-surface border-t-transparent border-b-transparent border-l-transparent'
               }`}
             />
           </div>

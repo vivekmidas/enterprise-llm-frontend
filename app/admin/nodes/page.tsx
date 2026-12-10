@@ -1621,7 +1621,7 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                             </span>
                           </div>
                           {agent.sub_label && (
-                            <span className="text-xs text-bg-primary font-medium mt-0.5">
+                            <span className="text-xs text-primary font-medium mt-0.5">
                               {agent.sub_label}
                             </span>
                           )}
@@ -1643,7 +1643,7 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                       <span
                         className={`rounded px-1.5 py-0.5 text-xs font-bold uppercase ${
                           agent.node_type.toLowerCase() === 'trigger'
-                            ? 'bg-green-50 text-green-700 border border-green-100'
+                            ? 'bg-success-container-50 text-green-700 border border-green-100'
                             : 'bg-amber-50 text-amber-700 border border-amber-100'
                         }`}
                       >
@@ -1653,7 +1653,7 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                     <td className="px-4 py-3">
                       <button
                         onClick={() => toggleJsonExpanded(agent)}
-                        className="inline-flex items-center gap-1 text-bg-primary hover:text-blue-800 font-medium text-xs whitespace-nowrap cursor-pointer"
+                        className="inline-flex items-center gap-1 text-primary hover:text-blue-800 font-medium text-xs whitespace-nowrap cursor-pointer"
                       >
                         <Code2 className="h-3.5 w-3.5" />
                         {jsonExpandedState[agentKey] ? 'Hide Definition' : 'Show Definition'}
@@ -1741,7 +1741,7 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                             alert('Failed to toggle node testing: ' + err.message);
                           }
                         }}
-                        className="rounded border-gray-300 text-purple-600 h-4 w-4 cursor-pointer"
+                        className="rounded border-gray-300 text-primary h-4 w-4 cursor-pointer"
                         title="Toggle Isolated Node Testing (Debug Mode)"
                       />
                     </td>
@@ -1756,7 +1756,7 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                           className={`p-1 rounded transition-colors ${
                             agent.is_enabled === false
                               ? 'text-gray-300 cursor-not-allowed'
-                              : 'text-purple-600 hover:bg-purple-50 cursor-pointer'
+                              : 'text-primary hover:bg-primary/5 cursor-pointer'
                           }`}
                           title="Test Node directly"
                         >
@@ -1787,7 +1787,7 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                           className={`p-1 rounded transition-colors ${
                             agent.is_enabled === false
                               ? 'text-gray-300 cursor-not-allowed'
-                              : 'text-bg-primary hover:bg-blue-50 cursor-pointer'
+                              : 'text-primary hover:bg-blue-50 cursor-pointer'
                           }`}
                           title="Configure Node Property Values"
                         >
@@ -2216,7 +2216,7 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
               </button>
               <button
                 onClick={handleSaveNode}
-                className="flex items-center gap-2 rounded-lg bg-primary px-8 py-2 text-sm font-bold text-white hover:bg-blue-700 shadow-md transition-all cursor-pointer"
+                className="flex items-center gap-2 rounded-lg bg-primary px-8 py-2 text-sm font-bold text-primary-foreground hover:bg-primary/90 shadow-md transition-all cursor-pointer"
               >
                 Save Property Values
               </button>
@@ -2245,7 +2245,7 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
             <div className="flex items-center justify-between border-b bg-gray-50 px-4 py-3">
               <div className="flex flex-col">
                 <h3 className="text-lg font-bold text-black flex items-center gap-2">
-                  <FlaskRound className="h-5 w-5 text-purple-600" />
+                  <FlaskRound className="h-5 w-5 text-primary" />
                   Test Node
                 </h3>
                 <p className="text-xs text-gray-505 font-mono">
@@ -2253,8 +2253,8 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                 </p>
               </div>
               <div className="flex items-center gap-4">
-                <div className="flex items-center gap-2 bg-purple-50 border border-purple-200 px-3 py-1.5 rounded-xl">
-                  <span className="text-xs font-bold text-purple-900">Isolated Node Testing</span>
+                <div className="flex items-center gap-2 bg-primary/5 border border-primary/20 px-3 py-1.5 rounded-xl">
+                  <span className="text-xs font-bold text-primary">Isolated Node Testing</span>
                   <label className="relative inline-flex items-center cursor-pointer shrink-0">
                     <input
                       type="checkbox"
@@ -2278,12 +2278,12 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                       }}
                       className="sr-only peer"
                     />
-                    <div className="w-8 h-4 bg-gray-300 peer-focus:outline-none rounded-full peer peer-checked:translate-x-full peer-checked:bg-purple-600 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all"></div>
+                    <div className="w-8 h-4 bg-gray-300 peer-focus:outline-none rounded-full peer peer-checked:translate-x-full peer-checked:bg-primary after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all"></div>
                   </label>
                 </div>
                 <button
                   onClick={() => setTestingAgent(null)}
-                  className="text-gray-400 hover:text-gray-650 cursor-pointer"
+                  className="text-gray-400 hover:text-on-surface-variant cursor-pointer"
                 >
                   <X className="h-6 w-6" />
                 </button>
@@ -2321,7 +2321,7 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                           alert('Failed to enable testing: ' + err.message);
                         }
                       }}
-                      className="px-2.5 py-1 bg-purple-600 text-white rounded-lg font-bold hover:bg-purple-700 transition-colors shrink-0"
+                      className="px-2.5 py-1 bg-primary text-primary-foreground rounded-lg font-bold hover:bg-primary/90 transition-colors shrink-0"
                     >
                       Enable Testing Now
                     </button>
@@ -2404,7 +2404,7 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                                   <span className="font-mono text-gray-400 font-normal">
                                     ({prop.key})
                                   </span>
-                                  <span className="ml-1 text-purple-500 font-mono">
+                                  <span className="ml-1 text-primary font-mono">
                                     multi-select
                                   </span>
                                 </label>
@@ -2425,13 +2425,13 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                                       return (
                                         <label
                                           key={String(opt.id)}
-                                          className="flex items-center gap-2 px-3 py-1.5 cursor-pointer hover:bg-purple-50 transition-colors"
+                                          className="flex items-center gap-2 px-3 py-1.5 cursor-pointer hover:bg-primary/5 transition-colors"
                                         >
                                           <input
                                             type="checkbox"
                                             checked={checked}
                                             onChange={() => toggleId(opt.id)}
-                                            className="accent-purple-600 h-3 w-3"
+                                            className="accent-primary h-3 w-3"
                                           />
                                           <span className="text-xs text-black">{opt.name}</span>
                                           {opt.name !== String(opt.id) && (
@@ -2445,7 +2445,7 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                                   </div>
                                 )}
                                 {selectedIds.length > 0 && (
-                                  <p className="text-[10px] text-purple-600 font-mono">
+                                  <p className="text-[10px] text-primary font-mono">
                                     Selected: [{selectedIds.join(', ')}]
                                   </p>
                                 )}
@@ -2472,7 +2472,7 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                                   </p>
                                 ) : (
                                   <select
-                                    className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-xs text-black bg-white focus:ring-2 focus:ring-purple-500 outline-none cursor-pointer"
+                                    className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-xs text-black bg-white focus:ring-2 focus:ring-primary/35 outline-none cursor-pointer"
                                     value={
                                       value !== '' && value !== undefined && value !== null
                                         ? String(value)
@@ -2568,7 +2568,7 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                                   <span className="font-mono text-gray-400 font-normal">
                                     ({prop.key})
                                   </span>
-                                  <span className="ml-1 text-purple-500 font-mono">
+                                  <span className="ml-1 text-primary font-mono">
                                     multi-select
                                   </span>
                                 </label>
@@ -2576,7 +2576,7 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                                   <input
                                     type="text"
                                     placeholder="Enter comma-separated values"
-                                    className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-xs text-black bg-white focus:ring-2 focus:ring-purple-500 outline-none"
+                                    className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-xs text-black bg-white focus:ring-2 focus:ring-primary/35 outline-none"
                                     value={Array.isArray(value) ? value.join(', ') : value}
                                     onChange={(e) =>
                                       handlePropConfigChange(
@@ -2595,13 +2595,13 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                                       return (
                                         <label
                                           key={opt}
-                                          className="flex items-center gap-2 px-3 py-1.5 cursor-pointer hover:bg-purple-50 transition-colors"
+                                          className="flex items-center gap-2 px-3 py-1.5 cursor-pointer hover:bg-primary/5 transition-colors"
                                         >
                                           <input
                                             type="checkbox"
                                             checked={checked}
                                             onChange={() => toggleVal(opt)}
-                                            className="accent-purple-600 h-3 w-3"
+                                            className="accent-primary h-3 w-3"
                                           />
                                           <span className="text-xs text-black">{opt}</span>
                                         </label>
@@ -2610,7 +2610,7 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                                   </div>
                                 )}
                                 {selectedVals.length > 0 && (
-                                  <p className="text-[10px] text-purple-600 font-mono">
+                                  <p className="text-[10px] text-primary font-mono">
                                     Selected: [{selectedVals.join(', ')}]
                                   </p>
                                 )}
@@ -2632,7 +2632,7 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                                   </span>
                                 </label>
                                 <select
-                                  className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-xs text-black bg-white focus:ring-2 focus:ring-purple-500 outline-none cursor-pointer"
+                                  className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-xs text-black bg-white focus:ring-2 focus:ring-primary/35 outline-none cursor-pointer"
                                   value={value !== undefined && value !== null ? String(value) : ''}
                                   onChange={(e) => handlePropConfigChange(prop.key, e.target.value)}
                                 >
@@ -2663,14 +2663,14 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                             </label>
                             {prop.type === 'textarea' ? (
                               <textarea
-                                className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-xs text-black bg-white focus:ring-2 focus:ring-purple-500 outline-none"
+                                className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-xs text-black bg-white focus:ring-2 focus:ring-primary/35 outline-none"
                                 value={value}
                                 onChange={(e) => handlePropConfigChange(prop.key, e.target.value)}
                                 rows={2}
                               />
                             ) : prop.type === 'boolean' ? (
                               <select
-                                className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-xs text-black bg-white focus:ring-2 focus:ring-purple-500 outline-none cursor-pointer"
+                                className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-xs text-black bg-white focus:ring-2 focus:ring-primary/35 outline-none cursor-pointer"
                                 value={value === true ? 'true' : 'false'}
                                 onChange={(e) =>
                                   handlePropConfigChange(prop.key, e.target.value === 'true')
@@ -2682,7 +2682,7 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                             ) : (
                               <input
                                 type={prop.type === 'password' ? 'password' : 'text'}
-                                className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-xs text-black bg-white focus:ring-2 focus:ring-purple-500 outline-none"
+                                className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-xs text-black bg-white focus:ring-2 focus:ring-primary/35 outline-none"
                                 value={value}
                                 onChange={(e) => handlePropConfigChange(prop.key, e.target.value)}
                               />
@@ -2715,12 +2715,14 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                           );
                         }
                         return isValid ? (
-                          <span className="text-[10px] text-emerald-700 font-bold font-mono px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 flex items-center gap-1">
-                            ✓ Valid JSON
+                          <span className="text-xs text-on-success-container font-semibold font-mono px-2 py-0.5 rounded-chip bg-success-container border border-success/25 flex items-center gap-1">
+                            <CheckCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                            Valid JSON
                           </span>
                         ) : (
-                          <span className="text-[10px] text-red-700 font-bold font-mono px-2 py-0.5 rounded bg-red-50 border border-red-200 flex items-center gap-1">
-                            ✕ {message}
+                          <span className="text-xs text-on-error-container font-semibold font-mono px-2 py-0.5 rounded-chip bg-error-container border border-destructive/25 flex items-center gap-1">
+                            <X className="h-3.5 w-3.5" aria-hidden="true" />
+                            {message}
                           </span>
                         );
                       })()}
@@ -2734,7 +2736,7 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                           !getJsonValidationStatus(testingInputData).isValid &&
                           testingInputData.trim()
                             ? 'border-red-400 bg-red-50/20 focus:ring-2 focus:ring-red-400'
-                            : 'border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-purple-500'
+                            : 'border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-primary/35'
                         }`}
                         value={testingInputData}
                         onChange={(e) => setTestingInputData(e.target.value)}
@@ -2756,7 +2758,7 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
               <div className="h-[30%] border-t border-gray-800 bg-gray-950 flex flex-col overflow-hidden">
                 <div className="bg-gray-900 px-4 py-2 border-b border-gray-800 flex items-center justify-between text-xs text-gray-400">
                   <span className="flex items-center gap-1.5 font-bold font-mono">
-                    <Terminal className="h-3.5 w-3.5 text-emerald-450 animate-pulse" />
+                    <Terminal className="h-3.5 w-3.5 text-success animate-pulse" />
                     EXECUTION CONSOLE & LOGS
                   </span>
                   <div className="flex items-center gap-4">
@@ -2788,7 +2790,7 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
             <div className="border-t bg-gray-50 px-6 py-3 flex justify-end gap-3">
               <button
                 onClick={() => setTestingAgent(null)}
-                className="rounded-lg px-5 py-1.5 text-xs font-semibold text-gray-650 hover:bg-gray-100 transition-colors cursor-pointer"
+                className="rounded-lg px-5 py-1.5 text-xs font-semibold text-on-surface-variant hover:bg-gray-100 transition-colors cursor-pointer"
               >
                 Close
               </button>
@@ -2799,7 +2801,7 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                   (!getJsonValidationStatus(testingInputData).isValid &&
                     testingInputData.trim().length > 0)
                 }
-                className="flex items-center gap-1.5 rounded-lg bg-purple-900 px-6 py-1.5 text-xs font-bold text-white hover:bg-purple-700 shadow-md disabled:bg-purple-300 disabled:cursor-not-allowed transition-all cursor-pointer"
+                className="flex items-center gap-1.5 rounded-lg bg-primary px-6 py-1.5 text-xs font-bold text-primary-foreground hover:bg-primary/90 shadow-md disabled:bg-primary/80 disabled:cursor-not-allowed transition-all cursor-pointer"
               >
                 {testingLoading ? (
                   <>

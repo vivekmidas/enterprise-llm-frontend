@@ -412,7 +412,7 @@ export default function PlaygroundTab({ initialKbId }: PlaygroundTabProps = {}) 
       <div className="border-b border-gray-200 pb-4 flex justify-between items-center">
         <div>
           <h2 className="text-xl font-extrabold text-black flex items-center gap-2">
-            <SlidersHorizontal className="w-5 h-5 text-indigo-600" />
+            <SlidersHorizontal className="w-5 h-5 text-primary" />
             RAG Retrieval Playground
           </h2>
           <p className="text-xs text-gray-500">
@@ -433,9 +433,9 @@ export default function PlaygroundTab({ initialKbId }: PlaygroundTabProps = {}) 
         {/* Sidebar inputs */}
         <form
           onSubmit={handleSearch}
-          className="col-span-1 bg-white border border-gray-250 p-5 rounded-xl shadow-xs space-y-4"
+          className="col-span-1 bg-white border border-outline p-5 rounded-xl shadow-xs space-y-4"
         >
-          <h3 className="text-xs font-bold text-gray-800 uppercase tracking-wider border-b pb-1.5 border-gray-150">
+          <h3 className="text-xs font-bold text-gray-800 uppercase tracking-wider border-b pb-1.5 border-border">
             Query & Target Settings
           </h3>
 
@@ -484,7 +484,7 @@ export default function PlaygroundTab({ initialKbId }: PlaygroundTabProps = {}) 
             />
           </div>
 
-          <div className="bg-gray-50/50 p-3.5 rounded-lg border border-gray-150 space-y-3">
+          <div className="bg-gray-50/50 p-3.5 rounded-lg border border-border space-y-3">
             <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider">
               Ingestion Metadata Filters
             </h4>
@@ -498,7 +498,7 @@ export default function PlaygroundTab({ initialKbId }: PlaygroundTabProps = {}) 
                   placeholder="e.g. policy, faq"
                   value={metaType}
                   onChange={(e) => setMetaType(e.target.value)}
-                  className="w-full border border-gray-350 rounded px-2 py-1 text-xs bg-white text-black focus:outline-none"
+                  className="w-full border border-outline rounded px-2 py-1 text-xs bg-white text-black focus:outline-none"
                 />
               </div>
               <div>
@@ -510,7 +510,7 @@ export default function PlaygroundTab({ initialKbId }: PlaygroundTabProps = {}) 
                   placeholder="e.g. Q3, POLICY"
                   value={metaTags}
                   onChange={(e) => setMetaTags(e.target.value.toUpperCase())}
-                  className="w-full border border-gray-350 rounded px-2 py-1 text-xs bg-white text-black focus:outline-none uppercase placeholder:normal-case font-medium"
+                  className="w-full border border-outline rounded px-2 py-1 text-xs bg-white text-black focus:outline-none uppercase placeholder:normal-case font-medium"
                 />
               </div>
             </div>
@@ -519,7 +519,7 @@ export default function PlaygroundTab({ initialKbId }: PlaygroundTabProps = {}) 
           <button
             type="submit"
             disabled={runningSearch || !searchQuery.trim()}
-            className="w-full py-2.5 bg-primary hover:bg-blue-700 text-white font-bold rounded-lg text-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+            className="w-full py-2.5 bg-primary hover:bg-primary/90 text-primary-foreground font-bold rounded-lg text-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
           >
             <Search className="w-4 h-4" />
             {runningSearch ? 'Searching Pipeline...' : 'Run Benchmarking'}
@@ -529,10 +529,10 @@ export default function PlaygroundTab({ initialKbId }: PlaygroundTabProps = {}) 
         {/* Side-by-side comparison workspace */}
         <div className="col-span-3 grid grid-cols-2 gap-6">
           {/* Config A Box */}
-          <div className="bg-white border border-gray-250 rounded-xl overflow-hidden shadow-xs flex flex-col min-h-[500px]">
+          <div className="bg-white border border-outline rounded-xl overflow-hidden shadow-xs flex flex-col min-h-[500px]">
             <div className="bg-slate-50 border-b border-gray-200 p-4 space-y-3">
               <div className="flex justify-between items-center">
-                <span className="text-xs font-extrabold text-violet-700 uppercase tracking-wider flex items-center gap-1">
+                <span className="text-xs font-extrabold text-primary uppercase tracking-wider flex items-center gap-1">
                   <Bookmark className="w-3.5 h-3.5" />
                   Configuration A
                 </span>
@@ -610,15 +610,15 @@ export default function PlaygroundTab({ initialKbId }: PlaygroundTabProps = {}) 
                 const profA = getResolvedLlmProfile(llmProfileIdA);
                 if (!profA) return null;
                 return (
-                  <div className="bg-violet-50/70 border border-violet-100 rounded-lg p-2 text-[11px] space-y-0.5 text-gray-700">
-                    <div className="flex justify-between items-center font-semibold text-violet-900">
+                  <div className="bg-primary/5 border border-primary/20 rounded-lg p-2 text-[11px] space-y-0.5 text-gray-700">
+                    <div className="flex justify-between items-center font-semibold text-primary">
                       <span className="truncate">
                         URL:{' '}
                         <span className="font-mono text-gray-800">
                           {profA.llm_base_url || 'Default'}
                         </span>
                       </span>
-                      <span className="bg-violet-100 text-violet-800 px-1.5 py-0.5 rounded text-[9px] uppercase font-bold">
+                      <span className="bg-primary/10 text-primary px-1.5 py-0.5 rounded text-[9px] uppercase font-bold">
                         {profA.llm_provider || 'vllm'}
                       </span>
                     </div>
@@ -641,7 +641,7 @@ export default function PlaygroundTab({ initialKbId }: PlaygroundTabProps = {}) 
                       setEnableRrfA(e.target.checked);
                     }}
                     disabled={approachA !== 'hybrid'}
-                    className="rounded border-gray-350 w-3 h-3 text-bg-primary cursor-pointer"
+                    className="rounded border-outline w-3 h-3 text-primary cursor-pointer"
                   />
                   <span>Enable RRF</span>
                   <Tooltip content={PARAM_TOOLTIPS.enable_rrf?.description || ''}>
@@ -656,7 +656,7 @@ export default function PlaygroundTab({ initialKbId }: PlaygroundTabProps = {}) 
                     onChange={(e) => {
                       setEnableRerankingA(e.target.checked);
                     }}
-                    className="rounded border-gray-350 w-3 h-3 text-bg-primary cursor-pointer"
+                    className="rounded border-outline w-3 h-3 text-primary cursor-pointer"
                   />
                   <span>Rerank</span>
                   <Tooltip content={PARAM_TOOLTIPS.enable_reranking?.description || ''}>
@@ -723,7 +723,7 @@ export default function PlaygroundTab({ initialKbId }: PlaygroundTabProps = {}) 
                       </span>
                     </button>
                     {expandedPanelsA.raw && (
-                      <div className="p-3 bg-white border-t border-gray-150 space-y-2 max-h-60 overflow-y-auto">
+                      <div className="p-3 bg-white border-t border-border space-y-2 max-h-60 overflow-y-auto">
                         {(responseA.raw_candidates || []).length === 0 ? (
                           <p className="text-[10px] text-gray-400 text-center py-2">
                             No raw candidates found.
@@ -738,7 +738,7 @@ export default function PlaygroundTab({ initialKbId }: PlaygroundTabProps = {}) 
                                 <span>
                                   {c.document_name} (chunk {c.chunk_index})
                                 </span>
-                                <span className="text-bg-primary font-mono">
+                                <span className="text-primary font-mono">
                                   Score: {c.score?.toFixed(4)}
                                 </span>
                               </div>
@@ -758,7 +758,7 @@ export default function PlaygroundTab({ initialKbId }: PlaygroundTabProps = {}) 
                       className="w-full bg-slate-50 hover:bg-slate-100/80 px-3 py-2 flex items-center justify-between text-xs font-bold text-gray-700 transition-colors cursor-pointer"
                     >
                       <span className="flex items-center gap-1.5">
-                        <span className="w-4 h-4 rounded-full bg-purple-100 text-purple-700 flex items-center justify-center text-[9px]">
+                        <span className="w-4 h-4 rounded-full bg-primary/10 text-primary flex items-center justify-center text-[9px]">
                           2
                         </span>
                         Content Deduplication
@@ -773,7 +773,7 @@ export default function PlaygroundTab({ initialKbId }: PlaygroundTabProps = {}) 
                       </span>
                     </button>
                     {expandedPanelsA.dedup && (
-                      <div className="p-3 bg-white border-t border-gray-150 space-y-2 max-h-60 overflow-y-auto">
+                      <div className="p-3 bg-white border-t border-border space-y-2 max-h-60 overflow-y-auto">
                         {(responseA.discarded_duplicates || []).length === 0 ? (
                           <p className="text-[10px] text-gray-400 text-center py-2">
                             No duplicates removed in this run.
@@ -825,7 +825,7 @@ export default function PlaygroundTab({ initialKbId }: PlaygroundTabProps = {}) 
                       </span>
                     </button>
                     {expandedPanelsA.rerank && (
-                      <div className="p-3 bg-white border-t border-gray-150 space-y-2 max-h-60 overflow-y-auto">
+                      <div className="p-3 bg-white border-t border-border space-y-2 max-h-60 overflow-y-auto">
                         {!responseA.rerank_info ? (
                           <p className="text-[10px] text-gray-400 text-center py-2">
                             Reranker not enabled. Candidates bypassed this stage.
@@ -868,20 +868,20 @@ export default function PlaygroundTab({ initialKbId }: PlaygroundTabProps = {}) 
                   </div>
 
                   {/* STEP 4: FINAL CONTEXT OUTPUT */}
-                  <div className="border border-violet-200 rounded-lg overflow-hidden">
+                  <div className="border border-primary/20 rounded-lg overflow-hidden">
                     <button
                       type="button"
                       onClick={() => togglePanelA('final')}
-                      className="w-full bg-violet-50 hover:bg-violet-100/50 px-3 py-2.5 flex items-center justify-between text-xs font-extrabold text-violet-900 transition-colors cursor-pointer"
+                      className="w-full bg-primary/5 hover:bg-primary/15 px-3 py-2.5 flex items-center justify-between text-xs font-extrabold text-primary transition-colors cursor-pointer"
                     >
                       <span className="flex items-center gap-1.5">
-                        <span className="w-4 h-4 rounded-full bg-violet-600 text-white flex items-center justify-center text-[9px]">
+                        <span className="w-4 h-4 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[9px]">
                           4
                         </span>
                         Final Context Chunks
                       </span>
-                      <span className="flex items-center gap-2 text-violet-500">
-                        <span className="text-[10px] bg-violet-650 text-white px-1.5 py-0.5 rounded font-mono font-normal">
+                      <span className="flex items-center gap-2 text-primary">
+                        <span className="text-[10px] bg-primary text-primary-foreground px-1.5 py-0.5 rounded font-mono font-normal">
                           {resultsA.length} selected
                         </span>
                         <ChevronDown
@@ -890,7 +890,7 @@ export default function PlaygroundTab({ initialKbId }: PlaygroundTabProps = {}) 
                       </span>
                     </button>
                     {expandedPanelsA.final && (
-                      <div className="p-3 bg-white border-t border-violet-100 space-y-3">
+                      <div className="p-3 bg-white border-t border-primary/20 space-y-3">
                         {resultsA.length === 0 ? (
                           <div className="h-24 flex items-center justify-center text-gray-400 text-xs">
                             No retrieved nodes qualified.
@@ -899,16 +899,16 @@ export default function PlaygroundTab({ initialKbId }: PlaygroundTabProps = {}) 
                           resultsA.map((chunk, idx) => (
                             <div
                               key={idx}
-                              className="border border-gray-150 p-3 rounded-lg bg-gray-50/50 hover:bg-slate-50 transition-all space-y-2 shadow-3xs"
+                              className="border border-border p-3 rounded-lg bg-gray-50/50 hover:bg-slate-50 transition-all space-y-2 shadow-3xs"
                             >
                               <div className="flex justify-between items-center">
                                 <span className="text-[11px] font-bold text-gray-600 flex items-center gap-1">
-                                  <FileText className="w-3.5 h-3.5 text-violet-550" />
+                                  <FileText className="w-3.5 h-3.5 text-primary" />
                                   {chunk.metadata?.document_name ||
                                     `Doc #${chunk.document_id}`}{' '}
                                   (chunk {chunk.chunk_index})
                                 </span>
-                                <span className="text-xs font-extrabold text-violet-750 bg-violet-50 border border-violet-150 rounded px-1.5 py-0.5 font-mono">
+                                <span className="text-xs font-extrabold text-primary bg-primary/5 border border-primary/20 rounded px-1.5 py-0.5 font-mono">
                                   Score: {chunk.score?.toFixed(4)}
                                 </span>
                               </div>
@@ -932,7 +932,7 @@ export default function PlaygroundTab({ initialKbId }: PlaygroundTabProps = {}) 
                                     .map(([k, v]) => (
                                       <span
                                         key={k}
-                                        className="bg-slate-150 text-slate-750 px-1 py-0.2 rounded font-mono"
+                                        className="bg-surface-container-high text-foreground px-1 py-0.2 rounded font-mono"
                                       >
                                         {k}: {typeof v === 'object' ? JSON.stringify(v) : String(v)}
                                       </span>
@@ -946,21 +946,21 @@ export default function PlaygroundTab({ initialKbId }: PlaygroundTabProps = {}) 
                   </div>
 
                   {/* STEP 5: FINAL LLM RESPONSE */}
-                  <div className="border border-indigo-200 rounded-lg overflow-hidden">
+                  <div className="border border-primary/20 rounded-lg overflow-hidden">
                     <button
                       type="button"
                       onClick={() => togglePanelA('llm')}
-                      className="w-full bg-indigo-50 hover:bg-indigo-100/50 px-3 py-2.5 flex items-center justify-between text-xs font-extrabold text-indigo-900 transition-colors cursor-pointer"
+                      className="w-full bg-primary/5 hover:bg-primary/15 px-3 py-2.5 flex items-center justify-between text-xs font-extrabold text-primary transition-colors cursor-pointer"
                     >
                       <span className="flex items-center gap-1.5">
-                        <span className="w-4 h-4 rounded-full bg-primary text-white flex items-center justify-center text-[9px]">
+                        <span className="w-4 h-4 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[9px]">
                           5
                         </span>
                         LLM Synthesis Response
                       </span>
-                      <span className="flex items-center gap-2 text-indigo-500">
+                      <span className="flex items-center gap-2 text-primary">
                         {generatingA && (
-                          <span className="text-[10px] text-indigo-650 flex items-center gap-1 font-normal">
+                          <span className="text-[10px] text-primary flex items-center gap-1 font-normal">
                             <RefreshCw className="w-3 h-3 animate-spin" /> Generating...
                           </span>
                         )}
@@ -970,14 +970,14 @@ export default function PlaygroundTab({ initialKbId }: PlaygroundTabProps = {}) 
                       </span>
                     </button>
                     {expandedPanelsA.llm && (
-                      <div className="p-3 bg-white border-t border-indigo-100 space-y-3">
+                      <div className="p-3 bg-white border-t border-primary/20 space-y-3">
                         {generatingA ? (
                           <div className="h-24 flex flex-col items-center justify-center text-gray-400 text-xs gap-2">
-                            <RefreshCw className="w-6 h-6 animate-spin text-indigo-650" />
+                            <RefreshCw className="w-6 h-6 animate-spin text-primary" />
                             Synthesizing retrieved context...
                           </div>
                         ) : answerA ? (
-                          <div className="border border-indigo-100 p-3 rounded-lg bg-indigo-50/20 space-y-2">
+                          <div className="border border-primary/20 p-3 rounded-lg bg-primary/5 space-y-2">
                             <p className="text-xs text-gray-700 leading-relaxed font-sans font-normal whitespace-pre-wrap">
                               {answerA}
                             </p>
@@ -1093,7 +1093,7 @@ export default function PlaygroundTab({ initialKbId }: PlaygroundTabProps = {}) 
                       setEnableRrfB(e.target.checked);
                     }}
                     disabled={approachB !== 'hybrid'}
-                    className="rounded border-gray-350 w-3 h-3 text-bg-primary cursor-pointer"
+                    className="rounded border-outline w-3 h-3 text-primary cursor-pointer"
                   />
                   Enable RRF
                 </label>
@@ -1105,7 +1105,7 @@ export default function PlaygroundTab({ initialKbId }: PlaygroundTabProps = {}) 
                     onChange={(e) => {
                       setEnableRerankingB(e.target.checked);
                     }}
-                    className="rounded border-gray-350 w-3 h-3 text-bg-primary cursor-pointer"
+                    className="rounded border-outline w-3 h-3 text-primary cursor-pointer"
                   />
                   Rerank
                 </label>
@@ -1166,7 +1166,7 @@ export default function PlaygroundTab({ initialKbId }: PlaygroundTabProps = {}) 
                       </span>
                     </button>
                     {expandedPanelsB.raw && (
-                      <div className="p-3 bg-white border-t border-gray-150 space-y-2 max-h-60 overflow-y-auto">
+                      <div className="p-3 bg-white border-t border-border space-y-2 max-h-60 overflow-y-auto">
                         {(responseB.raw_candidates || []).length === 0 ? (
                           <p className="text-[10px] text-gray-400 text-center py-2">
                             No raw candidates found.
@@ -1181,7 +1181,7 @@ export default function PlaygroundTab({ initialKbId }: PlaygroundTabProps = {}) 
                                 <span>
                                   {c.document_name} (chunk {c.chunk_index})
                                 </span>
-                                <span className="text-bg-primary font-mono">
+                                <span className="text-primary font-mono">
                                   Score: {c.score?.toFixed(4)}
                                 </span>
                               </div>
@@ -1201,7 +1201,7 @@ export default function PlaygroundTab({ initialKbId }: PlaygroundTabProps = {}) 
                       className="w-full bg-slate-50 hover:bg-slate-100/80 px-3 py-2 flex items-center justify-between text-xs font-bold text-gray-700 transition-colors cursor-pointer"
                     >
                       <span className="flex items-center gap-1.5">
-                        <span className="w-4 h-4 rounded-full bg-purple-100 text-purple-700 flex items-center justify-center text-[9px]">
+                        <span className="w-4 h-4 rounded-full bg-primary/10 text-primary flex items-center justify-center text-[9px]">
                           2
                         </span>
                         Content Deduplication
@@ -1216,7 +1216,7 @@ export default function PlaygroundTab({ initialKbId }: PlaygroundTabProps = {}) 
                       </span>
                     </button>
                     {expandedPanelsB.dedup && (
-                      <div className="p-3 bg-white border-t border-gray-150 space-y-2 max-h-60 overflow-y-auto">
+                      <div className="p-3 bg-white border-t border-border space-y-2 max-h-60 overflow-y-auto">
                         {(responseB.discarded_duplicates || []).length === 0 ? (
                           <p className="text-[10px] text-gray-400 text-center py-2">
                             No duplicates removed in this run.
@@ -1268,7 +1268,7 @@ export default function PlaygroundTab({ initialKbId }: PlaygroundTabProps = {}) 
                       </span>
                     </button>
                     {expandedPanelsB.rerank && (
-                      <div className="p-3 bg-white border-t border-gray-150 space-y-2 max-h-60 overflow-y-auto">
+                      <div className="p-3 bg-white border-t border-border space-y-2 max-h-60 overflow-y-auto">
                         {!responseB.rerank_info ? (
                           <p className="text-[10px] text-gray-400 text-center py-2">
                             Reranker not enabled. Candidates bypassed this stage.
@@ -1342,7 +1342,7 @@ export default function PlaygroundTab({ initialKbId }: PlaygroundTabProps = {}) 
                           resultsB.map((chunk, idx) => (
                             <div
                               key={idx}
-                              className="border border-gray-150 p-3 rounded-lg bg-gray-50/50 hover:bg-slate-50 transition-all space-y-2 shadow-3xs"
+                              className="border border-border p-3 rounded-lg bg-gray-50/50 hover:bg-slate-50 transition-all space-y-2 shadow-3xs"
                             >
                               <div className="flex justify-between items-center">
                                 <span className="text-[11px] font-bold text-gray-600 flex items-center gap-1">
@@ -1375,7 +1375,7 @@ export default function PlaygroundTab({ initialKbId }: PlaygroundTabProps = {}) 
                                     .map(([k, v]) => (
                                       <span
                                         key={k}
-                                        className="bg-slate-150 text-slate-750 px-1 py-0.2 rounded font-mono"
+                                        className="bg-surface-container-high text-foreground px-1 py-0.2 rounded font-mono"
                                       >
                                         {k}: {typeof v === 'object' ? JSON.stringify(v) : String(v)}
                                       </span>

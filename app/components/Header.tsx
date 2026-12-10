@@ -106,37 +106,30 @@ export default function Header() {
       <a href="#main-content" className="sr-only sr-only-focusable">
         Skip to main content
       </a>
-      <nav className="flex items-center justify-between px-8 h-16 bg-nav-bg border-b border-nav-border text-nav-fg sticky top-0 z-50 shrink-0 shadow-sm">
+      <nav
+        aria-label="Global navigation"
+        className="flex items-center justify-between px-4 sm:px-8 h-16 bg-nav-bg border-b border-nav-border text-nav-fg sticky top-0 z-50 shrink-0 shadow-xs"
+      >
         <div className="flex items-center gap-2">
-          <Link href="/" className="flex items-center gap-2">
-            <div className="bg-gradient-to-br from-violet-600 to-fuchsia-600 p-1.5 rounded-lg">
-              <Workflow className="h-5 w-5 text-white" />
+          <Link href="/" className="flex items-center gap-2 rounded-lg">
+            {/* Brand mark and wordmark follow globals.css primary/primary-foreground for client rebranding */}
+            <div className="bg-primary p-1.5 rounded-lg">
+              <Workflow className="h-5 w-5 text-primary-foreground" aria-hidden="true" />
             </div>
-            <span className="text-lg font-bold tracking-tight text-violet-700">nFlow</span>
+            <span className="text-lg font-bold tracking-tight text-primary">nFlow</span>
           </Link>
         </div>
 
-        <div className="flex items-center gap-6">
-          {/* <Link href="https://github.com" className="text-gray-400 hover:text-gray-600 transition-colors">
-          <Github className="h-5 w-5" />
-        </Link> */}
-
+        <div className="flex items-center gap-4 sm:gap-6">
           {isAuthenticated ? (
-            <div className="flex items-center gap-4">
-              {/*
-              ===============================================================================
-              BLOCK COMMENT: STORY 2 - ROLE SWITCHER BUTTON
-              Rendered adjacent to user badge for users with dual privileges.
-              Relative positioning only, responsive design.
-              ===============================================================================
-              */}
+            <div className="flex items-center gap-3 sm:gap-4">
               {hasStudioRights && isBuilderPath && (
                 <Link
                   href="/studio"
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all duration-200 bg-white hover:bg-violet-50 border-gray-200 text-gray-700 hover:border-violet-300 hover:text-violet-700 shadow-xs"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors bg-card hover:bg-primary/5 border-border text-card-foreground hover:border-primary/40 hover:text-primary shadow-2xs"
                   title="Return to Studio Control Panel (/studio)"
                 >
-                  <LayoutDashboard className="h-3.5 w-3.5 text-violet-600 shrink-0" />
+                  <LayoutDashboard className="h-3.5 w-3.5 text-primary shrink-0" aria-hidden="true" />
                   <span className="hidden sm:inline">Studio</span>
                 </Link>
               )}
@@ -150,62 +143,55 @@ export default function Header() {
                       ? 'Switch to Studio Control Panel (/studio)'
                       : 'Switch to Admin Console (/admin)'
                   }
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all duration-200 cursor-pointer bg-white hover:bg-gray-50 border-gray-200 text-gray-700 hover:border-violet-300 hover:text-violet-700 shadow-xs"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer bg-card hover:bg-surface-container border-border text-card-foreground hover:border-primary/40 hover:text-primary shadow-2xs"
                 >
                   {isAdminPath ? (
                     <>
-                      <LayoutDashboard className="h-3.5 w-3.5 text-violet-600 shrink-0" />
+                      <LayoutDashboard className="h-3.5 w-3.5 text-primary shrink-0" aria-hidden="true" />
                       <span className="hidden sm:inline">Studio</span>
-                      <ArrowLeftRight className="h-3 w-3 text-gray-400 shrink-0" />
+                      <ArrowLeftRight className="h-3 w-3 text-muted-foreground shrink-0" aria-hidden="true" />
                     </>
                   ) : (
                     <>
-                      <Shield className="h-3.5 w-3.5 text-blue-600 shrink-0" />
+                      <Shield className="h-3.5 w-3.5 text-primary shrink-0" aria-hidden="true" />
                       <span className="hidden sm:inline">
                         {isStudioPath ? 'Admin Console' : 'Admin'}
                       </span>
-                      <ArrowLeftRight className="h-3 w-3 text-gray-400 shrink-0" />
+                      <ArrowLeftRight className="h-3 w-3 text-muted-foreground shrink-0" aria-hidden="true" />
                     </>
                   )}
                 </button>
               )}
 
-              <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-gray-50 rounded-lg border border-gray-100">
-                <User className="h-4 w-4 text-gray-400" />
-                <span className="text-sm font-medium text-gray-600">{userName || 'User'}</span>
+              <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-surface-container rounded-lg border border-border">
+                <User className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                <span className="text-sm font-medium text-card-foreground">{userName || 'User'}</span>
                 {userRole && (
-                  <span className="text-sm font-medium text-gray-500 ml-2">({userRole})</span>
+                  <span className="text-xs font-medium text-muted-foreground">({userRole})</span>
                 )}
-                {/* {userId && (
-                  <span className="text-xs font-medium text-gray-500 ml-2">ID: {userId}</span>
-                )} */}
               </div>
 
-              {/*
-              ===============================================================================
-              BLOCK COMMENT: CLEAN TOP NAVIGATION HEADER
-              Removed duplicate links (Workflows, Users, Manage Roles, Console).
-              Header displays active user profile badge and Logout action.
-              ===============================================================================
-              */}
               <button
+                type="button"
                 onClick={handleLogout}
-                className="flex items-center gap-2 text-sm font-semibold text-gray-500 hover:text-red-600 px-3 py-2 rounded-lg hover:bg-red-50 transition-all duration-200"
+                aria-label="Logout"
+                className="flex items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-destructive px-3 py-2 rounded-lg hover:bg-error-container transition-colors cursor-pointer"
               >
-                <LogOut className="h-4 w-4" /> <span className="hidden sm:inline">Logout</span>
+                <LogOut className="h-4 w-4" aria-hidden="true" />{' '}
+                <span className="hidden sm:inline">Logout</span>
               </button>
             </div>
           ) : (
             <div className="flex items-center gap-4">
               <Link
                 href="/login"
-                className="text-sm font-semibold text-gray-600 hover:text-gray-900"
+                className="text-sm font-semibold text-muted-foreground hover:text-foreground transition-colors"
               >
                 Log in
               </Link>
               <Link
                 href="/signup"
-                className="bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:from-violet-500 hover:to-fuchsia-500 hover:shadow-md hover:shadow-violet-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 shadow-sm"
+                className="bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm font-semibold hover:bg-primary/90 transition-colors shadow-xs"
               >
                 Sign up
               </Link>

@@ -148,12 +148,12 @@ export default function StudioSidebar({
                     aria-current={active ? 'page' : undefined}
                     className={`flex items-center gap-3 px-2.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
                       active
-                        ? 'bg-violet-50 text-violet-700 border border-violet-200/80 shadow-xs'
-                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 border border-transparent'
+                        ? 'bg-primary/10 text-primary border border-primary/20 shadow-xs'
+                        : 'text-slate-600 hover:bg-secondary hover:text-slate-900 border border-transparent'
                     } ${isCollapsed ? 'justify-center' : 'justify-center xl:justify-start'}`}
                   >
                     <Icon
-                      className={`h-4 w-4 shrink-0 ${active ? 'text-violet-600' : 'text-slate-400'}`}
+                      className={`h-4 w-4 shrink-0 ${active ? 'text-primary' : 'text-slate-400'}`}
                     />
                     <span className={`truncate flex-1 ${isCollapsed ? 'hidden' : 'hidden xl:inline'}`}>
                       {item.label}
@@ -162,8 +162,8 @@ export default function StudioSidebar({
                       <span
                         className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
                           active
-                            ? 'bg-violet-100 text-violet-700'
-                            : 'bg-slate-100 text-slate-600'
+                            ? 'bg-primary/15 text-primary'
+                            : 'bg-secondary text-slate-600'
                         } ${isCollapsed ? 'hidden' : 'hidden xl:inline-flex'}`}
                       >
                         {item.badge}
@@ -242,7 +242,7 @@ export default function StudioSidebar({
               href={item.href}
               aria-current={active ? 'page' : undefined}
               className={`flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-semibold transition-colors ${
-                active ? 'text-violet-700 bg-violet-50' : 'text-slate-500 hover:text-slate-900'
+                active ? 'text-primary bg-primary/10' : 'text-slate-500 hover:text-slate-900'
               }`}
             >
               <Icon className="h-4 w-4" />

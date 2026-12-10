@@ -82,7 +82,7 @@ function FloatingNode({
 function StatCounter({ value, label }: { value: string; label: string }) {
   return (
     <div className="text-center">
-      <div className="text-3xl md:text-4xl font-extrabold text-violet-700">{value}</div>
+      <div className="text-3xl md:text-4xl font-extrabold text-primary">{value}</div>
       <div className="text-sm text-slate-500 mt-1 font-medium">{label}</div>
     </div>
   );
@@ -106,7 +106,7 @@ function WorkflowPreviewNode({
     <div
       className={`flex items-center gap-3 px-4 py-3 rounded-2xl border text-sm font-medium transition-all duration-300 ${
         active
-          ? 'shadow-lg scale-105 border-violet-400 bg-violet-50/70'
+          ? 'shadow-lg scale-105 border-primary/50 bg-primary/5'
           : 'border-slate-200 bg-white/95 hover:border-slate-300 shadow-sm'
       }`}
       style={{
@@ -142,14 +142,17 @@ export default function LandingPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-white text-slate-900 font-sans overflow-x-hidden selection:bg-violet-100 selection:text-violet-900">
+    <main
+      id="main-content"
+      className="min-h-screen bg-background text-foreground font-sans overflow-x-hidden selection:bg-primary/15 selection:text-primary"
+    >
       {/* ── HERO ── */}
-      <section className="relative px-6 pt-16 pb-24 md:pt-24 md:pb-36 overflow-hidden bg-gradient-to-b from-violet-50/70 via-white to-white">
+      <section className="relative px-6 pt-16 pb-24 md:pt-24 md:pb-36 overflow-hidden bg-gradient-to-b from-secondary via-white to-white">
         {/* Background gradient orbs */}
         <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute top-[-20%] left-[-10%] w-[650px] h-[650px] rounded-full bg-violet-300/25 blur-[120px]" />
+          <div className="absolute top-[-20%] left-[-10%] w-[650px] h-[650px] rounded-full bg-primary/10 blur-[120px]" />
           <div className="absolute bottom-[-10%] right-[-10%] w-[550px] h-[550px] rounded-full bg-cyan-300/20 blur-[100px]" />
-          <div className="absolute top-[30%] right-[15%] w-[350px] h-[350px] rounded-full bg-fuchsia-300/15 blur-[90px]" />
+          <div className="absolute top-[30%] right-[15%] w-[350px] h-[350px] rounded-full bg-primary/5 blur-[90px]" />
         </div>
 
         {/* Floating nodes */}
@@ -162,8 +165,8 @@ export default function LandingPage() {
 
         <div className="relative max-w-5xl mx-auto text-center z-10">
           {/* Badge */}
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-violet-100/80 border border-violet-200 text-violet-800 text-xs font-semibold uppercase tracking-wider mb-8 backdrop-blur-sm shadow-sm">
-            <Sparkles className="h-3.5 w-3.5 text-violet-600" />
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-semibold uppercase tracking-wider mb-8 backdrop-blur-sm shadow-sm">
+            <Sparkles className="h-3.5 w-3.5 text-primary" />
             Enterprise Agent Platform
           </div>
 
@@ -187,16 +190,16 @@ export default function LandingPage() {
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link
               href="/signup"
-              className="group w-full sm:w-auto flex items-center justify-center gap-2 bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white px-8 py-4 rounded-2xl text-lg font-bold transition-all duration-300 shadow-xl shadow-violet-500/20 hover:shadow-violet-500/30 hover:scale-[1.02] active:scale-[0.98]"
+              className="group w-full sm:w-auto flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground px-8 py-4 rounded-2xl text-lg font-bold transition-all duration-300 shadow-xl shadow-primary/20 hover:shadow-primary/30 hover:scale-[1.02] active:scale-[0.98]"
             >
               Start Free
               <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
             </Link>
             <Link
               href="/admin"
-              className="group w-full sm:w-auto flex items-center justify-center gap-2 bg-white border border-slate-200 text-slate-700 px-8 py-4 rounded-2xl text-lg font-bold hover:bg-slate-50 hover:border-slate-300 transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] shadow-sm"
+              className="group w-full sm:w-auto flex items-center justify-center gap-2 bg-white border border-slate-200 text-slate-700 px-8 py-4 rounded-2xl text-lg font-bold hover:bg-secondary hover:border-primary/30 transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] shadow-sm"
             >
-              <Play className="h-5 w-5 text-violet-500" />
+              <Play className="h-5 w-5 text-primary" />
               View Live Demo
             </Link>
           </div>
@@ -218,12 +221,12 @@ export default function LandingPage() {
       <section className="px-6 py-20 md:py-28 border-t border-slate-100 bg-slate-50/70">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-14">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-100 border border-violet-200 text-violet-700 text-xs font-semibold uppercase tracking-wider mb-3">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-semibold uppercase tracking-wider mb-3">
               <Workflow className="h-3.5 w-3.5" />
               Live Agent Execution Architecture
             </div>
             <h2 className="text-3xl md:text-5xl text-slate-900 font-extrabold tracking-tight mb-4">
-              Trigger, branch, and orchestrate <span className="text-violet-700">visually</span>
+              Trigger, branch, and orchestrate <span className="text-primary">visually</span>
             </h2>
             <p className="text-slate-600 text-lg max-w-2xl mx-auto">
               From incoming webhooks or scheduled cron triggers to intelligent conditional branching,
@@ -278,7 +281,7 @@ export default function LandingPage() {
 
               <ChevronRight
                 className={`h-5 w-5 hidden lg:block transition-colors duration-300 ${
-                  activeStep === 0 ? 'text-violet-600' : 'text-slate-300'
+                  activeStep === 0 ? 'text-primary' : 'text-slate-300'
                 }`}
               />
 
@@ -293,7 +296,7 @@ export default function LandingPage() {
 
               <ChevronRight
                 className={`h-5 w-5 hidden lg:block transition-colors duration-300 ${
-                  activeStep === 1 ? 'text-violet-600' : 'text-slate-300'
+                  activeStep === 1 ? 'text-primary' : 'text-slate-300'
                 }`}
               />
 
@@ -308,7 +311,7 @@ export default function LandingPage() {
 
               <ChevronRight
                 className={`h-5 w-5 hidden lg:block transition-colors duration-300 ${
-                  activeStep === 2 ? 'text-violet-600' : 'text-slate-300'
+                  activeStep === 2 ? 'text-primary' : 'text-slate-300'
                 }`}
               />
 
@@ -323,7 +326,7 @@ export default function LandingPage() {
 
               <ChevronRight
                 className={`h-5 w-5 hidden lg:block transition-colors duration-300 ${
-                  activeStep === 3 ? 'text-violet-600' : 'text-slate-300'
+                  activeStep === 3 ? 'text-primary' : 'text-slate-300'
                 }`}
               />
 
@@ -340,7 +343,7 @@ export default function LandingPage() {
             {/* Step Explanation Banner */}
             <div className="mt-8 p-4 rounded-xl bg-slate-50 border border-slate-200/80 text-xs md:text-sm text-slate-600 flex flex-col sm:flex-row items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <span className="font-bold text-violet-700">Step {activeStep + 1} of 5:</span>
+                <span className="font-bold text-primary">Step {activeStep + 1} of 5:</span>
                 <span>
                   {activeStep === 0 && 'Webhook event received with payload verification and rate limiting.'}
                   {activeStep === 1 && 'Dynamic conditional logic evaluates user tier and routes execution path.'}
@@ -359,7 +362,7 @@ export default function LandingPage() {
       <section className="px-6 py-20 md:py-28 border-t border-slate-100 bg-white">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-16">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-100 border border-violet-200 text-violet-700 text-xs font-semibold uppercase tracking-wider mb-3">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-semibold uppercase tracking-wider mb-3">
               <Server className="h-3.5 w-3.5" />
               Deployment Flexibility
             </div>
@@ -374,12 +377,12 @@ export default function LandingPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             {/* Self-Hosted / On-Prem */}
-            <div className="p-8 md:p-10 rounded-3xl border-2 border-violet-200 bg-gradient-to-b from-violet-50/50 to-white shadow-sm hover:shadow-xl transition-all duration-300">
+            <div className="p-8 md:p-10 rounded-3xl border-2 border-primary/25 bg-gradient-to-b from-secondary to-white shadow-sm hover:shadow-xl transition-all duration-300">
               <div className="flex items-center justify-between mb-6">
-                <div className="h-12 w-12 rounded-2xl bg-violet-600/10 border border-violet-600/20 flex items-center justify-center text-violet-600">
+                <div className="h-12 w-12 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
                   <Server className="h-6 w-6" />
                 </div>
-                <span className="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-violet-100 text-violet-800">
+                <span className="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-primary/10 text-primary">
                   Private &amp; Air-Gapped
                 </span>
               </div>
@@ -389,19 +392,19 @@ export default function LandingPage() {
               </p>
               <ul className="space-y-3.5 text-sm text-slate-700">
                 <li className="flex items-center gap-2.5">
-                  <CheckCircle2 className="h-4 w-4 text-violet-600 shrink-0" />
+                  <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />
                   <span><strong>100% Data Sovereignty:</strong> Prompts, credentials &amp; logs remain within your VPC.</span>
                 </li>
                 <li className="flex items-center gap-2.5">
-                  <CheckCircle2 className="h-4 w-4 text-violet-600 shrink-0" />
+                  <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />
                   <span><strong>Docker &amp; Kubernetes Native:</strong> Helm charts, Docker Compose, air-gapped readiness.</span>
                 </li>
                 <li className="flex items-center gap-2.5">
-                  <CheckCircle2 className="h-4 w-4 text-violet-600 shrink-0" />
+                  <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />
                   <span><strong>Internal Network Access:</strong> Direct query access to internal databases, SAP, and legacy APIs.</span>
                 </li>
                 <li className="flex items-center gap-2.5">
-                  <CheckCircle2 className="h-4 w-4 text-violet-600 shrink-0" />
+                  <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />
                   <span><strong>Bring Your Own LLM:</strong> Route through local Ollama, vLLM, or dedicated Azure OpenAI endpoints.</span>
                 </li>
               </ul>
@@ -464,7 +467,7 @@ export default function LandingPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {/* Trigger 1: Scheduler / CRON */}
             <div className="p-6 rounded-2xl border border-slate-200 bg-white shadow-sm hover:shadow-lg transition-all duration-300">
-              <div className="h-10 w-10 rounded-xl bg-violet-100 text-violet-700 flex items-center justify-center mb-4">
+              <div className="h-10 w-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-4">
                 <Calendar className="h-5 w-5" />
               </div>
               <h3 className="text-lg font-bold text-slate-900 mb-1">CRON Scheduler</h3>
@@ -518,7 +521,7 @@ export default function LandingPage() {
         <div className="max-w-6xl mx-auto">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
             <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-100 border border-violet-200 text-violet-700 text-xs font-semibold uppercase tracking-wider mb-4">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-semibold uppercase tracking-wider mb-4">
                 <Split className="h-3.5 w-3.5" />
                 Intelligent Control Flow
               </div>
@@ -544,7 +547,7 @@ export default function LandingPage() {
                 </div>
 
                 <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 flex gap-4">
-                  <div className="h-10 w-10 rounded-xl bg-violet-500/10 text-violet-600 flex items-center justify-center shrink-0">
+                  <div className="h-10 w-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
                     <Bot className="h-5 w-5" />
                   </div>
                   <div>
@@ -580,7 +583,7 @@ export default function LandingPage() {
 
               <div className="space-y-4 font-mono text-xs">
                 <div className="p-3.5 rounded-xl bg-slate-800/80 border border-slate-700">
-                  <div className="text-violet-400 font-bold mb-1">IF condition_match:</div>
+                  <div className="text-secondary font-bold mb-1">IF condition_match:</div>
                   <div className="text-slate-300">
                     payload.priority == &quot;critical&quot; &amp;&amp; agent.confidence &gt;= 0.85
                   </div>
@@ -635,7 +638,7 @@ export default function LandingPage() {
                   onClick={() => setActiveCategory(tab.id)}
                   className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-200 ${
                     activeCategory === tab.id
-                      ? 'bg-violet-700 text-white shadow-md shadow-violet-700/20'
+                      ? 'bg-primary text-primary-foreground shadow-md shadow-primary/20'
                       : 'bg-white text-slate-600 border border-slate-200 hover:border-slate-300 hover:bg-slate-50'
                   }`}
                 >
@@ -677,7 +680,7 @@ export default function LandingPage() {
               .map((node) => (
                 <div
                   key={node.name}
-                  className="p-4 rounded-2xl border border-slate-200 bg-white hover:border-violet-300 hover:shadow-md transition-all duration-300 flex flex-col items-center text-center group"
+                  className="p-4 rounded-2xl border border-slate-200 bg-white hover:border-primary/40 hover:shadow-md transition-all duration-300 flex flex-col items-center text-center group"
                 >
                   <div
                     className="h-11 w-11 rounded-xl flex items-center justify-center mb-2.5 transition-transform group-hover:scale-110"
@@ -695,10 +698,10 @@ export default function LandingPage() {
       {/* ── SECTION 5: DEFINE YOUR OWN NODES (DEV SDK) ── */}
       <section className="px-6 py-20 md:py-28 border-t border-slate-100 bg-white">
         <div className="max-w-5xl mx-auto">
-          <div className="relative rounded-3xl border border-violet-100 bg-gradient-to-br from-violet-50 to-fuchsia-50/70 p-8 md:p-14 overflow-hidden shadow-sm">
+          <div className="relative rounded-3xl border border-primary/15 bg-gradient-to-br from-secondary to-primary/5 p-8 md:p-14 overflow-hidden shadow-sm">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
               <div>
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-500/10 border border-violet-500/20 text-violet-800 text-xs font-semibold uppercase tracking-wider mb-6">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-semibold uppercase tracking-wider mb-6">
                   <Code2 className="h-3.5 w-3.5" />
                   Developer Node SDK
                 </div>
@@ -718,7 +721,7 @@ export default function LandingPage() {
                     'Full automated test harness included',
                   ].map((item) => (
                     <li key={item} className="flex items-center gap-2 text-sm text-slate-700">
-                      <Check className="h-4 w-4 text-violet-600 shrink-0" />
+                      <Check className="h-4 w-4 text-primary shrink-0" />
                       {item}
                     </li>
                   ))}
@@ -734,7 +737,7 @@ export default function LandingPage() {
                     <div className="h-3 w-3 rounded-full bg-emerald-500/80" />
                     <span className="ml-2 text-xs text-slate-400">custom_agent_node.py</span>
                   </div>
-                  <span className="text-[10px] text-violet-400 font-bold">PYTHON SDK</span>
+                  <span className="text-[10px] text-secondary font-bold">PYTHON SDK</span>
                 </div>
                 <pre className="leading-relaxed">
                   <code>{`from eap import AgentNode, Field, Context
@@ -904,7 +907,7 @@ class CustomerSupportResolver(AgentNode):
       </section>
 
       {/* ── FINAL CTA ── */}
-      <section className="px-6 py-20 md:py-28 border-t border-slate-100 bg-gradient-to-b from-white to-violet-50/70">
+      <section className="px-6 py-20 md:py-28 border-t border-slate-100 bg-gradient-to-b from-white to-secondary">
         <div className="max-w-4xl mx-auto text-center">
           <h2 className="text-3xl md:text-5xl font-extrabold tracking-tight mb-6">
             Ready to deploy your enterprise agents?
@@ -915,7 +918,7 @@ class CustomerSupportResolver(AgentNode):
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link
               href="/signup"
-              className="group w-full sm:w-auto flex items-center justify-center gap-2 bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white px-10 py-4 rounded-2xl text-lg font-bold transition-all duration-300 shadow-xl shadow-violet-500/20 hover:shadow-violet-500/30 hover:scale-[1.02] active:scale-[0.98]"
+              className="group w-full sm:w-auto flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground px-10 py-4 rounded-2xl text-lg font-bold transition-all duration-300 shadow-xl shadow-primary/20 hover:shadow-primary/30 hover:scale-[1.02] active:scale-[0.98]"
             >
               Get Started Free
               <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
@@ -935,22 +938,22 @@ class CustomerSupportResolver(AgentNode):
       <footer className="px-6 py-12 border-t border-slate-100 bg-white">
         <div className="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-8">
           <div className="flex items-center gap-2.5">
-            <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-violet-600 to-fuchsia-600 flex items-center justify-center">
-              <Workflow className="h-4 w-4 text-white" />
+            <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center">
+              <Workflow className="h-4 w-4 text-primary-foreground" />
             </div>
-            <span className="text-lg font-bold tracking-tight text-violet-700">Enterprise Agent Platform</span>
+            <span className="text-lg font-bold tracking-tight text-primary">Enterprise Agent Platform</span>
           </div>
           <div className="flex gap-8 text-sm text-slate-500 font-medium">
-            <Link href="#" className="hover:text-violet-600 transition-colors duration-200">
+            <Link href="#" className="hover:text-primary transition-colors duration-200">
               Documentation
             </Link>
-            <Link href="#" className="hover:text-violet-600 transition-colors duration-200">
+            <Link href="#" className="hover:text-primary transition-colors duration-200">
               Privacy
             </Link>
-            <Link href="#" className="hover:text-violet-600 transition-colors duration-200">
+            <Link href="#" className="hover:text-primary transition-colors duration-200">
               Terms
             </Link>
-            <Link href="#" className="hover:text-violet-600 transition-colors duration-200">
+            <Link href="#" className="hover:text-primary transition-colors duration-200">
               GitHub
             </Link>
           </div>
@@ -971,6 +974,6 @@ class CustomerSupportResolver(AgentNode):
           }
         }
       `}</style>
-    </div>
+    </main>
   );
 }

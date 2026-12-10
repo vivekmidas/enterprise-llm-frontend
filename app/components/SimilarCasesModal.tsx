@@ -307,13 +307,13 @@ export default function SimilarCasesModal({
         {/* 1. Header */}
         <div className="px-6 py-4 bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-indigo-100 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800/70 flex items-center justify-center text-indigo-700 dark:text-indigo-400">
+            <div className="w-9 h-9 rounded-xl bg-primary/10 dark:bg-primary/25 border border-primary/20 dark:border-primary/40 flex items-center justify-center text-primary dark:text-primary-foreground/80">
               <Scale className="w-5 h-5" />
             </div>
             <div>
               <h3 className="text-base font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
                 <span>Similar Cases & Judicial Precedents</span>
-                <span className="text-[11px] font-bold px-2 py-0.5 bg-indigo-50 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 rounded-full">
+                <span className="text-[11px] font-bold px-2 py-0.5 bg-primary/5 dark:bg-primary/25 text-primary dark:text-primary-foreground/80 border border-primary/20 dark:border-primary/40 rounded-full">
                   {filteredCases.length} Matched
                 </span>
               </h3>
@@ -339,7 +339,7 @@ export default function SimilarCasesModal({
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center justify-between">
               <span className="flex items-center gap-1.5">
-                <Search className="w-3.5 h-3.5 text-indigo-600" />
+                <Search className="w-3.5 h-3.5 text-primary" />
                 <span>Search Query</span>
               </span>
               <span className="text-[11px] font-normal text-slate-400">
@@ -353,7 +353,7 @@ export default function SimilarCasesModal({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="e.g. Sec 12A Commercial Courts Act, BNS 318(4), CrPC 156(3), Arbitration..."
-                className="w-full text-xs font-medium pl-10 pr-24 py-2.5 bg-slate-50 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition shadow-2xs"
+                className="w-full text-xs font-medium pl-10 pr-24 py-2.5 bg-slate-50 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/35 focus:border-primary transition shadow-2xs"
               />
               <Search className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" />
 
@@ -377,7 +377,7 @@ export default function SimilarCasesModal({
                 onClick={() => setFilterType('all')}
                 className={`px-3 py-1 rounded-lg text-xs font-bold transition ${
                   filterType === 'all'
-                    ? 'bg-indigo-600 text-white shadow-2xs'
+                    ? 'bg-primary text-primary-foreground shadow-2xs'
                     : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
                 }`}
               >
@@ -388,7 +388,7 @@ export default function SimilarCasesModal({
                 onClick={() => setFilterType('tenant_matter')}
                 className={`px-3 py-1 rounded-lg text-xs font-bold transition ${
                   filterType === 'tenant_matter'
-                    ? 'bg-indigo-600 text-white shadow-2xs'
+                    ? 'bg-primary text-primary-foreground shadow-2xs'
                     : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
                 }`}
               >
@@ -399,7 +399,7 @@ export default function SimilarCasesModal({
                 onClick={() => setFilterType('precedent_ruling')}
                 className={`px-3 py-1 rounded-lg text-xs font-bold transition ${
                   filterType === 'precedent_ruling'
-                    ? 'bg-indigo-600 text-white shadow-2xs'
+                    ? 'bg-primary text-primary-foreground shadow-2xs'
                     : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
                 }`}
               >
@@ -411,7 +411,7 @@ export default function SimilarCasesModal({
               <button
                 type="button"
                 onClick={() => setSearchQuery(activeMatterSections.join(', '))}
-                className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
+                className="text-[11px] font-semibold text-primary dark:text-primary-foreground/80 hover:underline flex items-center gap-1"
               >
                 <Sparkles className="w-3 h-3" /> Reset to Current Matter
               </button>
@@ -438,7 +438,7 @@ export default function SimilarCasesModal({
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="px-3 py-1.5 bg-indigo-600 text-white text-xs font-bold rounded-xl shadow-sm hover:bg-indigo-700 transition"
+                className="px-3 py-1.5 bg-primary text-primary-foreground text-xs font-bold rounded-xl shadow-sm hover:bg-primary/90 transition"
               >
                 View All Cases
               </button>
@@ -452,7 +452,7 @@ export default function SimilarCasesModal({
               return (
                 <div
                   key={cs.id}
-                  className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-5 shadow-2xs hover:shadow-md hover:border-indigo-300 dark:hover:border-indigo-600 transition-all duration-200 space-y-3"
+                  className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-5 shadow-2xs hover:shadow-md hover:border-primary/40 dark:hover:border-primary/60 transition-all duration-200 space-y-3"
                 >
                   {/* Card Header: Match Relevance & Heading */}
                   <div className="flex items-start justify-between gap-4">
@@ -503,7 +503,7 @@ export default function SimilarCasesModal({
                           onSelectCase(cs.id);
                           onClose();
                         }}
-                        className="shrink-0 px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer"
+                        className="shrink-0 px-3 py-1.5 bg-primary/5 hover:bg-primary/15 dark:bg-primary/25 dark:hover:bg-primary/35 text-primary dark:text-primary-foreground/80 border border-primary/20 dark:border-primary/40 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer"
                       >
                         <span>Open Matter</span>
                         <ArrowUpRight className="w-3.5 h-3.5" />
@@ -514,7 +514,7 @@ export default function SimilarCasesModal({
                   {/* Parties Field */}
                   <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800 text-xs">
                     <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 font-bold text-[10px] uppercase tracking-wider mb-0.5">
-                      <Building2 className="w-3 h-3 text-indigo-600" /> Parties:
+                      <Building2 className="w-3 h-3 text-primary" /> Parties:
                     </div>
                     <div className="font-semibold text-slate-800 dark:text-slate-200">
                       {cs.parties}
@@ -538,9 +538,9 @@ export default function SimilarCasesModal({
                       {cs.sections.map((sec, idx) => (
                         <span
                           key={idx}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-extrabold bg-indigo-50/80 dark:bg-indigo-950/40 text-indigo-950 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/80 shadow-2xs"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-extrabold bg-primary/5 dark:bg-primary/25 text-primary dark:text-primary-foreground/80 border border-primary/20 dark:border-primary/40 shadow-2xs"
                         >
-                          <span className="text-indigo-700 dark:text-indigo-400 font-black">§</span>
+                          <span className="text-primary dark:text-primary-foreground/80 font-black">§</span>
                           <span>{sec}</span>
                         </span>
                       ))}
@@ -552,7 +552,7 @@ export default function SimilarCasesModal({
                     <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                       Case Summary & Legal Issue:
                     </div>
-                    <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed bg-white dark:bg-slate-850 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
+                    <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed bg-white dark:bg-inverse-surface p-3 rounded-xl border border-slate-100 dark:border-slate-800">
                       {cs.case_summary}
                     </p>
                   </div>

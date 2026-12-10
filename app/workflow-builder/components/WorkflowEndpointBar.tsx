@@ -258,12 +258,12 @@ export default function WorkflowEndpointBar({
       {/* Compact Top Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 px-6 py-2">
         <div className="flex flex-wrap items-center gap-2.5 min-w-0">
-          <span className="inline-flex items-center gap-1 rounded bg-indigo-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+          <span className="inline-flex items-center gap-1 rounded bg-primary px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary-foreground">
             POST
           </span>
 
           <div className="flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 font-mono text-xs text-slate-700 shadow-2xs">
-            <Link2 size={13} className="text-indigo-500 shrink-0" />
+            <Link2 size={13} className="text-primary shrink-0" />
             <span className="truncate font-semibold select-all" title={fullUrl}>
               {urlPath}
             </span>
@@ -308,7 +308,7 @@ export default function WorkflowEndpointBar({
           </button>
 
           {derivedSpec.webhookPath && (
-            <span className="hidden md:inline-flex items-center gap-1 rounded border border-purple-200 bg-purple-50 px-2 py-0.5 font-mono text-[10px] text-purple-700">
+            <span className="hidden md:inline-flex items-center gap-1 rounded border border-primary/20 bg-primary/5 px-2 py-0.5 font-mono text-[10px] text-primary">
               Webhook: {derivedSpec.webhookPath}
             </span>
           )}
@@ -323,12 +323,12 @@ export default function WorkflowEndpointBar({
         <button
           type="button"
           onClick={() => setIsExpanded((prev) => !prev)}
-          className="inline-flex items-center gap-1.5 rounded-md border border-indigo-200 bg-indigo-50/80 px-3 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-md border border-primary/20 bg-primary/5 px-3 py-1 text-xs font-semibold text-primary hover:bg-primary/15 transition-colors cursor-pointer"
         >
           <Code2 size={13} />
           <span>API Spec &amp; Payload</span>
           {derivedSpec.fields.length > 0 && (
-            <span className="rounded-full bg-indigo-200/80 px-1.5 py-0.2 text-[10px] font-bold text-indigo-800">
+            <span className="rounded-full bg-primary/15 px-1.5 py-0.2 text-[10px] font-bold text-primary">
               {derivedSpec.fields.length}
             </span>
           )}
@@ -346,7 +346,7 @@ export default function WorkflowEndpointBar({
               <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-3">
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                    <ShieldCheck size={13} className="text-indigo-600" />
+                    <ShieldCheck size={13} className="text-primary" />
                     <span>Required Headers</span>
                   </div>
                   <button
@@ -382,7 +382,7 @@ export default function WorkflowEndpointBar({
               <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-3 flex-1">
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                    <FileJson size={13} className="text-indigo-600" />
+                    <FileJson size={13} className="text-primary" />
                     <span>Entry Input Contract</span>
                   </div>
                   <div className="flex items-center gap-2">
@@ -392,7 +392,7 @@ export default function WorkflowEndpointBar({
                         onClick={() => setContractViewMode('table')}
                         className={`px-2 py-0.5 rounded font-semibold cursor-pointer ${
                           contractViewMode === 'table'
-                            ? 'bg-indigo-600 text-white'
+                            ? 'bg-primary text-primary-foreground'
                             : 'text-slate-600 hover:text-slate-900'
                         }`}
                       >
@@ -403,7 +403,7 @@ export default function WorkflowEndpointBar({
                         onClick={() => setContractViewMode('json')}
                         className={`px-2 py-0.5 rounded font-semibold cursor-pointer ${
                           contractViewMode === 'json'
-                            ? 'bg-indigo-600 text-white'
+                            ? 'bg-primary text-primary-foreground'
                             : 'text-slate-600 hover:text-slate-900'
                         }`}
                       >
@@ -471,7 +471,7 @@ export default function WorkflowEndpointBar({
               <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-3">
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                    <Code2 size={13} className="text-indigo-600" />
+                    <Code2 size={13} className="text-primary" />
                     <span>Sample Request Payload</span>
                   </div>
                   <button
@@ -498,7 +498,7 @@ export default function WorkflowEndpointBar({
               <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-3 flex-1">
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                    <Terminal size={13} className="text-indigo-600" />
+                    <Terminal size={13} className="text-primary" />
                     <span>Quick Test cURL</span>
                   </div>
                   <button

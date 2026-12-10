@@ -47,19 +47,20 @@ const ChoiceCheckboxList: React.FC<ChoiceCheckboxListProps> = ({
     onChange(next);
   };
 
-  const hoverCls = accent === 'purple' ? 'hover:bg-purple-50' : 'hover:bg-indigo-50';
-  const accentCls = accent === 'purple' ? 'accent-purple-600' : 'accent-indigo-600';
-  const textCls = accent === 'purple' ? 'text-purple-600' : 'text-indigo-600';
+  // All checkbox accents follow globals.css primary tokens for consistent client theming
+  const hoverCls = 'hover:bg-primary/5';
+  const accentCls = 'accent-primary';
+  const textCls = 'text-primary';
 
   return (
-    <div className="space-y-1">
+    <div className="space-y-1.5" role="group">
       <div
-        className={`rounded-lg border border-gray-200 bg-white divide-y divide-gray-100 max-h-40 overflow-y-auto ${
+        className={`rounded-lg border border-border bg-card divide-y divide-border/60 max-h-40 overflow-y-auto ${
           disabled ? 'opacity-60' : ''
         }`}
       >
         {options.length === 0 ? (
-          <p className="px-3 py-1.5 text-[11px] italic text-gray-400">No options configured.</p>
+          <p className="px-3 py-2 text-xs italic text-muted-foreground">No options configured.</p>
         ) : (
           options.map((opt) => (
             <label
@@ -73,15 +74,15 @@ const ChoiceCheckboxList: React.FC<ChoiceCheckboxListProps> = ({
                 checked={selected.includes(opt)}
                 disabled={disabled}
                 onChange={() => toggle(opt)}
-                className={`${accentCls} h-3 w-3`}
+                className={`${accentCls} h-3.5 w-3.5`}
               />
-              <span className="text-xs text-black">{opt}</span>
+              <span className="text-xs text-card-foreground">{opt}</span>
             </label>
           ))
         )}
       </div>
       {selected.length > 0 && (
-        <p className={`text-[10px] font-mono ${textCls}`}>Selected: [{selected.join(', ')}]</p>
+        <p className={`text-xs font-mono ${textCls}`}>Selected: [{selected.join(', ')}]</p>
       )}
     </div>
   );

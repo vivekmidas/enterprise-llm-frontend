@@ -31,9 +31,11 @@ export default function StudioAssetProfilePage() {
   const workflowId = params?.workflowId ? decodeURIComponent(params.workflowId) : null;
 
   const {
+    userId,
     canEdit,
     canExecute,
     isSystemAdmin,
+    isTenantAdmin,
     selectedCustomerId,
     openQuickRunner,
     openApiDetails,
@@ -134,11 +136,11 @@ export default function StudioAssetProfilePage() {
     <div className="space-y-6">
       {/* Breadcrumb */}
       <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-slate-500">
-        <Link href="/studio" className="hover:text-violet-700 font-medium">
+        <Link href="/studio" className="hover:text-primary font-medium">
           Studio
         </Link>
         <span>/</span>
-        <Link href={backHref} className="hover:text-violet-700 font-medium">
+        <Link href={backHref} className="hover:text-primary font-medium">
           {isAgent ? 'Agents' : 'Workflows'}
         </Link>
         <span>/</span>
@@ -150,7 +152,7 @@ export default function StudioAssetProfilePage() {
         <div className="flex items-start gap-3.5 min-w-0">
           <div
             className={`h-11 w-11 rounded-2xl flex items-center justify-center shrink-0 ${
-              isAgent ? 'bg-violet-100 text-violet-700' : 'bg-cyan-100 text-cyan-700'
+              isAgent ? 'bg-primary/10 text-primary' : 'bg-cyan-100 text-cyan-700'
             }`}
           >
             {isAgent ? <Bot className="h-6 w-6" /> : <Workflow className="h-6 w-6" />}
@@ -168,7 +170,7 @@ export default function StudioAssetProfilePage() {
                 {asset.is_enabled ? 'Active' : 'Disabled'}
               </span>
               {asset.bound_model && (
-                <span className="px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 text-[11px] font-semibold">
+                <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-semibold">
                   {asset.bound_model}
                 </span>
               )}
@@ -198,7 +200,7 @@ export default function StudioAssetProfilePage() {
             type="button"
             disabled={!canExecute || !asset.is_enabled || !asset.is_runnable}
             onClick={() => openQuickRunner(asset)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold disabled:opacity-45 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold disabled:opacity-45 cursor-pointer"
           >
             <Play className="h-3.5 w-3.5" /> Run
           </button>
@@ -254,7 +256,7 @@ export default function StudioAssetProfilePage() {
         </div>
         <div className="bg-white border border-slate-200 rounded-2xl p-4">
           <div className="text-[11px] font-semibold text-slate-500">P95 Latency</div>
-          <div className="mt-1 text-2xl font-extrabold text-violet-700 font-mono">
+          <div className="mt-1 text-2xl font-extrabold text-primary font-mono">
             {Math.round(metrics.p95_latency_ms)}ms
           </div>
         </div>
@@ -280,7 +282,7 @@ export default function StudioAssetProfilePage() {
       {/* Tool & Node Utilization Breakdown */}
       <section className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-xs">
         <div className="flex items-center gap-2">
-          <Wrench className="h-4 w-4 text-violet-600" />
+          <Wrench className="h-4 w-4 text-primary" />
           <h2 className="text-sm font-bold text-slate-900">Tool &amp; Node Utilization Breakdown</h2>
         </div>
 
@@ -306,7 +308,7 @@ export default function StudioAssetProfilePage() {
                   </div>
                   <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-gradient-to-r from-violet-500 to-fuchsia-500 rounded-full"
+                      className="h-full bg-primary rounded-full"
                       style={{ width: `${pct}%` }}
                     />
                   </div>
@@ -321,7 +323,7 @@ export default function StudioAssetProfilePage() {
       <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Activity className="h-4 w-4 text-violet-600" />
+            <Activity className="h-4 w-4 text-primary" />
             <h2 className="text-sm font-bold text-slate-900">
               Run History ({total_runs_count})
             </h2>
@@ -346,68 +348,91 @@ export default function StudioAssetProfilePage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {runs.map((run) => (
-                  <tr key={run.trace_id} className="hover:bg-slate-50/70">
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <span
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold capitalize ${
-                          run.status === 'completed'
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : run.status === 'running'
-                              ? 'bg-blue-50 text-blue-700'
-                              : 'bg-rose-50 text-rose-700'
-                        }`}
-                      >
-                        {run.status === 'completed' ? (
-                          <CheckCircle2 className="h-3 w-3" />
-                        ) : run.status === 'running' ? (
-                          <Clock className="h-3 w-3 animate-spin" />
-                        ) : (
-                          <XCircle className="h-3 w-3" />
-                        )}
-                        {run.status}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 font-mono text-slate-600">
-                      {run.trace_id.slice(0, 14)}…
-                    </td>
-                    <td className="px-4 py-3 uppercase text-[11px] text-slate-500">{run.source}</td>
-                    <td className="px-4 py-3 font-mono text-slate-700">
-                      {Math.round(run.latency_ms)}ms
-                    </td>
-                    <td className="px-4 py-3 text-slate-600">{run.nodes_executed}</td>
-                    <td className="px-4 py-3 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => inspectTrace(run)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 text-slate-700 font-semibold hover:bg-violet-50 hover:text-violet-700 cursor-pointer"
+                {runs.map((run) => {
+                  // Disable Stop/Replay with explanatory tooltip when a non-admin views another user's run
+                  const isOwnRun = Boolean(userId) && String(run.user_id || '') === String(userId);
+                  const isOtherUsersRun = !isSystemAdmin && !isTenantAdmin && !isOwnRun;
+                  const canControlRun = canExecute && !isOtherUsersRun;
+                  const replayTooltip = isOtherUsersRun
+                    ? "Not allowed to replay another user's workflow"
+                    : !canExecute
+                      ? 'You do not have permission to execute workflows'
+                      : 'Replay execution';
+                  const stopTooltip = isOtherUsersRun
+                    ? "Not allowed to stop another user's workflow"
+                    : !canExecute
+                      ? 'You do not have permission to stop executions'
+                      : 'Stop running execution';
+
+                  return (
+                    <tr key={run.trace_id} className="hover:bg-slate-50/70">
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <span
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold capitalize ${
+                            run.status === 'completed'
+                              ? 'bg-emerald-50 text-emerald-700'
+                              : run.status === 'running'
+                                ? 'bg-blue-50 text-blue-700'
+                                : 'bg-rose-50 text-rose-700'
+                          }`}
                         >
-                          <Eye className="h-3 w-3" /> Inspect
-                        </button>
-                        {run.status === 'running' ? (
+                          {run.status === 'completed' ? (
+                            <CheckCircle2 className="h-3 w-3" />
+                          ) : run.status === 'running' ? (
+                            <Clock className="h-3 w-3 animate-spin" />
+                          ) : (
+                            <XCircle className="h-3 w-3" />
+                          )}
+                          {run.status}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 font-mono text-slate-600">
+                        {run.trace_id.slice(0, 14)}…
+                      </td>
+                      <td className="px-4 py-3 uppercase text-[11px] text-slate-500">{run.source}</td>
+                      <td className="px-4 py-3 font-mono text-slate-700">
+                        {Math.round(run.latency_ms)}ms
+                      </td>
+                      <td className="px-4 py-3 text-slate-600">{run.nodes_executed}</td>
+                      <td className="px-4 py-3 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
                           <button
                             type="button"
-                            disabled={stopMutation.isPending}
-                            onClick={() => stopMutation.mutate(run.trace_id)}
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-rose-200 text-rose-600 font-semibold hover:bg-rose-50 cursor-pointer"
+                            onClick={() => inspectTrace(run)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 text-slate-700 font-semibold hover:bg-primary/5 hover:text-primary cursor-pointer"
                           >
-                            <Square className="h-3 w-3" /> Stop
+                            <Eye className="h-3 w-3" /> Inspect
                           </button>
-                        ) : (
-                          <button
-                            type="button"
-                            disabled={restartMutation.isPending}
-                            onClick={() => restartMutation.mutate(run.trace_id)}
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 text-slate-600 font-semibold hover:bg-slate-50 cursor-pointer"
-                          >
-                            <RefreshCw className="h-3 w-3" /> Replay
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                          {run.status === 'running' ? (
+                            <span title={stopTooltip} className="inline-flex">
+                              <button
+                                type="button"
+                                disabled={!canControlRun || stopMutation.isPending}
+                                onClick={() => stopMutation.mutate(run.trace_id)}
+                                title={stopTooltip}
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-rose-200 text-rose-600 font-semibold hover:bg-rose-50 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                              >
+                                <Square className="h-3 w-3" /> Stop
+                              </button>
+                            </span>
+                          ) : (
+                            <span title={replayTooltip} className="inline-flex">
+                              <button
+                                type="button"
+                                disabled={!canControlRun || restartMutation.isPending}
+                                onClick={() => restartMutation.mutate(run.trace_id)}
+                                title={replayTooltip}
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 text-slate-600 font-semibold hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                              >
+                                <RefreshCw className="h-3 w-3" /> Replay
+                              </button>
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

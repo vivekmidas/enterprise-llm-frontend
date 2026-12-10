@@ -16,6 +16,7 @@ import {
   Trash2,
   Settings,
   UserPlus,
+  Pencil,
 } from 'lucide-react';
 
 /** Lightweight value selector for source-type properties in customer config.
@@ -1016,7 +1017,7 @@ export default function CustomersTab() {
                 }}
                 className={`pb-3 text-sm font-semibold border-b-2 transition-all cursor-pointer ${
                   customerDetailTab === tab.id
-                    ? 'border-bg-primary text-bg-primary'
+                    ? 'border-primary text-primary'
                     : 'border-transparent text-gray-500 hover:text-gray-700'
                 }`}
               >
@@ -1029,7 +1030,7 @@ export default function CustomersTab() {
           {customerDetailTab === 'details' && (
             <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
               {isEditingCustomer ? (
-                <form onSubmit={handleSaveCustomerDetails} className="space-y-4 max-w">
+                <form onSubmit={handleSaveCustomerDetails} className="space-y-4 max-w-7xl">
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <label className="block text-xs font-bold uppercase text-gray-500 mb-1">
@@ -1040,7 +1041,7 @@ export default function CustomersTab() {
                         required
                         value={editCustomerName}
                         onChange={(e) => setEditCustomerName(e.target.value)}
-                        className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-bg-primary focus:outline-none bg-white"
+                        className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-primary focus:outline-none bg-white"
                       />
                     </div>
                     <div>
@@ -1053,7 +1054,7 @@ export default function CustomersTab() {
                       <select
                         value={editCustomerDomain}
                         onChange={(e) => setEditCustomerDomain(e.target.value)}
-                        className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-bg-primary focus:outline-none bg-white cursor-pointer"
+                        className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-primary focus:outline-none bg-white cursor-pointer"
                       >
                         <option value="">Select Domain (Reference Only)</option>
                         {domainSchemas.map((d: any) => (
@@ -1073,7 +1074,7 @@ export default function CustomersTab() {
                         type="email"
                         value={editCustomerEmail}
                         onChange={(e) => setEditCustomerEmail(e.target.value)}
-                        className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-bg-primary focus:outline-none bg-white"
+                        className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-primary focus:outline-none bg-white"
                         placeholder="billing@tenant.com"
                       />
                     </div>
@@ -1085,7 +1086,7 @@ export default function CustomersTab() {
                         type="text"
                         value={editCustomerContactPerson}
                         onChange={(e) => setEditCustomerContactPerson(e.target.value)}
-                        className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-bg-primary focus:outline-none bg-white"
+                        className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-primary focus:outline-none bg-white"
                         placeholder="John Doe"
                       />
                     </div>
@@ -1098,7 +1099,7 @@ export default function CustomersTab() {
                       rows={2}
                       value={editCustomerAddress}
                       onChange={(e) => setEditCustomerAddress(e.target.value)}
-                      className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-bg-primary focus:outline-none bg-white"
+                      className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-primary focus:outline-none bg-white"
                       placeholder="123 Business Rd, Suite 100"
                     />
                   </div>
@@ -1140,7 +1141,7 @@ export default function CustomersTab() {
                       <select
                         value={editCustomerStatus}
                         onChange={(e) => setEditCustomerStatus(e.target.value)}
-                        className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-bg-primary focus:outline-none bg-white cursor-pointer"
+                        className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-primary focus:outline-none bg-white cursor-pointer"
                       >
                         <option value="active">Active</option>
                         <option value="suspended">Suspended</option>
@@ -1156,7 +1157,7 @@ export default function CustomersTab() {
                           id="editCustomerPluginsEnabled"
                           checked={editCustomerPluginsEnabled}
                           onChange={(e) => setEditCustomerPluginsEnabled(e.target.checked)}
-                          className="rounded text-bg-primary focus:ring-blue-500 w-4.5 h-4.5"
+                          className="rounded text-primary focus:ring-blue-500 w-4.5 h-4.5"
                         />
                         <label
                           htmlFor="editCustomerPluginsEnabled"
@@ -1176,7 +1177,7 @@ export default function CustomersTab() {
                         type="text"
                         value={editCustomerStoragePath}
                         onChange={(e) => setEditCustomerStoragePath(e.target.value)}
-                        className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-bg-primary focus:outline-none bg-white"
+                        className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-primary focus:outline-none bg-white"
                         placeholder="plugins/nodes/client/1"
                       />
                     </div>
@@ -1205,7 +1206,7 @@ export default function CustomersTab() {
                   <div className="flex gap-2 pt-2">
                     <button
                       type="submit"
-                      className="bg-primary px-4 py-2 text-sm font-bold text-white rounded-lg hover:bg-blue-700 shadow-sm cursor-pointer"
+                      className="bg-primary px-4 py-2 text-sm font-bold text-primary-foreground rounded-lg hover:bg-primary/90 shadow-sm cursor-pointer"
                     >
                       Save Changes
                     </button>
@@ -1256,7 +1257,7 @@ export default function CustomersTab() {
                         <span
                           className={`px-2.5 py-1 rounded text-xs font-bold uppercase inline-block mt-1 ${
                             selectedCustomer.status === 'active'
-                              ? 'bg-green-50 text-green-700 border border-green-200'
+                              ? 'bg-success-container-50 text-green-700 border border-green-200'
                               : 'bg-red-50 text-red-700 border border-red-200'
                           }`}
                         >
@@ -1379,7 +1380,7 @@ export default function CustomersTab() {
                     setCustomerUserRole(roles[0]?.role_type || 'tenant_user');
                     setShowAddCustomerUserModal(true);
                   }}
-                  className="bg-primary px-3 py-1.5 text-xs font-bold text-white rounded-lg hover:bg-blue-700 shadow-sm cursor-pointer"
+                  className="bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground rounded-lg hover:bg-primary/90 shadow-sm cursor-pointer"
                 >
                   + Add User
                 </button>
@@ -1414,7 +1415,7 @@ export default function CustomersTab() {
                           <span
                             className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
                               u.status === 'active'
-                                ? 'bg-green-50 text-green-700'
+                                ? 'bg-success-container-50 text-green-700'
                                 : 'bg-red-50 text-red-700'
                             }`}
                           >
@@ -1425,7 +1426,7 @@ export default function CustomersTab() {
                           {u.role !== 'system_admin' && (
                             <button
                               onClick={() => handleDeleteUser(u)}
-                              className="text-red-650 hover:text-red-750 font-semibold cursor-pointer"
+                              className="text-destructive hover:text-destructive font-semibold cursor-pointer"
                             >
                               Delete
                             </button>
@@ -1459,7 +1460,7 @@ export default function CustomersTab() {
                 </div>
                 <button
                   onClick={saveCustomerNodesConfig}
-                  className="bg-primary px-4 py-2 text-xs font-bold text-white rounded-lg hover:bg-blue-700 flex items-center gap-1 shadow-sm cursor-pointer"
+                  className="bg-primary px-4 py-2 text-xs font-bold text-primary-foreground rounded-lg hover:bg-primary/90 flex items-center gap-1 shadow-sm cursor-pointer"
                 >
                   Save Config
                 </button>
@@ -1523,7 +1524,7 @@ export default function CustomersTab() {
                               setCustomerNodes(updated);
                             }}
                             placeholder="{}"
-                            className="w-full text-xs font-mono rounded-lg border border-gray-200 p-2 text-black focus:border-bg-primary focus:outline-none bg-white"
+                            className="w-full text-xs font-mono rounded-lg border border-gray-200 p-2 text-black focus:border-primary focus:outline-none bg-white"
                           />
                         </div>
                       </div>
@@ -1539,8 +1540,8 @@ export default function CustomersTab() {
           )}
 
           {customerDetailTab === 'metrics' && (
-            <div className="bg-white border border-gray-250 rounded-xl p-6 shadow-sm space-y-6">
-              <div className="flex justify-between items-center pb-2 border-b border-gray-150">
+            <div className="bg-white border border-outline rounded-xl p-6 shadow-sm space-y-6">
+              <div className="flex justify-between items-center pb-2 border-b border-border">
                 <div>
                   <h4 className="text-md font-bold text-black font-semibold">
                     Observability Trace Log
@@ -1556,7 +1557,7 @@ export default function CustomersTab() {
                     <span className="block text-xs font-bold text-gray-500 uppercase">
                       Total Requests
                     </span>
-                    <span className="text-2xl font-bold text-bg-primary">
+                    <span className="text-2xl font-bold text-primary">
                       {customerMetricsSummary.total_requests}
                     </span>
                   </div>
@@ -1564,7 +1565,7 @@ export default function CustomersTab() {
                     <span className="block text-xs font-bold text-gray-500 uppercase">
                       Avg Latency
                     </span>
-                    <span className="text-2xl font-bold text-bg-primary">
+                    <span className="text-2xl font-bold text-primary">
                       {customerMetricsSummary.avg_latency_ms}ms
                     </span>
                   </div>
@@ -1579,7 +1580,7 @@ export default function CustomersTab() {
                 </div>
               )}
               <div className="space-y-4">
-                <div className="rounded-xl border border-gray-200 bg-white overflow-hidden">
+                <div className="rounded-xl border border-border bg-card overflow-x-auto">
                   <table className="w-full text-left">
                     <thead className="bg-gray-50 border-b border-gray-200">
                       <tr>
@@ -1609,7 +1610,7 @@ export default function CustomersTab() {
                         </tr>
                       ) : (
                         customerTraces.map((m, idx) => (
-                          <tr key={idx} className="hover:bg-gray-55">
+                          <tr key={idx} className="hover:bg-surface-container">
                             <td className="px-4 py-3 text-gray-600">
                               {new Date(m.timestamp * 1000).toLocaleString()}
                             </td>
@@ -1621,7 +1622,7 @@ export default function CustomersTab() {
                               <span
                                 className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
                                   m.status === 'success' || m.status === 'completed'
-                                    ? 'bg-green-50 text-green-700'
+                                    ? 'bg-success-container-50 text-green-700'
                                     : 'bg-red-50 text-red-700'
                                 }`}
                               >
@@ -1671,13 +1672,13 @@ export default function CustomersTab() {
               )}
               <button
                 onClick={() => setShowAddCustomerModal(true)}
-                className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 shadow-sm transition-all cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90 shadow-sm transition-all cursor-pointer"
               >
                 <IconMap.plus className="h-4 w-4" /> Add Customer
               </button>
             </div>
           </div>
-          <div className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden animate-fade-in">
+          <div className="rounded-xl border border-border bg-card shadow-xs overflow-x-auto animate-fade-in">
             <table className="w-full text-left">
               <thead className="bg-gray-50 border-b border-gray-200">
                 <tr>
@@ -1791,8 +1792,9 @@ export default function CustomersTab() {
                             onClick={() => handleUpdateStoragePath(c)}
                             className="p-1 hover:bg-gray-100 rounded text-gray-400 hover:text-gray-600 cursor-pointer"
                             title="Edit Storage Path"
+                            aria-label="Edit storage path"
                           >
-                            ✏️
+                            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
                         </div>
                       </td>
@@ -1800,7 +1802,7 @@ export default function CustomersTab() {
                         <span
                           className={`px-2 py-0.5 rounded text-xs font-bold uppercase ${
                             c.status === 'active'
-                              ? 'bg-green-50 text-green-700'
+                              ? 'bg-success-container-50 text-green-700'
                               : 'bg-red-50 text-red-700'
                           }`}
                         >
@@ -1835,7 +1837,7 @@ export default function CustomersTab() {
                             onClick={() => handleManageCustomerNodes(c)}
                             title="Manage Nodes"
                             aria-label={`Manage Nodes for ${c.name}`}
-                            className="inline-flex items-center justify-center rounded-lg p-1.5 text-indigo-600 hover:bg-indigo-50 hover:text-indigo-800 transition-colors cursor-pointer"
+                            className="inline-flex items-center justify-center rounded-lg p-1.5 text-primary hover:bg-primary/5 hover:text-primary/80 transition-colors cursor-pointer"
                           >
                             <Settings className="h-4 w-4" />
                           </button>
@@ -1879,7 +1881,7 @@ export default function CustomersTab() {
       {/* Add Customer Modal */}
       {showAddCustomerModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-          <div className="w-full max-w rounded-2xl bg-white p-8 shadow-xl border border-gray-100">
+          <div className="w-full max-w-7xl rounded-2xl bg-white p-8 shadow-xl border border-gray-100">
             <h3 className="text-xl font-bold text-black mb-4">Add Customer Tenant</h3>
             <form onSubmit={handleAddCustomer} className="space-y-4">
               <div>
@@ -1891,7 +1893,7 @@ export default function CustomersTab() {
                   required
                   value={newCustomerName}
                   onChange={(e) => setNewCustomerName(e.target.value)}
-                  className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-bg-primary focus:outline-none bg-white"
+                  className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-primary focus:outline-none bg-white"
                   placeholder="e.g. Acme Corp"
                 />
               </div>
@@ -1905,7 +1907,7 @@ export default function CustomersTab() {
                 <select
                   value={newCustomerDomain}
                   onChange={(e) => setNewCustomerDomain(e.target.value)}
-                  className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-bg-primary focus:outline-none bg-white cursor-pointer"
+                  className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-primary focus:outline-none bg-white cursor-pointer"
                 >
                   <option value="">Select Domain (Reference Only)</option>
                   {domainSchemas.map((d: any) => (
@@ -1924,7 +1926,7 @@ export default function CustomersTab() {
                     type="text"
                     value={newCustomerIcon}
                     onChange={(e) => setNewCustomerIcon(e.target.value)}
-                    className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-bg-primary focus:outline-none bg-white"
+                    className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-primary focus:outline-none bg-white"
                   />
                 </div>
                 <div>
@@ -1965,7 +1967,7 @@ export default function CustomersTab() {
                     type="email"
                     value={newCustomerEmail}
                     onChange={(e) => setNewCustomerEmail(e.target.value)}
-                    className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-bg-primary focus:outline-none bg-white"
+                    className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-primary focus:outline-none bg-white"
                     placeholder="billing@tenant.com"
                   />
                 </div>
@@ -1977,7 +1979,7 @@ export default function CustomersTab() {
                     type="text"
                     value={newCustomerContactPerson}
                     onChange={(e) => setNewCustomerContactPerson(e.target.value)}
-                    className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-bg-primary focus:outline-none bg-white"
+                    className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-primary focus:outline-none bg-white"
                     placeholder="John Doe"
                   />
                 </div>
@@ -1990,7 +1992,7 @@ export default function CustomersTab() {
                   rows={2}
                   value={newCustomerAddress}
                   onChange={(e) => setNewCustomerAddress(e.target.value)}
-                  className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-bg-primary focus:outline-none bg-white"
+                  className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-primary focus:outline-none bg-white"
                   placeholder="123 Corporate Way, City, State"
                 />
               </div>
@@ -2001,7 +2003,7 @@ export default function CustomersTab() {
                     id="newCustomerPluginsEnabled"
                     checked={newCustomerPluginsEnabled}
                     onChange={(e) => setNewCustomerPluginsEnabled(e.target.checked)}
-                    className="rounded text-bg-primary focus:ring-blue-500 w-4.5 h-4.5"
+                    className="rounded text-primary focus:ring-blue-500 w-4.5 h-4.5"
                   />
                   <label
                     htmlFor="newCustomerPluginsEnabled"
@@ -2019,7 +2021,7 @@ export default function CustomersTab() {
                       type="text"
                       value={newCustomerStoragePath}
                       onChange={(e) => setNewCustomerStoragePath(e.target.value)}
-                      className="w-full rounded-lg border border-gray-250 p-2 text-sm text-black focus:border-bg-primary focus:outline-none bg-white"
+                      className="w-full rounded-lg border border-outline p-2 text-sm text-black focus:border-primary focus:outline-none bg-white"
                       placeholder="e.g. plugins/nodes/acme"
                     />
                   </div>
@@ -2036,7 +2038,7 @@ export default function CustomersTab() {
                 </button>
                 <button
                   type="submit"
-                  className="bg-primary px-6 py-2 text-sm font-bold text-white rounded-lg shadow-md hover:bg-blue-700 transition-all cursor-pointer"
+                  className="bg-primary px-6 py-2 text-sm font-bold text-primary-foreground rounded-lg shadow-md hover:bg-primary/90 transition-all cursor-pointer"
                 >
                   Create Customer
                 </button>
@@ -2061,7 +2063,7 @@ export default function CustomersTab() {
                   required
                   value={customerUserName}
                   onChange={(e) => setCustomerUserName(e.target.value)}
-                  className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-bg-primary focus:outline-none bg-white"
+                  className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-primary focus:outline-none bg-white"
                   placeholder="e.g. John Doe"
                 />
               </div>
@@ -2074,7 +2076,7 @@ export default function CustomersTab() {
                   required
                   value={customerUserEmail}
                   onChange={(e) => setCustomerUserEmail(e.target.value)}
-                  className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-bg-primary focus:outline-none bg-white"
+                  className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-primary focus:outline-none bg-white"
                   placeholder="e.g. user@acme.com"
                 />
               </div>
@@ -2087,7 +2089,7 @@ export default function CustomersTab() {
                   required
                   value={customerUserPassword}
                   onChange={(e) => setCustomerUserPassword(e.target.value)}
-                  className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-bg-primary focus:outline-none bg-white"
+                  className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-primary focus:outline-none bg-white"
                   placeholder="••••••••"
                 />
               </div>
@@ -2098,7 +2100,7 @@ export default function CustomersTab() {
                 <select
                   value={customerUserRole}
                   onChange={(e) => setCustomerUserRole(e.target.value)}
-                  className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-bg-primary focus:outline-none bg-white"
+                  className="w-full rounded-lg border border-gray-200 p-2 text-sm text-black focus:border-primary focus:outline-none bg-white"
                 >
                   {getRelevantRolesForDomains(
                     (
@@ -2144,7 +2146,7 @@ export default function CustomersTab() {
                 </button>
                 <button
                   type="submit"
-                  className="bg-primary px-6 py-2 text-sm font-bold text-white rounded-lg shadow-md hover:bg-blue-700 transition-all cursor-pointer"
+                  className="bg-primary px-6 py-2 text-sm font-bold text-primary-foreground rounded-lg shadow-md hover:bg-primary/90 transition-all cursor-pointer"
                 >
                   Add User
                 </button>
@@ -2172,7 +2174,7 @@ export default function CustomersTab() {
               <button
                 type="button"
                 onClick={() => setShowNodesModal(false)}
-                className="text-gray-400 hover:text-gray-650 transition-colors cursor-pointer"
+                className="text-gray-400 hover:text-on-surface-variant transition-colors cursor-pointer"
               >
                 <IconMap.x className="h-6 w-6" />
               </button>
@@ -2188,7 +2190,7 @@ export default function CustomersTab() {
                       <button
                         type="button"
                         onClick={() => setConfiguringNode(null)}
-                        className="hover:text-bg-primary transition-colors cursor-pointer"
+                        className="hover:text-primary transition-colors cursor-pointer"
                       >
                         Node Library
                       </button>
@@ -2200,7 +2202,7 @@ export default function CustomersTab() {
                     <button
                       type="button"
                       onClick={() => setConfiguringNode(null)}
-                      className="text-xs text-bg-primary font-bold hover:underline cursor-pointer"
+                      className="text-xs text-primary font-bold hover:underline cursor-pointer"
                     >
                       Back to Catalog
                     </button>
@@ -2208,7 +2210,7 @@ export default function CustomersTab() {
 
                   <div className="flex-1 overflow-y-auto p-6 space-y-6">
                     <div className="flex items-start gap-4">
-                      <div className="h-12 w-12 rounded-xl bg-blue-50 flex items-center justify-center text-bg-primary border flex-shrink-0">
+                      <div className="h-12 w-12 rounded-xl bg-blue-50 flex items-center justify-center text-primary border flex-shrink-0">
                         {IconMap[configuringNode.icon] ? (
                           React.createElement(IconMap[configuringNode.icon], {
                             className: 'h-6 w-6',
@@ -2242,12 +2244,12 @@ export default function CustomersTab() {
                       </div>
 
                       {/* BLOCK COMMENT: Isolated Node Testing (Debug Mode) toggle switch */}
-                      <div className="bg-purple-50/50 border border-purple-100 rounded-xl p-4 flex items-center justify-between">
+                      <div className="bg-primary/5 border border-primary/20 rounded-xl p-4 flex items-center justify-between">
                         <div>
-                          <h5 className="text-xs font-bold text-purple-900">
+                          <h5 className="text-xs font-bold text-primary">
                             Isolated Node Testing (Debug Mode)
                           </h5>
-                          <p className="text-[11px] text-purple-700 mt-0.5">
+                          <p className="text-[11px] text-primary mt-0.5">
                             Allow administrators & developers to execute single-node playground
                             tests in isolation for this tenant.
                           </p>
@@ -2262,12 +2264,12 @@ export default function CustomersTab() {
                             onChange={() => handleToggleTestingAllowed(configuringNode.name)}
                             className="sr-only peer"
                           />
-                          <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:translate-x-full peer-checked:bg-purple-600 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all"></div>
+                          <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:translate-x-full peer-checked:bg-primary after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all"></div>
                         </label>
                       </div>
 
                       {/* Overrides form */}
-                      <div className="space-y-4 max-w">
+                      <div className="space-y-4 max-w-7xl">
                         {configuringNode.properties?.length > 0 ? (
                           configuringNode.properties.map((prop: any) => {
                             const val = (customerNodeProperties[configuringNode.name] || {})[
@@ -2305,7 +2307,7 @@ export default function CustomersTab() {
                     <button
                       type="button"
                       onClick={() => setConfiguringNode(null)}
-                      className="bg-primary hover:bg-blue-700 px-5 py-2 text-xs font-bold text-white rounded-lg shadow-sm cursor-pointer"
+                      className="bg-primary hover:bg-primary/90 px-5 py-2 text-xs font-bold text-primary-foreground rounded-lg shadow-sm cursor-pointer"
                     >
                       Done Override
                     </button>
@@ -2324,7 +2326,7 @@ export default function CustomersTab() {
                           value={nodeSearchQuery}
                           onChange={(e) => setNodeSearchQuery(e.target.value)}
                           placeholder="Search nodes..."
-                          className="w-48 bg-white border border-gray-200 rounded-lg pl-8 pr-3 py-1.5 text-xs text-black focus:outline-none focus:border-bg-primary"
+                          className="w-48 bg-white border border-gray-200 rounded-lg pl-8 pr-3 py-1.5 text-xs text-black focus:outline-none focus:border-primary"
                         />
                         <IconMap.search className="h-3.5 w-3.5 text-gray-400 absolute left-2.5 top-2.5" />
                       </div>
@@ -2343,7 +2345,7 @@ export default function CustomersTab() {
                           <button
                             type="button"
                             onClick={() => handleBulkToggle(false)}
-                            className="px-2 py-1 text-[10px] font-bold text-red-750 hover:bg-white rounded transition-all cursor-pointer"
+                            className="px-2 py-1 text-[10px] font-bold text-destructive hover:bg-white rounded transition-all cursor-pointer"
                           >
                             Disable
                           </button>
@@ -2356,7 +2358,7 @@ export default function CustomersTab() {
                         <button
                           type="button"
                           onClick={handleSelectAllForBulk}
-                          className="text-[10px] text-gray-500 hover:text-bg-primary font-bold hover:underline cursor-pointer"
+                          className="text-[10px] text-gray-500 hover:text-primary font-bold hover:underline cursor-pointer"
                         >
                           Select All
                         </button>
@@ -2364,7 +2366,7 @@ export default function CustomersTab() {
                         <button
                           type="button"
                           onClick={handleDeselectAllForBulk}
-                          className="text-[10px] text-gray-500 hover:text-bg-primary font-bold hover:underline cursor-pointer"
+                          className="text-[10px] text-gray-500 hover:text-primary font-bold hover:underline cursor-pointer"
                         >
                           Deselect All
                         </button>
@@ -2374,7 +2376,7 @@ export default function CustomersTab() {
                         <button
                           type="button"
                           onClick={handleBulkEnableAll}
-                          className="text-[10px] text-bg-primary font-bold hover:underline cursor-pointer"
+                          className="text-[10px] text-primary font-bold hover:underline cursor-pointer"
                         >
                           Enable All
                         </button>
@@ -2395,7 +2397,7 @@ export default function CustomersTab() {
                           onClick={() => setNodeViewMode('grid')}
                           className={`p-1 rounded cursor-pointer ${
                             nodeViewMode === 'grid'
-                              ? 'bg-white shadow-xs text-bg-primary'
+                              ? 'bg-white shadow-xs text-primary'
                               : 'text-gray-400 hover:text-gray-655'
                           }`}
                         >
@@ -2406,7 +2408,7 @@ export default function CustomersTab() {
                           onClick={() => setNodeViewMode('list')}
                           className={`p-1 rounded cursor-pointer ${
                             nodeViewMode === 'list'
-                              ? 'bg-white shadow-xs text-bg-primary'
+                              ? 'bg-white shadow-xs text-primary'
                               : 'text-gray-400 hover:text-gray-655'
                           }`}
                         >
@@ -2448,9 +2450,9 @@ export default function CustomersTab() {
                                           [node.name]: e.target.checked,
                                         }))
                                       }
-                                      className="rounded border-gray-300 text-bg-primary focus:ring-blue-500 mt-1 h-3.5 w-3.5"
+                                      className="rounded border-gray-300 text-primary focus:ring-blue-500 mt-1 h-3.5 w-3.5"
                                     />
-                                    <div className="h-10 w-10 bg-gray-50 border border-gray-100 rounded-lg flex items-center justify-center text-gray-550 flex-shrink-0">
+                                    <div className="h-10 w-10 bg-gray-50 border border-gray-100 rounded-lg flex items-center justify-center text-muted-foreground flex-shrink-0">
                                       {IconMap[node.icon] ? (
                                         React.createElement(IconMap[node.icon], {
                                           className: 'h-5 w-5',
@@ -2490,7 +2492,7 @@ export default function CustomersTab() {
                                     <span
                                       className={`px-1.5 py-0.5 rounded text-[8px] font-bold uppercase border ${
                                         isChecked
-                                          ? 'bg-green-50 text-green-700 border-green-100'
+                                          ? 'bg-success-container-50 text-green-700 border-green-100'
                                           : 'bg-red-50 text-red-700 border-red-100'
                                       }`}
                                     >
@@ -2498,7 +2500,7 @@ export default function CustomersTab() {
                                     </span>
                                     {/* BLOCK COMMENT: Testing Allowed toggle badge in Grid View */}
                                     <label
-                                      className="flex items-center gap-1 cursor-pointer text-[10px] text-purple-700 font-bold bg-purple-50 px-1.5 py-0.5 rounded border border-purple-100"
+                                      className="flex items-center gap-1 cursor-pointer text-[10px] text-primary font-bold bg-primary/5 px-1.5 py-0.5 rounded border border-primary/20"
                                       title="Toggle isolated node testing (debug mode)"
                                     >
                                       <input
@@ -2508,7 +2510,7 @@ export default function CustomersTab() {
                                             .allow_node_testing === true
                                         }
                                         onChange={() => handleToggleTestingAllowed(node.name)}
-                                        className="accent-purple-600 h-3 w-3 cursor-pointer"
+                                        className="accent-primary h-3 w-3 cursor-pointer"
                                       />
                                       Testing
                                     </label>
@@ -2517,7 +2519,7 @@ export default function CustomersTab() {
                                     <button
                                       type="button"
                                       onClick={() => setConfiguringNode(node)}
-                                      className="text-xs text-bg-primary font-bold hover:underline cursor-pointer"
+                                      className="text-xs text-primary font-bold hover:underline cursor-pointer"
                                     >
                                       Configure Override
                                     </button>
@@ -2529,7 +2531,7 @@ export default function CustomersTab() {
                       </div>
                     ) : (
                       /* List Mode */
-                      <div className="rounded-xl border border-gray-200 bg-white overflow-hidden shadow-xs">
+                      <div className="rounded-xl border border-border bg-card overflow-x-auto shadow-2xs">
                         <table className="w-full text-left text-xs">
                           <thead className="bg-gray-50 border-b">
                             <tr>
@@ -2565,7 +2567,7 @@ export default function CustomersTab() {
                                 const isSelectForBulk = !!selectedNodesForBulk[node.name];
 
                                 return (
-                                  <tr key={node.name} className="hover:bg-slate-55">
+                                  <tr key={node.name} className="hover:bg-surface-container">
                                     <td className="px-4 py-3">
                                       <input
                                         type="checkbox"
@@ -2576,7 +2578,7 @@ export default function CustomersTab() {
                                             [node.name]: e.target.checked,
                                           }))
                                         }
-                                        className="rounded border-gray-300 text-bg-primary h-3.5 w-3.5"
+                                        className="rounded border-gray-300 text-primary h-3.5 w-3.5"
                                       />
                                     </td>
                                     <td className="px-4 py-3">
@@ -2594,7 +2596,7 @@ export default function CustomersTab() {
                                           <div className="font-bold text-black">
                                             {node.label || node.name}
                                           </div>
-                                          <div className="text-[9px] text-gray-450 font-mono">
+                                          <div className="text-[9px] text-muted-foreground font-mono">
                                             {node.name}
                                           </div>
                                         </div>
@@ -2608,7 +2610,7 @@ export default function CustomersTab() {
                                         type="checkbox"
                                         checked={isChecked}
                                         onChange={() => handleToggleSingleAssignment(node.name)}
-                                        className="rounded border-gray-300 text-bg-primary w-4 h-4 cursor-pointer"
+                                        className="rounded border-gray-300 text-primary w-4 h-4 cursor-pointer"
                                         title="Visible / Allowed for Tenant Admin"
                                       />
                                     </td>
@@ -2634,7 +2636,7 @@ export default function CustomersTab() {
                                             .allow_node_testing === true
                                         }
                                         onChange={() => handleToggleTestingAllowed(node.name)}
-                                        className="rounded border-gray-300 text-purple-600 w-4 h-4 cursor-pointer"
+                                        className="rounded border-gray-300 text-primary w-4 h-4 cursor-pointer"
                                         title="Toggle isolated node testing (debug mode) for this node"
                                       />
                                     </td>
@@ -2643,7 +2645,7 @@ export default function CustomersTab() {
                                         <button
                                           type="button"
                                           onClick={() => setConfiguringNode(node)}
-                                          className="text-blue-650 hover:text-blue-800 font-bold cursor-pointer"
+                                          className="text-primary hover:text-blue-800 font-bold cursor-pointer"
                                         >
                                           Configure
                                         </button>
@@ -2663,7 +2665,7 @@ export default function CustomersTab() {
 
             {/* Modal Footer Actions */}
             {!configuringNode && (
-              <div className="border-t bg-gray-55 px-4 py-3 flex justify-between shrink-0">
+              <div className="border-t bg-surface-container px-4 py-3 flex justify-between shrink-0">
                 <span className="text-[10px] text-gray-400 font-bold pt-2 uppercase">
                   {
                     Object.keys(customerNodeAssignments).filter((k) => customerNodeAssignments[k])
@@ -2683,7 +2685,7 @@ export default function CustomersTab() {
                     type="button"
                     onClick={handleSaveCustomerNodes}
                     disabled={savingNodes}
-                    className="bg-primary hover:bg-blue-700 px-4 py-2 text-xs font-bold text-white rounded-lg shadow-sm flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    className="bg-primary hover:bg-primary/90 px-4 py-2 text-xs font-bold text-primary-foreground rounded-lg shadow-sm flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                   >
                     {savingNodes ? <RefreshCw className="h-3 w-3 animate-spin" /> : null}
                     Save Node Assignments

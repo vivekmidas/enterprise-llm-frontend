@@ -416,7 +416,7 @@ export default function PermissionsTab() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
         <div>
           <h2 className="text-xs font-extrabold text-slate-900 flex items-center gap-2">
-            <Route className="w-5 h-5 text-indigo-700" /> Canonical Module SOT & API Route Registry
+            <Route className="w-5 h-5 text-primary" /> Canonical Module SOT & API Route Registry
           </h2>
           <p className="text-xs text-slate-600 mt-1">
             Dynamic UI-driven route & API verb matrix. Changes take effect across frontend proxy and
@@ -475,7 +475,7 @@ export default function PermissionsTab() {
               ]);
               setShowAddModal(true);
             }}
-            className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-indigo-700 hover:bg-indigo-800 rounded-xl shadow-xs transition cursor-pointer shrink-0"
+            className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-primary-foreground bg-primary hover:bg-primary/90 rounded-xl shadow-xs transition cursor-pointer shrink-0"
           >
             <Plus className="w-4 h-4" />
             <span>Register Custom Module</span>
@@ -492,7 +492,7 @@ export default function PermissionsTab() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search modules, routes (e.g. /admin/knowledge, /api/knowledge/bases), or capability keys..."
-            className="w-full bg-white border border-slate-200 rounded-xl pl-9.5 pr-4 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-700"
+            className="w-full bg-white border border-slate-200 rounded-xl pl-9.5 pr-4 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-primary"
           />
         </div>
 
@@ -500,7 +500,7 @@ export default function PermissionsTab() {
         <select
           value={selectedModuleGroup}
           onChange={(e) => setSelectedModuleGroup(e.target.value)}
-          className="w-full sm:w-48 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 font-bold focus:outline-none focus:border-indigo-700"
+          className="w-full sm:w-48 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 font-bold focus:outline-none focus:border-primary"
         >
           <option value="all">All Module Groups</option>
           {moduleGroupOptions.map((grp) => (
@@ -514,7 +514,7 @@ export default function PermissionsTab() {
         <select
           value={selectedTenant}
           onChange={(e) => setSelectedTenant(e.target.value)}
-          className="w-full sm:w-48 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 font-bold focus:outline-none focus:border-indigo-700"
+          className="w-full sm:w-48 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 font-bold focus:outline-none focus:border-primary"
         >
           <option value="all">All Tenant Scopes</option>
           <option value="system">Global System Defaults</option>
@@ -530,7 +530,7 @@ export default function PermissionsTab() {
       <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         {loading ? (
           <div className="flex flex-col items-center justify-center py-16 gap-2 text-slate-500 text-xs">
-            <RefreshCw className="w-6 h-6 animate-spin text-indigo-700" />
+            <RefreshCw className="w-6 h-6 animate-spin text-primary" />
             <span>Loading canonical modules & route matrix...</span>
           </div>
         ) : filteredModules.length === 0 ? (
@@ -561,7 +561,7 @@ export default function PermissionsTab() {
                         <div className="flex flex-col">
                           <span className="font-extrabold text-slate-900 text-xs">{m.label}</span>
                           <div className="flex items-center gap-1.5 mt-0.5">
-                            <span className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 font-bold text-[10px]">
+                            <span className="px-1.5 py-0.5 rounded bg-primary/5 text-primary border border-primary/20 font-bold text-[10px]">
                               {m.module}
                             </span>
                             {m.submodule && (
@@ -610,7 +610,7 @@ export default function PermissionsTab() {
                                     className={`px-2 py-0.5 rounded font-extrabold text-[10px] border ${
                                       act.is_route_guard
                                         ? 'bg-emerald-50 text-emerald-900 border-emerald-300'
-                                        : 'bg-indigo-50 text-indigo-900 border-indigo-200'
+                                        : 'bg-primary/5 text-primary border-primary/20'
                                     }`}
                                   >
                                     {act.action.toUpperCase()}
@@ -658,7 +658,7 @@ export default function PermissionsTab() {
                       {/* Tenant Scope */}
                       <td className="p-3.5 align-top">
                         {isTenantCustom ? (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-900 border border-purple-200">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary border border-primary/20">
                             Tenant: {matchedCustomer?.name || m.customer_id}
                           </span>
                         ) : (
@@ -673,7 +673,7 @@ export default function PermissionsTab() {
                         <div className="flex items-center justify-end gap-1.5">
                           <button
                             onClick={() => handleOpenEditModal(m)}
-                            className="p-1.5 text-slate-500 hover:text-indigo-700 transition rounded-lg hover:bg-indigo-50 cursor-pointer"
+                            className="p-1.5 text-slate-500 hover:text-primary/80 transition rounded-lg hover:bg-primary/5 cursor-pointer"
                             title="Edit routes, labels, API endpoints, and capability actions"
                           >
                             <Edit2 className="w-3.5 h-3.5" />
@@ -704,7 +704,7 @@ export default function PermissionsTab() {
           <div className="bg-white border border-slate-300 p-6 rounded-2xl w-full max-w-5xl flex flex-col gap-4 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-200 pb-3">
               <h3 className="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
-                <Plus className="w-4 h-4 text-indigo-700" /> Register Custom Module, Routes &
+                <Plus className="w-4 h-4 text-primary" /> Register Custom Module, Routes &
                 Capabilities
               </h3>
               <button
@@ -804,7 +804,7 @@ export default function PermissionsTab() {
                   <button
                     type="button"
                     onClick={handleAddActionToNewMod}
-                    className="text-[11px] font-bold text-indigo-700 hover:text-indigo-900 flex items-center gap-1 cursor-pointer"
+                    className="text-[11px] font-bold text-primary hover:text-primary/80 flex items-center gap-1 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" /> Add Action
                   </button>
@@ -927,7 +927,7 @@ export default function PermissionsTab() {
               <button
                 onClick={handleCreateCustomModule}
                 disabled={saving || !newModId.trim() || !newModLabel.trim() || !newModRoutes.trim()}
-                className="px-4 py-2 bg-indigo-700 hover:bg-indigo-800 disabled:opacity-50 text-white font-bold rounded-xl shadow-xs cursor-pointer"
+                className="px-4 py-2 bg-primary hover:bg-primary/90 disabled:opacity-50 text-primary-foreground font-bold rounded-xl shadow-xs cursor-pointer"
               >
                 {saving ? 'Creating...' : 'Register Module'}
               </button>
@@ -943,9 +943,9 @@ export default function PermissionsTab() {
             <div className="flex items-center justify-between border-b border-slate-200 pb-3">
               <div>
                 <h3 className="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
-                  <Edit2 className="w-4 h-4 text-indigo-700" /> Edit Module, Routes & Capabilities
+                  <Edit2 className="w-4 h-4 text-primary" /> Edit Module, Routes & Capabilities
                 </h3>
-                <p className="text-[11px] font-mono text-indigo-800 font-bold mt-0.5">
+                <p className="text-[11px] font-mono text-primary font-bold mt-0.5">
                   {editingModule.id}
                 </p>
               </div>
@@ -1008,7 +1008,7 @@ export default function PermissionsTab() {
                   <button
                     type="button"
                     onClick={handleAddActionToEditMod}
-                    className="text-[11px] font-bold text-indigo-700 hover:text-indigo-900 flex items-center gap-1 cursor-pointer"
+                    className="text-[11px] font-bold text-primary hover:text-primary/80 flex items-center gap-1 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" /> Add Action
                   </button>
@@ -1131,7 +1131,7 @@ export default function PermissionsTab() {
               <button
                 onClick={handleSaveEditModule}
                 disabled={updating || !editModLabel.trim() || !editModRoutes.trim()}
-                className="px-4 py-2 bg-indigo-700 hover:bg-indigo-800 disabled:opacity-50 text-white font-bold rounded-xl shadow-xs cursor-pointer"
+                className="px-4 py-2 bg-primary hover:bg-primary/90 disabled:opacity-50 text-primary-foreground font-bold rounded-xl shadow-xs cursor-pointer"
               >
                 {updating ? 'Saving...' : 'Save Changes'}
               </button>

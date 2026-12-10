@@ -258,7 +258,7 @@ export default function ApiKeysPage() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
         <div>
           <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-indigo-50 text-indigo-600 rounded-lg">
+            <div className="p-2 bg-primary/5 text-primary rounded-lg">
               <Key className="w-5 h-5" />
             </div>
             <h1 className="text-xl font-bold text-slate-900 tracking-tight">API Keys</h1>
@@ -277,7 +277,7 @@ export default function ApiKeysPage() {
             }
             setShowCreateModal(true);
           }}
-          className="flex items-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-semibold shadow-sm transition-colors"
+          className="flex items-center gap-2 px-4 py-2.5 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg text-sm font-semibold shadow-sm transition-colors"
         >
           <Plus className="w-4 h-4" />
           <span>Generate API Key</span>
@@ -288,7 +288,7 @@ export default function ApiKeysPage() {
       <div className="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1 max-w-2xl">
           {/* Relative flex search input (no absolute positioning) */}
-          <div className="flex items-center flex-1 bg-white border border-slate-200 rounded-lg px-3 py-2 focus-within:ring-2 focus-within:ring-indigo-500/20 focus-within:border-indigo-500 transition-all shadow-sm">
+          <div className="flex items-center flex-1 bg-white border border-slate-200 rounded-lg px-3 py-2 focus-within:ring-2 focus-within:ring-primary/35 focus-within:border-primary transition-all shadow-sm">
             <Search className="w-4 h-4 text-slate-400 shrink-0 mr-2" />
             <input
               type="text"
@@ -348,7 +348,7 @@ export default function ApiKeysPage() {
               {loading ? (
                 <tr>
                   <td colSpan={8} className="px-6 py-12 text-center text-slate-400 text-sm">
-                    <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-indigo-500" />
+                    <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-primary" />
                     Loading API keys...
                   </td>
                 </tr>
@@ -375,8 +375,8 @@ export default function ApiKeysPage() {
                       </span>
                     </td>
                     <td className="px-6 py-4">
-                      <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-indigo-50 border border-indigo-100/80 rounded-md text-xs font-semibold text-indigo-700">
-                        <Shield className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                      <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-primary/5 border border-primary/20 rounded-md text-xs font-semibold text-primary">
+                        <Shield className="w-3.5 h-3.5 text-primary shrink-0" />
                         <span>{item.role_name || item.role_type || 'Service Account'}</span>
                       </div>
                     </td>
@@ -437,7 +437,7 @@ export default function ApiKeysPage() {
           <div className="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-lg w-full p-6 animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between pb-4 border-b border-slate-100">
               <div className="flex items-center gap-2">
-                <div className="p-1.5 bg-indigo-50 text-indigo-600 rounded-lg">
+                <div className="p-1.5 bg-primary/5 text-primary rounded-lg">
                   <Key className="w-4 h-4" />
                 </div>
                 <h2 className="text-base font-bold text-slate-900">Generate New API Key</h2>
@@ -463,7 +463,7 @@ export default function ApiKeysPage() {
                   Associated Tenant / Customer <span className="text-rose-500">*</span>
                 </label>
                 {isSystemAdmin ? (
-                  <div className="flex items-center gap-2 px-3 py-2 bg-white border border-slate-200 rounded-lg focus-within:ring-2 focus-within:ring-indigo-500/20 focus-within:border-indigo-500">
+                  <div className="flex items-center gap-2 px-3 py-2 bg-white border border-slate-200 rounded-lg focus-within:ring-2 focus-within:ring-primary/35 focus-within:border-primary">
                     <Building2 className="w-4 h-4 text-slate-400 shrink-0" />
                     <select
                       required
@@ -508,7 +508,7 @@ export default function ApiKeysPage() {
                   placeholder="e.g. CRM Sync Bot, Legal Client Plant"
                   value={newKeyName}
                   onChange={(e) => setNewKeyName(e.target.value)}
-                  className="w-full px-3.5 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 text-slate-800"
+                  className="w-full px-3.5 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/35 focus:border-primary text-slate-800"
                 />
               </div>
 
@@ -516,7 +516,7 @@ export default function ApiKeysPage() {
                 <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
                   Assigned Role <span className="text-rose-500">*</span>
                 </label>
-                <div className="flex items-center gap-2 px-3 py-2 bg-white border border-slate-200 rounded-lg focus-within:ring-2 focus-within:ring-indigo-500/20 focus-within:border-indigo-500">
+                <div className="flex items-center gap-2 px-3 py-2 bg-white border border-slate-200 rounded-lg focus-within:ring-2 focus-within:ring-primary/35 focus-within:border-primary">
                   <Shield className="w-4 h-4 text-slate-400 shrink-0" />
                   <select
                     value={selectedRoleId}
@@ -551,7 +551,7 @@ export default function ApiKeysPage() {
                   max={10000}
                   value={rateLimit}
                   onChange={(e) => setRateLimit(Number(e.target.value))}
-                  className="w-full px-3.5 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 text-slate-800"
+                  className="w-full px-3.5 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/35 focus:border-primary text-slate-800"
                 />
               </div>
 
@@ -566,7 +566,7 @@ export default function ApiKeysPage() {
                 <button
                   type="submit"
                   disabled={creating}
-                  className="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm transition-colors flex items-center gap-1.5"
+                  className="px-4 py-2 text-xs font-semibold text-primary-foreground bg-primary hover:bg-primary/90 rounded-lg shadow-sm transition-colors flex items-center gap-1.5"
                 >
                   {creating && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                   <span>Generate Key</span>

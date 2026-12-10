@@ -138,6 +138,16 @@ export default function RunVisualizerModal({
     stopExecutionMutation.mutate(trace.trace_id);
   };
 
+  // Dismiss modal on Escape key for WCAG 2.2 AA keyboard navigation
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
   // Node click selection for inspection drawer
   const onNodeClick = (_: any, node: Node) => {
     const nodeEntry = getNodeEntry(trace, node.id) || {};
@@ -156,19 +166,24 @@ export default function RunVisualizerModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-950/70 backdrop-blur-sm p-6">
-      <div className="relative flex flex-col w-full h-full max-w-6xl bg-white border border-gray-200 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Observability Visualizer: ${trace.workflow_name || trace.workflow_id}`}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-inverse-surface/70 backdrop-blur-sm p-3 sm:p-6"
+    >
+      <div className="relative flex flex-col w-full h-full max-w-6xl bg-card text-card-foreground border border-border rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
         {/* Modal Header */}
-        <div className="flex items-center justify-between border-b border-gray-150 px-6 py-4 bg-gray-50">
+        <div className="flex items-center justify-between border-b border-border px-4 sm:px-6 py-4 bg-surface-container">
           <div className="flex items-center gap-3">
-            <div className={`p-2 rounded-lg bg-blue-50 text-bg-primary`}>
-              <Activity className="h-5 w-5" />
+            <div className="p-2 rounded-lg bg-primary/10 text-primary">
+              <Activity className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-gray-900">
+              <h2 className="text-base font-bold text-card-foreground">
                 Observability Visualizer: {trace.workflow_name || trace.workflow_id}
               </h2>
-              <p className="text-xs text-gray-500 font-mono">Trace ID: {trace.trace_id}</p>
+              <p className="text-xs text-muted-foreground font-mono">Trace ID: {trace.trace_id}</p>
             </div>
           </div>
 
@@ -177,7 +192,7 @@ export default function RunVisualizerModal({
             <span
               className={`px-3 py-1 rounded-full text-xs font-bold uppercase border ${
                 trace.status === 'running'
-                  ? 'bg-blue-50 text-bg-primary border-blue-200 animate-pulse'
+                  ? 'bg-blue-50 text-primary border-blue-200 animate-pulse'
                   : trace.status === 'stopped'
                     ? 'bg-gray-100 text-gray-600 border-gray-300'
                     : trace.status === 'failure' || trace.status === 'failed'
@@ -201,10 +216,12 @@ export default function RunVisualizerModal({
             )}
 
             <button
+              type="button"
               onClick={onClose}
-              className="p-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-100 text-gray-500 hover:text-gray-700 transition-all"
+              aria-label="Close run visualizer"
+              className="p-1.5 rounded-lg border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
             >
-              <X className="h-5 w-5" />
+              <X className="h-5 w-5" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -213,7 +230,7 @@ export default function RunVisualizerModal({
         <div className="flex flex-1 relative overflow-hidden bg-gray-50/50">
           {loading ? (
             <div className="flex flex-col items-center justify-center w-full h-full gap-3">
-              <RefreshCw className="h-8 w-8 text-bg-primary animate-spin" />
+              <RefreshCw className="h-8 w-8 text-primary animate-spin" />
               <span className="text-sm font-semibold text-gray-500">
                 Loading execution graph...
               </span>
@@ -251,7 +268,7 @@ export default function RunVisualizerModal({
               {/* Node Inspector side Drawer */}
               {selectedNode && (
                 <div className="w-96 border-l border-gray-200 bg-white h-full shadow-2xl flex flex-col animate-in slide-in-from-right duration-200">
-                  <div className="flex items-center justify-between border-b border-gray-150 px-4 py-3 bg-gray-50">
+                  <div className="flex items-center justify-between border-b border-border px-4 py-3 bg-gray-50">
                     <div>
                       <h3 className="text-sm font-bold text-gray-950 truncate max-w-[200px]">
                         {selectedNode.label}
@@ -270,7 +287,7 @@ export default function RunVisualizerModal({
 
                   <div className="flex-1 overflow-y-auto p-4 space-y-4">
                     {/* Node Metadata block */}
-                    <div className="grid grid-cols-2 gap-3 bg-gray-50 p-3 rounded-lg border border-gray-150 text-xs">
+                    <div className="grid grid-cols-2 gap-3 bg-gray-50 p-3 rounded-lg border border-border text-xs">
                       <div>
                         <span className="text-gray-500 font-medium block">Status</span>
                         <span
@@ -278,7 +295,7 @@ export default function RunVisualizerModal({
                             selectedNode.status === 'success'
                               ? 'text-emerald-600'
                               : selectedNode.status === 'running'
-                                ? 'text-bg-primary animate-pulse'
+                                ? 'text-primary animate-pulse'
                                 : selectedNode.status === 'exception' ||
                                     selectedNode.status === 'failure'
                                   ? 'text-rose-600'

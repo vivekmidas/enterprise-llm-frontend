@@ -336,13 +336,13 @@ export default function RolesTab({ userRole, customerId }: RolesTabProps = {}) {
       {/* HEADER SECTION */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 bg-white rounded-2xl border border-slate-200 shadow-xs">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 bg-indigo-50 rounded-xl border border-indigo-100 text-indigo-700">
+          <div className="p-2.5 bg-primary/5 rounded-xl border border-primary/20 text-primary">
             <ShieldCheck className="w-6 h-6" />
           </div>
           <div>
             <h2 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
               Roles & Granular Permissions Matrix
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold uppercase">
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/5 text-primary border border-primary/20 font-bold uppercase">
                 Canonical RBAC SOT
               </span>
             </h2>
@@ -359,12 +359,12 @@ export default function RolesTab({ userRole, customerId }: RolesTabProps = {}) {
             className="p-2 text-slate-600 hover:text-slate-900 border border-slate-200 rounded-xl hover:bg-slate-50 transition cursor-pointer"
             title="Refresh roles"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-indigo-700' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-primary' : ''}`} />
           </button>
 
           <button
             onClick={handleOpenCreateModal}
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-700 hover:bg-indigo-800 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl text-xs font-bold transition shadow-xs cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Create Custom Role</span>
@@ -381,7 +381,7 @@ export default function RolesTab({ userRole, customerId }: RolesTabProps = {}) {
             placeholder="Search roles by name, type, or description..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:border-indigo-700 text-slate-900 placeholder-slate-400 bg-slate-50"
+            className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:border-primary text-slate-900 placeholder-slate-400 bg-slate-50"
           />
         </div>
 
@@ -393,7 +393,7 @@ export default function RolesTab({ userRole, customerId }: RolesTabProps = {}) {
             <select
               value={selectedTenantScope}
               onChange={(e) => setSelectedTenantScope(e.target.value)}
-              className="px-3 py-2 text-xs rounded-xl border border-slate-300 bg-slate-50 font-bold text-slate-900 focus:outline-none focus:border-indigo-700 cursor-pointer w-full sm:w-64"
+              className="px-3 py-2 text-xs rounded-xl border border-slate-300 bg-slate-50 font-bold text-slate-900 focus:outline-none focus:border-primary cursor-pointer w-full sm:w-64"
             >
               <option value="all">All Roles (System + All Tenants)</option>
               <option value="system">System Presets & System-wide Only</option>
@@ -410,7 +410,7 @@ export default function RolesTab({ userRole, customerId }: RolesTabProps = {}) {
       {/* ROLES CARDS GRID */}
       {loading ? (
         <div className="p-16 text-center text-slate-500 text-xs bg-white rounded-2xl border border-slate-200 shadow-xs flex flex-col items-center justify-center gap-2">
-          <RefreshCw className="w-6 h-6 animate-spin text-indigo-700" />
+          <RefreshCw className="w-6 h-6 animate-spin text-primary" />
           <span>Loading RBAC roles...</span>
         </div>
       ) : filteredRoles.length === 0 ? (
@@ -429,7 +429,7 @@ export default function RolesTab({ userRole, customerId }: RolesTabProps = {}) {
             return (
               <div
                 key={role.id}
-                className="bg-white border border-slate-200 hover:border-indigo-300 rounded-2xl p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between"
+                className="bg-white border border-slate-200 hover:border-primary/40 rounded-2xl p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-start justify-between gap-3 mb-2">
@@ -445,7 +445,7 @@ export default function RolesTab({ userRole, customerId }: RolesTabProps = {}) {
                         <Lock className="w-2.5 h-2.5" /> System Preset
                       </span>
                     ) : role.customer_id ? (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-50 text-purple-800 border border-purple-200">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/5 text-primary border border-primary/20">
                         <Building className="w-2.5 h-2.5" />{' '}
                         {matchedTenant?.name || `Tenant ${role.customer_id}`}
                       </span>
@@ -493,7 +493,7 @@ export default function RolesTab({ userRole, customerId }: RolesTabProps = {}) {
                   <div className="flex items-center gap-1.5">
                     <button
                       onClick={() => handleOpenEditModal(role)}
-                      className="p-1.5 text-slate-600 hover:text-indigo-700 rounded-lg hover:bg-indigo-50 transition cursor-pointer"
+                      className="p-1.5 text-slate-600 hover:text-primary/80 rounded-lg hover:bg-primary/5 transition cursor-pointer"
                       title="Edit role capabilities"
                     >
                       <Edit2 className="w-3.5 h-3.5" />
@@ -524,7 +524,7 @@ export default function RolesTab({ userRole, customerId }: RolesTabProps = {}) {
             {/* Modal Header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
               <div className="flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-indigo-700" />
+                <ShieldCheck className="w-5 h-5 text-primary" />
                 <h3 className="text-sm font-extrabold text-slate-900">
                   {editingRole
                     ? `Edit Role: ${editingRole.role_name}`
@@ -560,7 +560,7 @@ export default function RolesTab({ userRole, customerId }: RolesTabProps = {}) {
                     value={roleName}
                     onChange={(e) => setRoleName(e.target.value)}
                     placeholder="e.g. Knowledge Manager"
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 font-bold focus:border-indigo-700 focus:outline-none disabled:bg-slate-100"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 font-bold focus:border-primary focus:outline-none disabled:bg-slate-100"
                   />
                 </div>
 
@@ -573,7 +573,7 @@ export default function RolesTab({ userRole, customerId }: RolesTabProps = {}) {
                     value={roleDescription}
                     onChange={(e) => setRoleDescription(e.target.value)}
                     placeholder="e.g. Manages tenant knowledge bases and documents"
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-700 focus:outline-none"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-primary focus:outline-none"
                   />
                 </div>
 
@@ -586,7 +586,7 @@ export default function RolesTab({ userRole, customerId }: RolesTabProps = {}) {
                       disabled={editingRole?.is_system_preset}
                       value={roleCustomerId}
                       onChange={(e) => setRoleCustomerId(e.target.value)}
-                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 font-bold focus:border-indigo-700 focus:outline-none cursor-pointer"
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 font-bold focus:border-primary focus:outline-none cursor-pointer"
                     >
                       <option value="system">Global System-wide (All Tenants)</option>
                       {customersList.map((c) => (
@@ -609,7 +609,7 @@ export default function RolesTab({ userRole, customerId }: RolesTabProps = {}) {
               <div className="space-y-3">
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
                   <div className="flex items-center gap-2">
-                    <Route className="w-4 h-4 text-indigo-700" />
+                    <Route className="w-4 h-4 text-primary" />
                     <span className="text-xs font-extrabold text-slate-900">
                       Module & Route Permissions Matrix
                     </span>
@@ -626,14 +626,14 @@ export default function RolesTab({ userRole, customerId }: RolesTabProps = {}) {
                         placeholder="Search matrix routes..."
                         value={matrixSearch}
                         onChange={(e) => setMatrixSearch(e.target.value)}
-                        className="w-full bg-white border border-slate-300 rounded-lg pl-8 pr-2.5 py-1 text-xs text-slate-900 focus:outline-none focus:border-indigo-700"
+                        className="w-full bg-white border border-slate-300 rounded-lg pl-8 pr-2.5 py-1 text-xs text-slate-900 focus:outline-none focus:border-primary"
                       />
                     </div>
 
                     <button
                       type="button"
                       onClick={handleSelectAllMatrix}
-                      className="text-xs font-bold text-indigo-700 hover:text-indigo-900 transition cursor-pointer shrink-0"
+                      className="text-xs font-bold text-primary hover:text-primary/80 transition cursor-pointer shrink-0"
                     >
                       Toggle All
                     </button>
@@ -656,7 +656,7 @@ export default function RolesTab({ userRole, customerId }: RolesTabProps = {}) {
                         <div className="flex items-center justify-between px-3.5 py-2 bg-slate-50 border-b border-slate-200">
                           <div className="flex items-center gap-2">
                             <span className="font-extrabold text-slate-900 text-xs">{m.label}</span>
-                            <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold">
+                            <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-primary/5 text-primary border border-primary/20 font-bold">
                               {m.module}
                               {m.submodule ? `/${m.submodule}` : ''}
                             </span>
@@ -703,7 +703,7 @@ export default function RolesTab({ userRole, customerId }: RolesTabProps = {}) {
                                   key={act.id}
                                   onClick={() => handleToggleAction(act, m.actions)}
                                   className={`flex items-center justify-between p-2.5 px-3.5 hover:bg-slate-50/80 transition cursor-pointer ${
-                                    isPermSelected ? 'bg-indigo-50/20' : ''
+                                    isPermSelected ? 'bg-primary/5' : ''
                                   }`}
                                 >
                                   {/* Action Label & Key */}
@@ -712,14 +712,14 @@ export default function RolesTab({ userRole, customerId }: RolesTabProps = {}) {
                                       type="checkbox"
                                       checked={isPermSelected}
                                       onChange={() => {}} // Handled by container onClick
-                                      className="w-4 h-4 rounded text-indigo-700 accent-indigo-700 cursor-pointer shrink-0"
+                                      className="w-4 h-4 rounded text-primary accent-primary cursor-pointer shrink-0"
                                     />
                                     <div>
                                       <div className="flex items-center gap-1.5">
                                         <span
                                           className={`text-xs font-bold ${
                                             isPermSelected
-                                              ? 'text-indigo-950 font-extrabold'
+                                              ? 'text-primary font-extrabold'
                                               : 'text-slate-900'
                                           }`}
                                         >
@@ -818,7 +818,7 @@ export default function RolesTab({ userRole, customerId }: RolesTabProps = {}) {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2 text-xs font-bold text-white bg-indigo-700 hover:bg-indigo-800 rounded-xl shadow-xs transition cursor-pointer disabled:opacity-50"
+                  className="px-5 py-2 text-xs font-bold text-primary-foreground bg-primary hover:bg-primary/90 rounded-xl shadow-xs transition cursor-pointer disabled:opacity-50"
                 >
                   {saving ? 'Saving Role...' : editingRole ? 'Save Changes' : 'Create Role'}
                 </button>

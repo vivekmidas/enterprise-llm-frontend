@@ -179,9 +179,9 @@ export default function MetricsTab({ userRole }: MetricsTabProps) {
 
   return (
     <section className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-150 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-4">
         <div className="flex items-center gap-2">
-          <Activity className="h-5 w-5 text-bg-primary animate-pulse" />
+          <Activity className="h-5 w-5 text-primary animate-pulse" />
           <h2 className="text-xl font-semibold text-black font-sans">
             Performance Metrics & Traces
           </h2>
@@ -191,7 +191,7 @@ export default function MetricsTab({ userRole }: MetricsTabProps) {
           <select
             value={metricsTimeRange}
             onChange={(e) => setMetricsTimeRange(Number(e.target.value))}
-            className="bg-white border border-gray-200 text-gray-800 rounded-lg px-3 py-1.5 text-sm outline-none focus:border-bg-primary transition-colors cursor-pointer"
+            className="bg-white border border-gray-200 text-gray-800 rounded-lg px-3 py-1.5 text-sm outline-none focus:border-primary transition-colors cursor-pointer"
           >
             <option value={5}>Last 5 Minutes</option>
             <option value={10}>Last 10 Minutes</option>
@@ -204,7 +204,7 @@ export default function MetricsTab({ userRole }: MetricsTabProps) {
           <select
             value={metricsSelectedWorkflow}
             onChange={(e) => setMetricsSelectedWorkflow(e.target.value)}
-            className="bg-white border border-gray-200 text-gray-800 rounded-lg px-3 py-1.5 text-sm outline-none focus:border-bg-primary transition-colors cursor-pointer"
+            className="bg-white border border-gray-200 text-gray-800 rounded-lg px-3 py-1.5 text-sm outline-none focus:border-primary transition-colors cursor-pointer"
           >
             <option value="all">All Workflows</option>
             {workflows?.map((wf: any) => (
@@ -219,7 +219,7 @@ export default function MetricsTab({ userRole }: MetricsTabProps) {
             <select
               value={metricsSelectedCustomer}
               onChange={(e) => setMetricsSelectedCustomer(e.target.value)}
-              className="bg-white border border-gray-200 text-gray-800 rounded-lg px-3 py-1.5 text-sm outline-none focus:border-bg-primary transition-colors cursor-pointer"
+              className="bg-white border border-gray-200 text-gray-800 rounded-lg px-3 py-1.5 text-sm outline-none focus:border-primary transition-colors cursor-pointer"
             >
               <option value="all">All Customers</option>
               {customers?.map((cust: any) => (
@@ -268,7 +268,7 @@ export default function MetricsTab({ userRole }: MetricsTabProps) {
           {kbMetrics && (
             <div className="space-y-4 border-t pt-6 border-slate-200">
               <h3 className="text-lg font-semibold text-black flex items-center gap-2">
-                <BookOpen className="h-5 w-5 text-bg-primary" />
+                <BookOpen className="h-5 w-5 text-primary" />
                 Knowledge Ingestion Metrics
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
@@ -299,7 +299,7 @@ export default function MetricsTab({ userRole }: MetricsTabProps) {
           {/* Traces Table */}
           <div className="space-y-4">
             <h3 className="text-lg font-semibold text-black flex items-center gap-2">
-              <IconMap.database className="h-5 w-5 text-bg-primary" />
+              <IconMap.database className="h-5 w-5 text-primary" />
               Recent Traces
             </h3>
             {!metricsData?.traces || metricsData.traces.length === 0 ? (
@@ -312,7 +312,7 @@ export default function MetricsTab({ userRole }: MetricsTabProps) {
             ) : (
               <div className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
                 <table className="w-full text-left text-sm border-collapse">
-                  <thead className="bg-gray-50 text-gray-400 uppercase text-xs border-b border-gray-150">
+                  <thead className="bg-gray-50 text-gray-400 uppercase text-xs border-b border-border">
                     <tr>
                       <th className="px-4 py-3 font-semibold text-gray-600">Status</th>
                       <th className="px-4 py-3 font-semibold text-gray-600">Workflow ID / Name</th>
@@ -338,14 +338,14 @@ export default function MetricsTab({ userRole }: MetricsTabProps) {
                             <span
                               className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
                                 trace.status === 'running'
-                                  ? 'bg-blue-50 text-bg-primary border border-blue-100 animate-pulse'
+                                  ? 'bg-blue-50 text-primary border border-blue-100 animate-pulse'
                                   : trace.status === 'stopped'
                                     ? 'bg-gray-100 text-gray-600 border border-gray-200'
                                     : trace.status === 'failure' ||
                                         trace.status === 'failed' ||
                                         trace.violations?.length > 0
                                       ? 'bg-red-50 text-red-600 border border-red-100'
-                                      : 'bg-green-50 text-green-600 border border-green-100'
+                                      : 'bg-success-container-50 text-green-600 border border-green-100'
                               }`}
                             >
                               {trace.status === 'running'
@@ -396,7 +396,7 @@ export default function MetricsTab({ userRole }: MetricsTabProps) {
                               {trace.status !== 'running' && (
                                 <button
                                   onClick={(e) => handleRestartTrace(e, trace.trace_id)}
-                                  className="inline-flex items-center gap-1 rounded bg-green-50 hover:bg-green-100 text-green-700 px-2 py-1 text-xs font-semibold transition-colors cursor-pointer"
+                                  className="inline-flex items-center gap-1 rounded bg-success-container-50 hover:bg-success-container-100 text-green-700 px-2 py-1 text-xs font-semibold transition-colors cursor-pointer"
                                 >
                                   Restart
                                 </button>
@@ -411,7 +411,7 @@ export default function MetricsTab({ userRole }: MetricsTabProps) {
                         </tr>
                         {metricsExpandedTrace === trace.trace_id && (
                           <tr className="bg-gray-50/50 w-full">
-                            <td colSpan={7} className="px-6 py-6 border-b border-gray-150 max-w-0">
+                            <td colSpan={7} className="px-6 py-6 border-b border-border max-w-0">
                               <div className="w-full overflow-hidden">
                                 {trace.violations?.length > 0 && (
                                   <div className="mb-4 p-4 bg-red-50 border border-red-100 rounded-lg text-xs flex flex-col gap-2">
@@ -483,7 +483,7 @@ export default function MetricsTab({ userRole }: MetricsTabProps) {
                                           </>
                                         ) : (
                                           <>
-                                            <Copy className="h-3.5 w-3.5 text-gray-450" />
+                                            <Copy className="h-3.5 w-3.5 text-muted-foreground" />
                                             <span className="font-sans">Copy JSON</span>
                                           </>
                                         )}

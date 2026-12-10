@@ -273,10 +273,10 @@ export default function WorkflowsTab({ userRole, customerId }: WorkflowsTabProps
               setImportResult(null);
               setIsImportModalOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-purple-200 bg-purple-50 px-3 py-1.5 text-xs font-bold text-purple-700 hover:bg-purple-100 transition-colors shadow-sm cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-primary/20 bg-primary/5 px-3 py-1.5 text-xs font-bold text-primary hover:bg-primary/15 transition-colors shadow-sm cursor-pointer"
             title="Import / restore workflows from a backup JSON file"
           >
-            <Upload className="h-3.5 w-3.5 text-purple-600" />
+            <Upload className="h-3.5 w-3.5 text-primary" />
             Import Workflows
           </button>
           {/* View Mode Toggle */}
@@ -310,7 +310,7 @@ export default function WorkflowsTab({ userRole, customerId }: WorkflowsTabProps
       </div>
 
       {workflowViewMode === 'list' ? (
-        <div className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
+        <div className="rounded-xl border border-border bg-card shadow-xs overflow-x-auto">
           <table className="w-full text-left">
             <thead className="bg-gray-50 border-b border-gray-200">
               <tr>
@@ -335,7 +335,7 @@ export default function WorkflowsTab({ userRole, customerId }: WorkflowsTabProps
                 <tr key={wf.id} className="hover:bg-gray-50 transition-colors">
                   <td className="px-4 py-3 text-sm font-medium text-black">
                     <div className="flex items-center gap-3">
-                      <div className="h-8 w-8 rounded bg-purple-50 flex items-center justify-center text-purple-600 border border-purple-100 flex-shrink-0">
+                      <div className="h-8 w-8 rounded bg-primary/5 flex items-center justify-center text-primary border border-primary/20 flex-shrink-0">
                         <Workflow className="h-4 w-4" />
                       </div>
                       <div className="flex flex-col">
@@ -359,7 +359,7 @@ export default function WorkflowsTab({ userRole, customerId }: WorkflowsTabProps
                     <span
                       className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase border ${
                         wf.is_enabled !== false
-                          ? 'bg-green-50 text-green-700 border-green-100'
+                          ? 'bg-success-container-50 text-green-700 border-green-100'
                           : 'bg-red-50 text-red-700 border-red-100'
                       }`}
                     >
@@ -382,7 +382,7 @@ export default function WorkflowsTab({ userRole, customerId }: WorkflowsTabProps
                             className={`p-1.5 rounded transition-colors cursor-pointer ${
                               wf.is_enabled !== false
                                 ? 'text-gray-400 hover:text-red-500 hover:bg-red-50'
-                                : 'text-gray-400 hover:text-green-500 hover:bg-green-50'
+                                : 'text-gray-400 hover:text-green-500 hover:bg-success-container-50'
                             }`}
                             title={wf.is_enabled !== false ? 'Disable' : 'Enable'}
                           >
@@ -392,14 +392,14 @@ export default function WorkflowsTab({ userRole, customerId }: WorkflowsTabProps
                       )}
                       <button
                         onClick={() => handleExportSingle(wf.id, wf.name)}
-                        className="p-1.5 rounded text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors cursor-pointer"
+                        className="p-1.5 rounded text-gray-400 hover:text-primary hover:bg-primary/5 transition-colors cursor-pointer"
                         title="Export Workflow Backup JSON"
                       >
                         <Download className="h-4 w-4" />
                       </button>
                       <button
                         onClick={() => handleDeleteWorkflow(wf.id)}
-                        className="p-1.5 rounded text-gray-400 hover:text-red-650 hover:bg-red-50 transition-colors cursor-pointer"
+                        className="p-1.5 rounded text-gray-400 hover:text-destructive hover:bg-red-50 transition-colors cursor-pointer"
                         title="Delete Workflow"
                       >
                         <IconMap.trash2 className="h-4 w-4" />
@@ -433,7 +433,7 @@ export default function WorkflowsTab({ userRole, customerId }: WorkflowsTabProps
             >
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-lg bg-purple-50 flex items-center justify-center text-purple-600 border border-purple-100">
+                  <div className="h-10 w-10 rounded-lg bg-primary/5 flex items-center justify-center text-primary border border-primary/20">
                     <Workflow className="h-6 w-6" />
                   </div>
                   <div>
@@ -445,7 +445,7 @@ export default function WorkflowsTab({ userRole, customerId }: WorkflowsTabProps
                   <span
                     className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase border ${
                       wf.is_enabled !== false
-                        ? 'bg-green-50 text-green-700 border-green-100'
+                        ? 'bg-success-container-50 text-green-700 border-green-100'
                         : 'bg-red-50 text-red-700 border-red-100'
                     }`}
                   >
@@ -476,14 +476,14 @@ export default function WorkflowsTab({ userRole, customerId }: WorkflowsTabProps
                     )}
                     <button
                       onClick={() => handleExportSingle(wf.id, wf.name)}
-                      className="p-1 rounded text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors cursor-pointer"
+                      className="p-1 rounded text-gray-400 hover:text-primary hover:bg-primary/5 transition-colors cursor-pointer"
                       title="Export Workflow Backup JSON"
                     >
                       <Download className="h-4 w-4" />
                     </button>
                     <button
                       onClick={() => handleDeleteWorkflow(wf.id)}
-                      className="p-1 text-gray-400 hover:text-red-650 transition-colors cursor-pointer"
+                      className="p-1 text-gray-400 hover:text-destructive transition-colors cursor-pointer"
                       title="Delete Workflow"
                     >
                       <IconMap.trash2 className="h-4 w-4" />
@@ -531,7 +531,7 @@ export default function WorkflowsTab({ userRole, customerId }: WorkflowsTabProps
             {/* Header */}
             <div className="flex items-center justify-between border-b border-gray-100 pb-4">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-purple-50 rounded-lg text-purple-600 border border-purple-100">
+                <div className="p-2 bg-primary/5 rounded-lg text-primary border border-primary/20">
                   <FileUp className="h-5 w-5" />
                 </div>
                 <div>
@@ -558,7 +558,7 @@ export default function WorkflowsTab({ userRole, customerId }: WorkflowsTabProps
                     <select
                       value={selectedImportTenant}
                       onChange={(e) => setSelectedImportTenant(e.target.value)}
-                      className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 focus:border-purple-500 focus:outline-none"
+                      className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 focus:border-primary focus:outline-none"
                     >
                       <option value="">Select target tenant...</option>
                       {customersList.map((c) => (
@@ -572,9 +572,9 @@ export default function WorkflowsTab({ userRole, customerId }: WorkflowsTabProps
 
                 <div
                   onClick={() => fileInputRef.current?.click()}
-                  className="flex flex-col items-center justify-center border-2 border-dashed border-gray-300 hover:border-purple-400 rounded-xl p-6 text-center cursor-pointer bg-gray-50/50 hover:bg-purple-50/20 transition-all"
+                  className="flex flex-col items-center justify-center border-2 border-dashed border-gray-300 hover:border-primary/40 rounded-xl p-6 text-center cursor-pointer bg-gray-50/50 hover:bg-primary/5 transition-all"
                 >
-                  <Upload className="h-8 w-8 text-purple-500 mb-2" />
+                  <Upload className="h-8 w-8 text-primary mb-2" />
                   <p className="text-sm font-semibold text-gray-700">
                     {importFile ? importFile.name : 'Click to select JSON backup file'}
                   </p>
@@ -599,7 +599,7 @@ export default function WorkflowsTab({ userRole, customerId }: WorkflowsTabProps
                   <div className="p-3 bg-gray-50 border border-gray-200 rounded-xl space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-gray-700">Backup Preview</span>
-                      <span className="text-[10px] font-mono bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full font-bold">
+                      <span className="text-[10px] font-mono bg-primary/10 text-primary px-2 py-0.5 rounded-full font-bold">
                         {Array.isArray(importPreview.workflows)
                           ? `${importPreview.workflows.length} workflow(s)`
                           : '1 workflow'}
@@ -653,7 +653,7 @@ export default function WorkflowsTab({ userRole, customerId }: WorkflowsTabProps
                         <span className="font-bold text-gray-800">{w.name}</span>
                         <span
                           className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase ${
-                            w.is_runnable ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'
+                            w.is_runnable ? 'bg-success-container-100 text-green-700' : 'bg-amber-100 text-amber-700'
                           }`}
                         >
                           {w.is_runnable ? 'Ready' : 'Unrunnable (Node Missing)'}
@@ -687,7 +687,7 @@ export default function WorkflowsTab({ userRole, customerId }: WorkflowsTabProps
                   type="button"
                   onClick={handleExecuteImport}
                   disabled={!importPreview || importing}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-purple-600 hover:bg-purple-700 disabled:bg-purple-300 rounded-lg shadow-sm transition-all cursor-pointer disabled:cursor-not-allowed"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-primary-foreground bg-primary hover:bg-primary/90 disabled:bg-primary/80 rounded-lg shadow-sm transition-all cursor-pointer disabled:cursor-not-allowed"
                 >
                   {importing ? (
                     <>

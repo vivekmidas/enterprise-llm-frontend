@@ -29,7 +29,7 @@ import {
   Clock,
   Sparkles,
 } from 'lucide-react';
-import Alert from '@mui/material/Alert';
+import { Alert } from '@components/Alert';
 
 interface BackupItem {
   filename: string;
@@ -167,12 +167,12 @@ export default function BackupTab() {
       {/* Alert Notification */}
       {alertMessage && (
         <Alert
-          severity={alertMessage.type}
+          type={alertMessage.type}
+          message={alertMessage.text}
+          dismissible
           onClose={() => setAlertMessage(null)}
-          className="shadow-sm"
-        >
-          {alertMessage.text}
-        </Alert>
+          className="shadow-xs"
+        />
       )}
 
       {/* Top Header Card with Export Button */}
@@ -217,7 +217,7 @@ export default function BackupTab() {
       {/* Metric Cards Summary */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex items-center gap-4">
-          <div className="p-3 bg-indigo-50 text-indigo-600 rounded-xl border border-indigo-100">
+          <div className="p-3 bg-primary/5 text-primary rounded-xl border border-primary/20">
             <FileCode className="w-5 h-5" />
           </div>
           <div>
@@ -241,7 +241,7 @@ export default function BackupTab() {
         </div>
 
         <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex items-center gap-4">
-          <div className="p-3 bg-purple-50 text-purple-600 rounded-xl border border-purple-100">
+          <div className="p-3 bg-primary/5 text-primary rounded-xl border border-primary/20">
             <Clock className="w-5 h-5" />
           </div>
           <div>
@@ -252,7 +252,7 @@ export default function BackupTab() {
               {latestBackupTime ? formatDateTime(latestBackupTime) : 'Never'}
             </div>
             {latestBackupTime && (
-              <span className="text-[11px] text-purple-600 font-medium">
+              <span className="text-[11px] text-primary font-medium">
                 {formatRelativeTime(latestBackupTime)}
               </span>
             )}

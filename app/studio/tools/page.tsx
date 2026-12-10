@@ -6,6 +6,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import {
   FileJson,
+  LayoutGrid,
+  List,
   Plug,
   Plus,
   Search,
@@ -30,6 +32,8 @@ export default function StudioToolsPage() {
   const [taxonomy, setTaxonomy] = useState<'all' | 'triggers' | 'models' | 'tools' | 'agents'>('all');
   const [searchInput, setSearchInput] = useState(searchParams?.get('q') || '');
   const [debouncedSearch, setDebouncedSearch] = useState(searchParams?.get('q') || '');
+  // Default Base Tools (nodes) to compact list view with option to toggle to grid view
+  const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
   const [selectedContractTool, setSelectedContractTool] = useState<StudioBaseToolSummary | null>(null);
 
   useEffect(() => {
@@ -92,7 +96,7 @@ export default function StudioToolsPage() {
             onClick={() => switchSubtab('configured')}
             className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
               subtab === 'configured'
-                ? 'bg-white text-violet-700 shadow-xs'
+                ? 'bg-white text-primary shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -105,7 +109,7 @@ export default function StudioToolsPage() {
             onClick={() => switchSubtab('base-mcp')}
             className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
               subtab === 'base-mcp'
-                ? 'bg-white text-violet-700 shadow-xs'
+                ? 'bg-white text-primary shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -122,7 +126,7 @@ export default function StudioToolsPage() {
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Search tools..."
             aria-label="Search tools catalog"
-            className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 focus:border-violet-400 outline-none"
+            className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 focus:border-primary outline-none"
           />
         </div>
       </div>
@@ -130,10 +134,10 @@ export default function StudioToolsPage() {
       {subtab === 'configured' ? (
         /* Sub-Tab 1: Configured Single-Purpose Tools (contract-ready for STORY-AGENT-002) */
         <div className="bg-white border border-dashed border-slate-300 rounded-2xl p-10 text-center space-y-3">
-          <div className="mx-auto h-12 w-12 rounded-2xl bg-violet-50 text-violet-600 flex items-center justify-center">
+          <div className="mx-auto h-12 w-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
             <Sparkles className="h-6 w-6" />
           </div>
-          <div className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-violet-100 text-violet-700 text-[11px] font-bold uppercase tracking-wider">
+          <div className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-bold uppercase tracking-wider">
             Phase 1 · Coming in STORY-AGENT-002
           </div>
           <h2 className="text-base font-bold text-slate-900">
@@ -148,7 +152,7 @@ export default function StudioToolsPage() {
             <button
               type="button"
               onClick={() => switchSubtab('base-mcp')}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-violet-600 text-white text-xs font-semibold hover:bg-violet-700 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 cursor-pointer"
             >
               Browse Entitled Base Tools
             </button>
@@ -166,30 +170,58 @@ export default function StudioToolsPage() {
                 </h2>
               </div>
 
-              {/* Taxonomy Filter Pills */}
-              <div className="flex flex-wrap items-center gap-1.5">
-                {(
-                  [
-                    { id: 'all', label: 'All' },
-                    { id: 'triggers', label: 'Triggers' },
-                    { id: 'models', label: 'Models / LLMs' },
-                    { id: 'tools', label: 'Tools' },
-                    { id: 'agents', label: 'Agents & Guardrails' },
-                  ] as const
-                ).map((pill) => (
+              {/* Taxonomy Filter Pills & List/Grid View Switch */}
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(
+                    [
+                      { id: 'all', label: 'All' },
+                      { id: 'triggers', label: 'Triggers' },
+                      { id: 'models', label: 'Models / LLMs' },
+                      { id: 'tools', label: 'Tools' },
+                      { id: 'agents', label: 'Agents & Guardrails' },
+                    ] as const
+                  ).map((pill) => (
+                    <button
+                      key={pill.id}
+                      type="button"
+                      onClick={() => setTaxonomy(pill.id)}
+                      className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                        taxonomy === pill.id
+                          ? 'bg-primary text-primary-foreground'
+                          : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+                      }`}
+                    >
+                      {pill.label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Toggle between List (default) and Grid layouts for Base Tools */}
+                <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5">
                   <button
-                    key={pill.id}
                     type="button"
-                    onClick={() => setTaxonomy(pill.id)}
-                    className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
-                      taxonomy === pill.id
-                        ? 'bg-violet-600 text-white'
-                        : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+                    onClick={() => setViewMode('list')}
+                    aria-label="List view"
+                    aria-pressed={viewMode === 'list'}
+                    className={`p-1.5 rounded-lg cursor-pointer ${
+                      viewMode === 'list' ? 'bg-white text-primary shadow-xs' : 'text-slate-500'
                     }`}
                   >
-                    {pill.label}
+                    <List className="h-4 w-4" />
                   </button>
-                ))}
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('grid')}
+                    aria-label="Grid view"
+                    aria-pressed={viewMode === 'grid'}
+                    className={`p-1.5 rounded-lg cursor-pointer ${
+                      viewMode === 'grid' ? 'bg-white text-primary shadow-xs' : 'text-slate-500'
+                    }`}
+                  >
+                    <LayoutGrid className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -207,12 +239,86 @@ export default function StudioToolsPage() {
               <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm text-slate-500">
                 No entitled Base Tools match the current filter.
               </div>
+            ) : viewMode === 'list' ? (
+              /* Compact List / Table View for Base Tools (default) */
+              <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider">
+                      <tr>
+                        <th className="px-4 py-3 font-semibold">Tool / Node</th>
+                        <th className="px-4 py-3 font-semibold">Taxonomy</th>
+                        <th className="px-4 py-3 font-semibold">Status</th>
+                        <th className="px-4 py-3 font-semibold hidden sm:table-cell">Usage &amp; Params</th>
+                        <th className="px-4 py-3 font-semibold text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {baseTools.map((tool) => (
+                        <tr key={tool.name} className="hover:bg-slate-50/70">
+                          <td className="px-4 py-3">
+                            <div className="font-bold text-slate-900">{tool.label}</div>
+                            <div className="text-[11px] font-mono text-slate-400">{tool.name}</div>
+                            <div className="text-slate-500 truncate max-w-md mt-0.5">
+                              {tool.description || 'Reusable platform base connector.'}
+                            </div>
+                          </td>
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold uppercase">
+                              {tool.taxonomy}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[11px] font-semibold">
+                              {tool.is_enabled ? 'Entitled' : 'Disabled'}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 hidden sm:table-cell text-slate-500 whitespace-nowrap">
+                            Used in {tool.usage_count} {tool.usage_count === 1 ? 'flow' : 'flows'} ·{' '}
+                            {tool.parameter_names.length} params
+                          </td>
+                          <td className="px-4 py-3 text-right whitespace-nowrap">
+                            <div className="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => setSelectedContractTool(tool)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                              >
+                                <FileJson className="h-3.5 w-3.5 text-slate-400" />
+                                Contract
+                              </button>
+                              <button
+                                type="button"
+                                disabled
+                                title="Single-Purpose Tool builder unlocks in STORY-AGENT-002"
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-400 text-xs font-semibold cursor-not-allowed"
+                              >
+                                <Plus className="h-3.5 w-3.5" />
+                                Create Tool (002)
+                              </button>
+                              {(isSystemAdmin || isTenantAdmin) && (
+                                <Link
+                                  href="/admin/nodes"
+                                  className="inline-flex items-center gap-1 px-2 py-1.5 text-xs font-semibold text-primary hover:text-primary/80"
+                                >
+                                  <Settings className="h-3.5 w-3.5" />
+                                  Configure
+                                </Link>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                 {baseTools.map((tool) => (
                   <div
                     key={tool.name}
-                    className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col justify-between gap-3 hover:border-violet-300 hover:shadow-sm transition-all"
+                    className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col justify-between gap-3 hover:border-primary/40 hover:shadow-sm transition-all"
                   >
                     <div className="space-y-2">
                       <div className="flex items-start justify-between gap-2">
@@ -261,7 +367,7 @@ export default function StudioToolsPage() {
                       {(isSystemAdmin || isTenantAdmin) && (
                         <Link
                           href="/admin/nodes"
-                          className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-violet-600 hover:text-violet-800"
+                          className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-primary hover:text-primary/80"
                         >
                           <Settings className="h-3.5 w-3.5" />
                           Configure

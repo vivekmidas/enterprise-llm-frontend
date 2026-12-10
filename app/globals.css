@@ -4,108 +4,268 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --primary: #410093;
+  /* Core brand colors — preserved for multi-tenant client rebranding */
+  --primary: #011986;
+  --primary-container: #e4e9ff;
+  --on-primary-container: #00105c;
   --secondary: #f8f8f8;
+  --secondary-container: #eaeef7;
+  --on-secondary-container: #0f1f5c;
+  --tertiary: #0f766e;
+  --on-tertiary: #ffffff;
+  --tertiary-container: #ccfbf1;
+  --on-tertiary-container: #115e59;
   --background: var(--secondary);
+  --foreground: var(--primary);
+
+  /* MD3-aligned surface & container hierarchy */
+  --surface: var(--background);
+  --on-surface: var(--foreground);
+  --surface-container-low: #ffffff;
+  --surface-container: #f4f6fa;
+  --surface-container-high: #ebeef5;
+  --surface-container-highest: #e2e8f0;
+  --surface-variant: #f1f5f9;
+  --on-surface-variant: #475569;
+  --outline: #cbd5e1;
+  --outline-variant: #e2e8f0;
+  --inverse-surface: #0f172a;
+  --inverse-on-surface: #f8fafc;
+  --scrim: rgba(15, 23, 42, 0.55);
+
+  /* Chat / message surface semantic tokens (ui-component-styling.md §8) */
+  --message-user: var(--primary);
+  --on-message-user: var(--primary-foreground);
+  --message-assistant: var(--surface-container-low);
+  --on-message-assistant: var(--card-foreground);
+  --message-system: var(--surface-container);
+  --on-message-system: var(--on-surface-variant);
+  --message-error: var(--error-container);
+  --on-message-error: var(--on-error-container);
+  --message-warning: var(--warning-container);
+  --on-message-warning: var(--on-warning-container);
+
+  /* Legacy alias tokens retained for backwards compatibility */
   --text-primary: #ffffff;
   --text-secondary: #4d08b5;
-  --foreground: var(--primary);
+  --page: #100536;
+
   --card: #ffffff;
   --card-foreground: #09090b;
   --popover: #ffffff;
   --popover-foreground: #09090b;
-  --page: #100536;
 
   /* Button text is secondary color when button background is primary */
   --primary-foreground: var(--secondary);
-  --secondary-foreground: #ffffff;
+  /* Secondary surface foreground derives from primary so secondary controls stay high-contrast across client themes */
+  --secondary-foreground: var(--primary);
   --muted: #f1f5f9;
-  --muted-foreground: #64748b;
+  --muted-foreground: #475569;
   --accent: #e6f9ed;
   --accent-foreground: #09090b;
+
+  /* Semantic feedback & status roles (WCAG 2.2 AA foreground/container pairs) */
   --destructive: #b3261e;
   --destructive-foreground: #ffffff;
+  --error-container: #fef2f2;
+  --on-error-container: #991b1b;
+  --success: #047857;
+  --on-success: #ffffff;
+  --success-container: #ecfdf5;
+  --on-success-container: #065f46;
+  --warning: #b45309;
+  --on-warning: #ffffff;
+  --warning-container: #fffbeb;
+  --on-warning-container: #92400e;
+  --info: #1d4ed8;
+  --on-info: #ffffff;
+  --info-container: #eff6ff;
+  --on-info-container: #1e40af;
+
   --border: #e2e8f0;
   --input: #f1f5f9;
-  --ring: #4d08b5;
+  --ring: var(--primary);
+
+  /* Canonical MD3-inspired shape scale (references/design-tokens.md) */
+  --shape-extra-small: 4px;
+  --shape-small: 8px;
+  --shape-medium: 12px;
+  --shape-large: 16px;
+  --shape-extra-large: 24px;
+  --shape-full: 9999px;
+
+  /* Component radius aliases mapped to the canonical shape scale */
+  --radius: var(--shape-medium);
+  --radius-button: var(--shape-full);
+  --radius-icon-button: var(--shape-full);
+  --radius-card: var(--shape-large);
+  --radius-field: var(--shape-medium);
+  --radius-dialog: var(--shape-extra-large);
+  --radius-menu: var(--shape-medium);
+  --radius-chip: var(--shape-full);
+  --radius-tooltip: var(--shape-small);
+  --radius-table: var(--shape-large);
+  --radius-message: var(--shape-large);
+
+  /* Interaction & motion tokens */
+  --focus-ring-width: 2px;
+  --motion-duration-fast: 150ms;
+  --motion-duration-base: 200ms;
+  --motion-duration-slow: 300ms;
+  --motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Chart & sidebar defaults in :root so light-mode utilities resolve cleanly */
+  --chart-1: var(--primary);
+  --chart-2: #0ea5e9;
+  --chart-3: #10b981;
+  --chart-4: #f59e0b;
+  --chart-5: #8b5cf6;
+
+  --sidebar: var(--secondary);
+  --sidebar-foreground: var(--primary);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--secondary);
+  --sidebar-accent: #eef2ff;
+  --sidebar-accent-foreground: var(--primary);
+  --sidebar-ring: var(--primary);
 
   /* Multi-tenant component tokens */
   --nav-bg: var(--secondary);
   --nav-fg: var(--primary);
-  --nav-border: #e2e8f0;
+  --nav-border: var(--border);
 
   --sidebar-bg: var(--secondary);
   --sidebar-fg: var(--primary);
-  --sidebar-border: #e2e8f0;
+  --sidebar-border: var(--border);
   --sidebar-header-bg: var(--secondary);
 
   --properties-bg: var(--secondary);
   --properties-fg: var(--primary);
-  --properties-border: #e2e8f0;
+  --properties-border: var(--border);
   --properties-header-bg: var(--secondary);
 
   --workflow-header-bg: var(--secondary);
   --workflow-header-fg: var(--primary);
-  --workflow-header-border: #e2e8f0;
+  --workflow-header-border: var(--border);
 
-  --font-dm-sans: 'DM Sans', sans-serif;
-  --font-space-grotesk: 'Space Grotesk', sans-serif;
+  /* MD3-inspired typography scale tokens */
+  --type-display-size: 2.25rem;
+  --type-display-lh: 2.75rem;
+  --type-headline-size: 1.5rem;
+  --type-headline-lh: 2rem;
+  --type-title-size: 1.125rem;
+  --type-title-lh: 1.625rem;
+  --type-body-size: 0.875rem;
+  --type-body-lh: 1.375rem;
+  --type-label-size: 0.75rem;
+  --type-label-lh: 1rem;
 }
 
 .dark {
-  --primary: #5b3cf5;
-  --secondary: #25272c;
-  --background: var(--secondary);
-  --foreground: var(--primary);
-  --card: #18181b;
-  --card-foreground: #f8fafc;
-  --popover: #09090b;
-  --popover-foreground: #f8fafc;
-  --primary-foreground: var(--secondary);
-  --secondary-foreground: #ffffff;
-  --muted: #27272a;
-  --muted-foreground: #94a3b8;
-  --accent: #27272a;
-  --accent-foreground: #f8fafc;
-  --destructive: #7f1d1d;
-  --destructive-foreground: #ffffff;
-  --border: #27272a;
-  --input: #27272a;
-  --ring: #5b3cf5;
+  /* WCAG 2.2 AA dark-mode semantic roles (high contrast on dark surfaces) */
+  --primary: #93b4ff;
+  --primary-foreground: #0b1220;
+  --primary-container: #1b2a57;
+  --on-primary-container: #dbe6ff;
+  --secondary: #1e2028;
+  --secondary-foreground: #f1f5f9;
+  --secondary-container: #272c3a;
+  --on-secondary-container: #e2e8f0;
+  --tertiary: #2dd4bf;
+  --on-tertiary: #042f2e;
+  --tertiary-container: #115e59;
+  --on-tertiary-container: #ccfbf1;
+  --background: #14161c;
+  --foreground: #f8fafc;
 
-  --chart-1: #5b3cf5;
-  --chart-2: #25272c;
-  --chart-3: #818cf8;
-  --chart-4: #a78bfa;
+  --surface: #14161c;
+  --on-surface: #f8fafc;
+  --surface-container-low: #191b22;
+  --surface-container: #1f222b;
+  --surface-container-high: #272b36;
+  --surface-container-highest: #323746;
+  --surface-variant: #252834;
+  --on-surface-variant: #cbd5e1;
+  --outline: #475569;
+  --outline-variant: #2d3342;
+  --inverse-surface: #f8fafc;
+  --inverse-on-surface: #0f172a;
+  --scrim: rgba(2, 6, 23, 0.72);
+
+  --message-user: var(--primary-container);
+  --on-message-user: var(--on-primary-container);
+  --message-assistant: var(--surface-container);
+  --on-message-assistant: var(--on-surface);
+  --message-system: var(--surface-container-high);
+  --on-message-system: var(--on-surface-variant);
+  --message-error: var(--error-container);
+  --on-message-error: var(--on-error-container);
+  --message-warning: var(--warning-container);
+  --on-message-warning: var(--on-warning-container);
+
+  --card: #1c1e26;
+  --card-foreground: #f8fafc;
+  --popover: #181a22;
+  --popover-foreground: #f8fafc;
+  --muted: #252834;
+  --muted-foreground: #cbd5e1;
+  --accent: #1e293b;
+  --accent-foreground: #f8fafc;
+
+  --destructive: #f87171;
+  --destructive-foreground: #1c0b0b;
+  --error-container: #451a1a;
+  --on-error-container: #fecaca;
+  --success: #34d399;
+  --on-success: #052e16;
+  --success-container: #064e3b;
+  --on-success-container: #d1fae5;
+  --warning: #fbbf24;
+  --on-warning: #291802;
+  --warning-container: #451a03;
+  --on-warning-container: #fef3c7;
+  --info: #60a5fa;
+  --on-info: #082f49;
+  --info-container: #172554;
+  --on-info-container: #dbeafe;
+
+  --border: #2d3342;
+  --input: #252834;
+  --ring: var(--primary);
+
+  --chart-1: var(--primary);
+  --chart-2: #38bdf8;
+  --chart-3: #34d399;
+  --chart-4: #fbbf24;
   --chart-5: #c084fc;
 
   --sidebar: var(--secondary);
-  --sidebar-foreground: var(--primary);
-  --sidebar-primary: #5b3cf5;
-  --sidebar-primary-foreground: var(--secondary);
-  --sidebar-accent: #25272c;
-  --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #27272a;
-  --sidebar-ring: #5b3cf5;
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: #272b36;
+  --sidebar-accent-foreground: #f8fafc;
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--primary);
 
   /* Dark mode tenant fallbacks */
   --nav-bg: var(--secondary);
-  --nav-fg: var(--primary);
-  --nav-border: #27272a;
+  --nav-fg: var(--foreground);
+  --nav-border: var(--border);
 
   --sidebar-bg: var(--secondary);
-  --sidebar-fg: var(--primary);
-  --sidebar-border: #27272a;
+  --sidebar-fg: var(--foreground);
+  --sidebar-border: var(--border);
   --sidebar-header-bg: var(--secondary);
 
   --properties-bg: var(--secondary);
-  --properties-fg: var(--primary);
-  --properties-border: #27272a;
+  --properties-fg: var(--foreground);
+  --properties-border: var(--border);
   --properties-header-bg: var(--secondary);
 
   --workflow-header-bg: var(--secondary);
-  --workflow-header-fg: var(--primary);
-  --workflow-header-border: #27272a;
+  --workflow-header-fg: var(--foreground);
+  --workflow-header-border: var(--border);
 }
 
 .theme-bank {
@@ -115,40 +275,91 @@
   --secondary-foreground: #0c2d1c;
   --ring: #5b3cf5;
   --nav-bg: #0c2d1c;
-  --nav-fg: #3b3b3b;
+  --nav-fg: #e6f9ed;
   --sidebar-bg: #0f3823;
+  --sidebar-fg: #e6f9ed;
   --properties-bg: #0f3823;
+  --properties-fg: #e6f9ed;
 }
 
 .dark .theme-bank {
   --primary: #b2edc5;
-  --primary-foreground: #594eef;
+  --primary-foreground: #05140c;
   --secondary: #25272c;
   --secondary-foreground: #ffffff;
-  --ring: #5b3cf5;
+  --ring: #b2edc5;
   --nav-bg: #05140c;
   --nav-fg: #b2edc5;
   --sidebar-bg: #081d12;
+  --sidebar-fg: #b2edc5;
   --properties-bg: #081d12;
+  --properties-fg: #b2edc5;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-on-surface: var(--on-surface);
+  --color-surface-container-low: var(--surface-container-low);
+  --color-surface-container: var(--surface-container);
+  --color-surface-container-high: var(--surface-container-high);
+  --color-surface-container-highest: var(--surface-container-highest);
+  --color-surface-variant: var(--surface-variant);
+  --color-on-surface-variant: var(--on-surface-variant);
+  --color-outline: var(--outline);
+  --color-outline-variant: var(--outline-variant);
+  --color-inverse-surface: var(--inverse-surface);
+  --color-inverse-on-surface: var(--inverse-on-surface);
+  --color-scrim: var(--scrim);
+
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-container: var(--primary-container);
+  --color-on-primary-container: var(--on-primary-container);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary-container: var(--secondary-container);
+  --color-on-secondary-container: var(--on-secondary-container);
+  --color-tertiary: var(--tertiary);
+  --color-on-tertiary: var(--on-tertiary);
+  --color-tertiary-container: var(--tertiary-container);
+  --color-on-tertiary-container: var(--on-tertiary-container);
+  --color-message-user: var(--message-user);
+  --color-on-message-user: var(--on-message-user);
+  --color-message-assistant: var(--message-assistant);
+  --color-on-message-assistant: var(--on-message-assistant);
+  --color-message-system: var(--message-system);
+  --color-on-message-system: var(--on-message-system);
+  --color-message-error: var(--message-error);
+  --color-on-message-error: var(--on-message-error);
+  --color-message-warning: var(--message-warning);
+  --color-on-message-warning: var(--on-message-warning);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-error-container: var(--error-container);
+  --color-on-error-container: var(--on-error-container);
+  --color-success: var(--success);
+  --color-on-success: var(--on-success);
+  --color-success-container: var(--success-container);
+  --color-on-success-container: var(--on-success-container);
+  --color-warning: var(--warning);
+  --color-on-warning: var(--on-warning);
+  --color-warning-container: var(--warning-container);
+  --color-on-warning-container: var(--on-warning-container);
+  --color-info: var(--info);
+  --color-on-info: var(--on-info);
+  --color-info-container: var(--info-container);
+  --color-on-info-container: var(--on-info-container);
+
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -161,6 +372,17 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  /* Component shape aliases exposed as Tailwind utilities (rounded-button, rounded-card, etc.) */
+  --radius-button: var(--radius-button);
+  --radius-icon-button: var(--radius-icon-button);
+  --radius-card: var(--radius-card);
+  --radius-field: var(--radius-field);
+  --radius-dialog: var(--radius-dialog);
+  --radius-menu: var(--radius-menu);
+  --radius-chip: var(--radius-chip);
+  --radius-tooltip: var(--radius-tooltip);
+  --radius-table: var(--radius-table);
+  --radius-message: var(--radius-message);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -189,9 +411,10 @@
   --color-workflow-header-fg: var(--workflow-header-fg);
   --color-workflow-header-border: var(--workflow-header-border);
 
-  /* Added custom font family tokens for design system */
-  --font-sans: var(--font-dm-sans);
-  --font-heading: var(--font-space-grotesk);
+  /* Single primary application font family + monospace loaded via next/font in app/layout.tsx */
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
 @layer base {
@@ -200,10 +423,10 @@
   }
 
   body {
-    @apply bg-background text-foreground;
-    /* Added custom font family for body */
+    @apply bg-background text-foreground antialiased;
     font-family: var(--font-sans);
-    font-size: 13px;
+    font-size: var(--type-body-size);
+    line-height: var(--type-body-lh);
   }
 
   h1,
@@ -212,14 +435,44 @@
   h4,
   h5,
   h6 {
-    /* Added custom font family for headings */
     font-family: var(--font-heading);
   }
+}
 
-  button,
-  [role='button'] {
-    @apply rounded-full;
-  }
+/* Semantic MD3-inspired typography role helpers */
+.text-display {
+  font-family: var(--font-heading);
+  font-size: var(--type-display-size);
+  line-height: var(--type-display-lh);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.text-headline {
+  font-family: var(--font-heading);
+  font-size: var(--type-headline-size);
+  line-height: var(--type-headline-lh);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.text-title {
+  font-family: var(--font-heading);
+  font-size: var(--type-title-size);
+  line-height: var(--type-title-lh);
+  font-weight: 600;
+}
+
+.text-body {
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-lh);
+  font-weight: 400;
+}
+
+.text-label {
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-lh);
+  font-weight: 500;
 }
 
 .react-flow__node {
@@ -246,11 +499,11 @@
     0 8px 24px rgba(0, 0, 0, 0.12);
 }
 
-/* React Flow handles customization */
+/* React Flow handles customization using semantic theme tokens */
 .react-flow__handle {
   width: 9px !important;
   height: 9px !important;
-  background-color: #ffffff !important;
+  background-color: var(--card) !important;
   border-width: 2px !important;
   border-style: solid !important;
   transition:
@@ -263,34 +516,34 @@
   transform: scale(1.3) !important;
 }
 
-/* Incoming target connectors (Indigo) */
+/* Incoming target connectors follow theme primary */
 .react-flow__handle.target {
-  border-color: #4f46e5 !important;
+  border-color: var(--primary) !important;
 }
 
 .react-flow__handle.target:hover {
-  background-color: #4f46e5 !important;
-  border-color: #ffffff !important;
+  background-color: var(--primary) !important;
+  border-color: var(--card) !important;
 }
 
-/* Outgoing source connectors (Emerald) */
+/* Outgoing source connectors follow semantic success role */
 .react-flow__handle.source {
-  border-color: #10b981 !important;
+  border-color: var(--success) !important;
 }
 
 .react-flow__handle.source:hover {
-  background-color: #10b981 !important;
-  border-color: #ffffff !important;
+  background-color: var(--success) !important;
+  border-color: var(--card) !important;
 }
 
-/* Failure branch connector (Rose/Red) */
+/* Failure branch connector follows semantic destructive role */
 .react-flow__handle.source[id='failure'] {
-  border-color: #f43f5e !important;
+  border-color: var(--destructive) !important;
 }
 
 .react-flow__handle.source[id='failure']:hover {
-  background-color: #f43f5e !important;
-  border-color: #ffffff !important;
+  background-color: var(--destructive) !important;
+  border-color: var(--card) !important;
 }
 
 @keyframes edge-flow {
@@ -338,189 +591,6 @@
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: rgba(0, 0, 0, 0.24);
 }
-
-/* Phase 1 Quick Wins - Modern Minimal Utilities */
-
-/* Card accent borders - adds visual hierarchy */
-.card-accent {
-  @apply border-l-4 border-primary transition-all;
-}
-
-.card-accent:hover {
-  @apply shadow-md;
-}
-
-/* ===== Modern Button System (Fixed) ===== */
-
-.btn-primary {
-  @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 bg-primary text-primary-foreground hover:bg-primary/90 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98];
-}
-
-.btn-secondary {
-  @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 bg-secondary text-secondary-foreground hover:bg-secondary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98];
-}
-
-.btn-ghost {
-  @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98];
-}
-
-.btn-outline {
-  @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 border border-border bg-transparent hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98];
-}
-
-.btn-destructive {
-  @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 bg-destructive text-destructive-foreground hover:bg-destructive/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98];
-}
-
-/* Optional sizes */
-.btn-sm {
-  @apply px-3 py-1.5 text-xs;
-}
-
-.btn-lg {
-  @apply px-6 py-3 text-base;
-}
-
-/* Form field improvements */
-.form-input {
-  @apply w-full rounded-lg border border-input bg-input px-3 py-2;
-  @apply text-sm text-foreground placeholder:text-muted-foreground;
-  @apply transition-all duration-200;
-  @apply focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary;
-  @apply disabled:opacity-50 disabled:cursor-not-allowed;
-}
-
-.form-label {
-  @apply text-sm font-medium text-foreground;
-  @apply mb-2 block;
-}
-
-.form-helper {
-  @apply text-xs text-muted-foreground;
-  @apply mt-1;
-}
-
-.form-error {
-  @apply text-xs text-destructive;
-  @apply mt-1;
-}
-
-/* Spacing improvements for modern minimal feel */
-.section-spacing {
-  @apply p-6 md:p-8;
-}
-
-.section-gap {
-  @apply space-y-6 md:space-y-8;
-}
-
-/* Card hover effects */
-.card-hover {
-  @apply transition-all duration-200;
-  @apply hover:shadow-lg hover:translate-y-[-2px];
-}
-
-/* Badge/label styling */
-.badge-primary {
-  @apply inline-flex items-center rounded-full px-3 py-1;
-  @apply bg-primary/10 text-primary text-xs font-medium;
-}
-
-.badge-secondary {
-  @apply inline-flex items-center rounded-full px-3 py-1;
-  @apply bg-secondary/10 text-secondary text-xs font-medium;
-}
-
-/* Accessibility improvements */
-.focus-ring {
-  @apply focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-2;
-}
-
-/* Transition utilities */
-.transition-smooth {
-  @apply transition-all duration-300 ease-out;
-}
-
-/* Phase 2 - Navigation & Organization */
-
-/* Sidebar navigation styling */
-.sidebar-nav-item {
-  @apply flex items-center gap-3 px-3 py-2 rounded-lg transition-all duration-200;
-  @apply text-gray-400 hover:text-white hover:bg-gray-800;
-}
-
-.sidebar-nav-item.active {
-  @apply bg-primary text-white;
-}
-
-/* Breadcrumb styling */
-.breadcrumb {
-  @apply flex items-center gap-2 text-sm text-gray-600;
-}
-
-.breadcrumb-link {
-  @apply hover:text-gray-900 transition-colors font-medium;
-}
-
-/* Grid layout improvements */
-.grid-cards {
-  @apply grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6;
-}
-
-.card-grid-item {
-  @apply rounded-lg border border-gray-200 bg-white p-4 shadow-sm hover:shadow-md transition-all duration-200;
-}
-
-/* Status badges */
-.badge-status-success {
-  @apply inline-flex items-center rounded-full px-3 py-1 bg-green-50 text-green-700 text-xs font-semibold;
-}
-
-.badge-status-warning {
-  @apply inline-flex items-center rounded-full px-3 py-1 bg-yellow-50 text-yellow-700 text-xs font-semibold;
-}
-
-.badge-status-error {
-  @apply inline-flex items-center rounded-full px-3 py-1 bg-red-50 text-red-700 text-xs font-semibold;
-}
-
-.badge-status-info {
-  @apply inline-flex items-center rounded-full px-3 py-1 bg-blue-50 text-blue-700 text-xs font-semibold;
-}
-
-/* Table improvements */
-.table-container {
-  @apply rounded-xl border border-gray-200 bg-white overflow-hidden shadow-sm;
-}
-
-.table-header {
-  @apply bg-gray-50 border-b border-gray-200 text-gray-700 uppercase text-xs;
-}
-
-.table-row {
-  @apply border-b border-gray-200 hover:bg-gray-50 transition-colors duration-150;
-}
-
-.table-row.expanded {
-  @apply bg-gray-100/50;
-}
-
-/* Filter and search bar */
-.search-bar-container {
-  @apply space-y-3;
-}
-
-.search-bar-input {
-  @apply w-full pl-10 pr-10 py-2 rounded-lg border border-gray-200 bg-white text-sm;
-  @apply transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500;
-}
-
-/* Expandable content */
-.expandable-section {
-  @apply border-l-4 border-l-transparent hover:border-l-primary transition-colors duration-200;
-}
-
-/* Phase 3 - Polish & Micro-interactions */
 
 /* Smooth animations */
 @keyframes fadeIn {
@@ -597,14 +667,19 @@
   animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
-/* Loading skeleton */
+/* Loading skeleton using semantic surface container tokens */
 .skeleton-loading {
-  background: linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 50%, #f3f4f6 75%);
+  background: linear-gradient(
+    90deg,
+    var(--surface-container) 25%,
+    var(--surface-container-high) 50%,
+    var(--surface-container) 75%
+  );
   background-size: 1000px 100%;
   animation: shimmer 2s infinite;
 }
 
-/* Focus styles for accessibility */
+/* Focus styles for accessibility (preserve each control's own border-radius) */
 button,
 input,
 select,
@@ -620,7 +695,7 @@ select:focus-visible,
 textarea:focus-visible,
 [role='button']:focus-visible,
 a:focus-visible {
-  @apply ring-2 ring-blue-500 ring-offset-2 rounded;
+  @apply ring-2 ring-ring/50 ring-offset-2 ring-offset-background;
 }
 
 /* Skip link for accessibility */
@@ -645,129 +720,9 @@ a:focus-visible {
   white-space: normal;
 }
 
-/* Smooth page transitions */
-.page-transition {
-  @apply transition-opacity duration-300;
-}
-
-/* Loading state for buttons */
-.btn-loading {
-  @apply relative pointer-events-none opacity-70;
-}
-
-.btn-loading::after {
-  content: '';
-  position: absolute;
-  width: 16px;
-  height: 16px;
-  top: 50%;
-  left: 50%;
-  margin-left: -8px;
-  margin-top: -8px;
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  border-radius: 50%;
-  border-top-color: white;
-  animation: spin 0.6s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-/* Tooltip styling */
-.tooltip {
-  @apply relative;
-}
-
-.tooltip-content {
-  @apply absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-2 rounded-lg;
-  @apply bg-gray-900 text-white text-xs font-medium whitespace-nowrap;
-  @apply opacity-0 pointer-events-none transition-opacity duration-200;
-  @apply z-50;
-}
-
-.tooltip:hover .tooltip-content {
-  @apply opacity-100;
-}
-
-/* Better link underlines */
-a {
-  @apply relative;
-}
-
-a.underline-hover::after {
-  content: '';
-  position: absolute;
-  bottom: -2px;
-  left: 0;
-  width: 0;
-  height: 2px;
-  background-color: currentColor;
-  transition: width 0.3s ease;
-}
-
-a.underline-hover:hover::after {
-  width: 100%;
-}
-
-/* Divider styling */
-.divider {
-  @apply border-t border-gray-200;
-}
-
-.divider-text {
-  @apply flex items-center gap-3 text-sm text-gray-500;
-}
-
-.divider-text::before,
-.divider-text::after {
-  content: '';
-  @apply flex-1 border-t border-gray-200;
-}
-
-/* Success/error animation */
-.success-fade {
-  animation: slideIn 0.3s ease-out;
-}
-
-.error-shake {
-  animation: shake 0.3s ease-in-out;
-}
-
-@keyframes shake {
-  0%,
-  100% {
-    transform: translateX(0);
-  }
-
-  25% {
-    transform: translateX(-4px);
-  }
-
-  75% {
-    transform: translateX(4px);
-  }
-}
-
 /* Smooth scrolling */
 html {
   scroll-behavior: smooth;
-}
-
-/* Card animations on hover */
-.card-interactive {
-  @apply transition-all duration-200;
-}
-
-.card-interactive:hover {
-  @apply scale-[1.02] shadow-lg;
-}
-
-/* Button ripple effect placeholder */
-.ripple-container {
-  @apply relative overflow-hidden;
 }
 
 /* Performance: reduce motion for users who prefer it */

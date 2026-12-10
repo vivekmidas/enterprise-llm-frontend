@@ -400,7 +400,7 @@ export default function FormattedMarkdown({
                 className={`text-xs font-semibold tracking-tight mt-2 mb-1 flex items-center gap-1.5 ${
                   variant === 'user'
                     ? 'text-blue-100 font-bold'
-                    : 'text-indigo-900 dark:text-indigo-300 font-bold'
+                    : 'text-primary dark:text-primary-foreground/80 font-bold'
                 }`}
               >
                 {headingContent}

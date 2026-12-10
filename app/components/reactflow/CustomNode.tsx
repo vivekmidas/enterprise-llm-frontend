@@ -58,7 +58,7 @@ export const CustomNode = ({ data, selected }: NodeProps<Node<CustomNodeData>>) 
         return {
           cardBorder: 'border-blue-500 shadow-md ring-1 ring-blue-500/20',
           badge: (
-            <span className="flex items-center text-[8px] text-bg-primary animate-pulse bg-blue-50/50 px-1 rounded font-semibold border border-blue-200">
+            <span className="flex items-center text-[8px] text-primary animate-pulse bg-blue-50/50 px-1 rounded font-semibold border border-blue-200">
               <Loader2 size={8} className="animate-spin mr-0.5" /> Run
             </span>
           ),
@@ -197,7 +197,7 @@ export const CustomNode = ({ data, selected }: NodeProps<Node<CustomNodeData>>) 
             <div className="flex items-center gap-1 shrink-0">
               {sharesState && (
                 <span
-                  className="flex items-center text-[7px] text-emerald-600 bg-emerald-50 px-1 py-0.5 rounded font-bold border border-emerald-250/70"
+                  className="flex items-center text-[7px] text-emerald-600 bg-emerald-50 px-1 py-0.5 rounded font-bold border border-success/30/70"
                   title="Shares state variables"
                 >
                   <Share2 size={7} className="mr-0.5 text-emerald-500" /> State
@@ -209,7 +209,7 @@ export const CustomNode = ({ data, selected }: NodeProps<Node<CustomNodeData>>) 
 
           {description && (
             <p
-              className="text-[9px] text-slate-450 leading-tight truncate"
+              className="text-[9px] text-muted-foreground leading-tight truncate"
               title={String(description)}
             >
               {String(description)}

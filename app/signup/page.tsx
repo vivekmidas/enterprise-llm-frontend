@@ -6,8 +6,9 @@ import Link from 'next/link';
 import { api } from '@/lib/api';
 import { Shield } from 'lucide-react';
 import { RegisterPayload } from '@/lib/types/login';
-import Alert from '@mui/material/Alert';
-import Snackbar from '@mui/material/Snackbar';
+import { Button } from '@components/ui/button';
+import { TextField } from '@components/ui/form-field';
+import { Snackbar, type SnackbarSeverity } from '@components/ui/snackbar';
 
 export default function SignupPage() {
   const router = useRouter();
@@ -21,7 +22,7 @@ export default function SignupPage() {
   const [snackbar, setSnackbar] = useState<{
     open: boolean;
     message: string;
-    severity: 'error' | 'success' | 'warning' | 'info';
+    severity: SnackbarSeverity;
   }>({
     open: false,
     message: '',
@@ -57,99 +58,93 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4">
+    <main
+      id="main-content"
+      className="flex min-h-[calc(100vh-4rem)] items-center justify-center bg-background px-4 py-8"
+    >
       <Snackbar
         open={snackbar.open}
+        message={snackbar.message}
+        severity={snackbar.severity}
         autoHideDuration={6000}
+        position="top-center"
         onClose={handleCloseSnackbar}
-        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
-      >
-        <Alert
-          onClose={handleCloseSnackbar}
-          severity={snackbar.severity}
-          variant="filled"
-          sx={{ width: '100%' }}
-        >
-          {snackbar.message}
-        </Alert>
-      </Snackbar>
+      />
 
-      <div className="w-full max-w-md space-y-8 rounded-2xl bg-white p-8 shadow-xl border border-gray-200">
+      <div className="w-full max-w-md space-y-6 rounded-2xl bg-card text-card-foreground p-6 sm:p-8 shadow-lg border border-border">
         <div className="text-center">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-blue-50">
-            <Shield className="h-8 w-8 text-bg-primary" />
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
+            <Shield className="h-7 w-7 text-primary" aria-hidden="true" />
           </div>
-          <h2 className="mt-6 text-3xl font-extrabold text-gray-900">Create Account</h2>
-          <p className="mt-2 text-sm text-gray-600">Enter your details to register</p>
+          <h1 className="mt-4 text-headline text-card-foreground">Create Account</h1>
+          <p className="mt-1.5 text-sm text-muted-foreground">Enter your details to register</p>
         </div>
 
-        <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
+        <form className="space-y-5" onSubmit={handleSubmit}>
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="text-xs font-bold text-gray-500 uppercase">First Name</label>
-                <input
-                  type="text"
-                  required
-                  className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900 focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
-                  placeholder="John"
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                />
-              </div>
-              <div>
-                <label className="text-xs font-bold text-gray-500 uppercase">Last Name</label>
-                <input
-                  type="text"
-                  required
-                  className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900 focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
-                  placeholder="Doe"
-                  value={formData.lastname}
-                  onChange={(e) => setFormData({ ...formData, lastname: e.target.value })}
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="text-xs font-bold text-gray-500 uppercase">Email Address</label>
-              <input
-                type="email"
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <TextField
+                id="signup-first-name"
+                label="First Name"
+                type="text"
+                autoComplete="given-name"
                 required
-                className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900 focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
-                placeholder="john.doe@example.com"
-                value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                placeholder="John"
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              />
+              <TextField
+                id="signup-last-name"
+                label="Last Name"
+                type="text"
+                autoComplete="family-name"
+                required
+                placeholder="Doe"
+                value={formData.lastname}
+                onChange={(e) => setFormData({ ...formData, lastname: e.target.value })}
               />
             </div>
 
-            <div>
-              <label className="text-xs font-bold text-gray-500 uppercase">Password</label>
-              <input
-                type="password"
-                required
-                className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900 focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
-                placeholder="••••••••"
-                value={formData.password}
-                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-              />
-            </div>
+            <TextField
+              id="signup-email"
+              label="Email Address"
+              type="email"
+              autoComplete="email"
+              required
+              placeholder="john.doe@example.com"
+              value={formData.email}
+              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+            />
+
+            <TextField
+              id="signup-password"
+              label="Password"
+              type="password"
+              autoComplete="new-password"
+              required
+              placeholder="••••••••"
+              value={formData.password}
+              onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+            />
           </div>
 
-          <button
+          <Button
             type="submit"
+            size="lg"
+            loading={loading}
             disabled={loading}
-            className="group relative flex w-full justify-center rounded-lg border border-transparent bg-primary py-3 text-sm font-bold text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all shadow-lg"
+            className="w-full h-11 rounded-xl font-semibold"
           >
             {loading ? 'Creating Account...' : 'Register Now'}
-          </button>
+          </Button>
         </form>
 
-        <div className="text-center mt-4">
-          <Link href="/admin" className="text-sm text-bg-primary hover:underline">
+        <div className="text-center pt-2 border-t border-border">
+          <Link href="/admin" className="text-sm font-medium text-primary hover:underline">
             Already have an account? Login
           </Link>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
