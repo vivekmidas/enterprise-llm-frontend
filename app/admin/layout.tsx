@@ -11,13 +11,13 @@
 
 'use client';
 
-import React, { useEffect, useState, useRef, useCallback, Suspense } from 'react';
+import React, { useEffect, useState, useRef, useCallback, useMemo, Suspense } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
-import { api } from '@/lib/api';
+import { useQuery } from '@tanstack/react-query';
+import { authQueries, customerQueries } from '@/lib/queries';
 import {
   hasPermissionScope,
   getDefaultRedirectForPermissions,
-  loadRoutePermissionsFromDB,
   RoutePermissionRule,
 } from '@/lib/config/route_permissions';
 import { Check, ChevronDown } from 'lucide-react';
@@ -161,23 +161,56 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || '/admin';
   const searchParams = useSearchParams();
 
-  const [loading, setLoading] = useState(true);
   const [isMounted, setIsMounted] = useState(false);
-  const [availableTabs, setAvailableTabs] = useState<AdminTabItem[]>([]);
   const [playgroundKbId, setPlaygroundKbId] = useState<string | null>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [hiddenTabIds, setHiddenTabIds] = useState<Set<string>>(new Set());
 
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [userRole, setUserRole] = useState<string | null>(null);
-  const [userPermissions, setUserPermissions] = useState<string[]>([]);
-  const [customerId, setCustomerId] = useState<string | null>(null);
-  const [userId, setUserId] = useState<string | null>(null);
-  const [userEmail, setUserEmail] = useState<string | null>(null);
-  const [tenantTheme, setTenantTheme] = useState<{ primary: string; secondary: string }>({
-    primary: '#4f46e5',
-    secondary: '#e0e7ff',
-  });
+  // Shared cached queries deduplicated with Header and AdminSidebar
+  const routesQuery = useQuery(authQueries.routePermissions());
+  const meQuery = useQuery(authQueries.me(isMounted));
+
+  const userData = meQuery.data;
+  const userPermissions: string[] = useMemo(
+    () => userData?.permissions ?? [],
+    [userData?.permissions],
+  );
+  const userRole: string | null = userData?.role ?? null;
+  const userId: string | null = userData?.id ?? null;
+  const userEmail: string | null = userData?.email ?? null;
+  const customerId: string | null =
+    userData?.customer_id !== null && userData?.customer_id !== undefined
+      ? String(userData.customer_id)
+      : null;
+
+  const canAccessAdmin = useMemo(
+    () =>
+      hasPermissionScope(userPermissions, 'admin:dashboard:view') ||
+      hasPermissionScope(userPermissions, 'admin:*:*') ||
+      hasPermissionScope(userPermissions, '*:*:*'),
+    [userPermissions],
+  );
+
+  const isAuthenticated = Boolean(userData?.id && canAccessAdmin);
+
+  // Fetch tenant brand theme only when authenticated user belongs to a customer tenant
+  const tenantQuery = useQuery(customerQueries.detail(isAuthenticated ? customerId : null));
+  const tenantTheme = useMemo(() => {
+    const tenant = tenantQuery.data;
+    const brand = tenant?.settings?.brand_theme || tenant?.theme || {};
+    return {
+      primary: brand.primary || tenant?.color_schema || '#4f46e5',
+      secondary: brand.secondary || '#e0e7ff',
+    };
+  }, [tenantQuery.data]);
+
+  const availableTabs = useMemo(() => {
+    if (!routesQuery.data || !userData?.id) return [];
+    const allTabs = buildDynamicAdminTabs(routesQuery.data);
+    return allTabs.filter((t) => hasPermissionScope(userPermissions, t.permission));
+  }, [routesQuery.data, userData?.id, userPermissions]);
+
+  const loading = !isMounted || meQuery.isPending || routesQuery.isPending;
 
   const navContainerRef = useRef<HTMLDivElement | null>(null);
   const tabRefs = useRef<{ [key: string]: HTMLButtonElement | null }>({});
@@ -213,67 +246,22 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     setIsMounted(true);
+  }, []);
 
-    async function initializeAdminSession() {
-      try {
-        const routes = await loadRoutePermissionsFromDB();
-        const userData = await api.getCurrentUser();
-        if (!userData || !userData.id) {
-          setIsAuthenticated(false);
-          router.push('/login');
-          return;
-        }
+  // Redirect unauthenticated or non-admin users once /auth/me settles
+  useEffect(() => {
+    if (!isMounted || meQuery.isPending) return;
 
-        setIsAuthenticated(true);
-        const perms = userData.permissions || [];
-        setUserPermissions(perms);
-
-        const allTabs = buildDynamicAdminTabs(routes);
-        const filteredTabs = allTabs.filter((t) => hasPermissionScope(perms, t.permission));
-        setAvailableTabs(filteredTabs);
-
-        const canAccessAdmin =
-          hasPermissionScope(perms, 'admin:dashboard:view') ||
-          hasPermissionScope(perms, 'admin:*:*') ||
-          hasPermissionScope(perms, '*:*:*')
-
-        if (!canAccessAdmin) {
-          const fallback = getDefaultRedirectForPermissions(perms, userData.role) || '/';
-          router.push(fallback !== '/admin' ? fallback : '/');
-          return;
-        }
-
-        setUserRole(userData.role);
-        setUserId(userData.id);
-        setUserEmail(userData.email);
-        const tenantId =
-          userData.customer_id !== null && userData.customer_id !== undefined
-            ? String(userData.customer_id)
-            : null;
-        setCustomerId(tenantId);
-        if (tenantId) {
-          try {
-            const tenant = await api.getCustomer(tenantId);
-            const brand = tenant?.settings?.brand_theme || tenant?.theme || {};
-            setTenantTheme({
-              primary: brand.primary || tenant?.color_schema || '#4f46e5',
-              secondary: brand.secondary || '#e0e7ff',
-            });
-          } catch (e) {
-            console.error('Failed to load tenant details for theme:', e);
-          }
-        }
-      } catch (err) {
-        console.error('Failed to initialize admin user:', err);
-        setIsAuthenticated(false);
-        router.push('/login');
-      } finally {
-        setLoading(false);
-      }
+    if (meQuery.isError || !userData?.id) {
+      router.push('/login');
+      return;
     }
 
-    initializeAdminSession();
-  }, [router]);
+    if (!canAccessAdmin) {
+      const fallback = getDefaultRedirectForPermissions(userPermissions, userData.role) || '/';
+      router.push(fallback !== '/admin' ? fallback : '/');
+    }
+  }, [isMounted, meQuery.isPending, meQuery.isError, userData, canAccessAdmin, userPermissions, router]);
 
   // Redirect legacy /admin?tab=<section> or root /admin to clean /admin/<section> URL
   useEffect(() => {

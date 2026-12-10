@@ -1,13 +1,35 @@
 import { LoginPayload, RegisterPayload } from '@/lib/types/login';
 
+import type {
+  DuplicateWorkflowResponse,
+  PinAssetResponse,
+  StudioAssetListResponse,
+  StudioAssetProfileResponse,
+  StudioOverviewResponse,
+  StudioRunsListResponse,
+  StudioSearchResponse,
+  StudioToolsCatalogResponse,
+} from '@/lib/types/studio';
+
 export const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
 import { CategoryItem, AgentPayload } from '@/app/components/component-categoriees';
 
 /* ==============================================================================
-   BLOCK COMMENT: CENTRAL API AUTH & CREDENTIALS CLIENT
-   Maintains access token in memory / session and passes Authorization header
-   along with credentials: 'include' for cross-port compatibility.
+   BLOCK COMMENT: TYPED API ERROR & CENTRAL AUTH CREDENTIALS CLIENT
+   Attaches HTTP status to errors so TanStack Query can skip retries on 4xx.
    ============================================================================== */
+export class ApiError extends Error {
+  status: number;
+  url: string;
+
+  constructor(message: string, status: number, url = '') {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.url = url;
+  }
+}
+
 let inMemoryToken: string | null = null;
 
 export const setAccessToken = (token: string | null) => {
@@ -30,6 +52,21 @@ export const getAccessToken = (): string | null => {
     return sessionStorage.getItem('token') || localStorage.getItem('token');
   }
   return null;
+};
+
+/**
+ * Checks whether the browser has a client-visible auth token or cookie hint.
+ * Used to avoid firing unauthenticated /auth/me calls on public pages when logged out.
+ */
+export const hasAuthTokenHint = (): boolean => {
+  if (getAccessToken()) return true;
+  if (typeof document === 'undefined') return false;
+  return document.cookie
+    .split(';')
+    .some((c) => {
+      const trimmed = c.trim();
+      return trimmed.startsWith('token=') || trimmed.startsWith('gateway-api-key=');
+    });
 };
 
 export const getHeaders = (headers: Record<string, string> = {}): Record<string, string> => {
@@ -66,7 +103,7 @@ export const handleResponse = async (res: Response, defaultMessage = 'Request fa
       }
     }
     console.error(`[API Error ${res.status || ''}] ${res.url}:`, errorDetail);
-    throw new Error(String(errorDetail));
+    throw new ApiError(String(errorDetail), res.status || 500, res.url || '');
   }
   return data;
 };
@@ -88,11 +125,12 @@ export const api = {
     return data;
   },
 
-  getCurrentUser: async () => {
+  getCurrentUser: async (signal?: AbortSignal) => {
     const res = await fetch(`${BACKEND_URL}/auth/me`, {
       method: 'GET',
       credentials: 'include',
       headers: getHeaders(),
+      signal,
     });
     if (res.status === 401) {
       setAccessToken(null);
@@ -192,12 +230,45 @@ export const api = {
   },
 
   /** Fetches the full graph data (nodes/edges) for a specific agent ID */
-  getAgentById: async (agentId: string = 'default') => {
+  getAgentById: async (agentId: string = 'default', signal?: AbortSignal) => {
     const res = await fetch(`${BACKEND_URL}/workflows/${agentId}`, {
       headers: getHeaders(),
+      credentials: 'include',
       method: 'GET',
+      signal,
     });
-    return res.json();
+    return handleResponse(res, 'Failed to fetch workflow definition');
+  },
+
+  /** Fetches observability execution trace details by trace ID */
+  getTraceById: async (traceId: string, signal?: AbortSignal) => {
+    const res = await fetch(`${BACKEND_URL}/api/observability/traces/${traceId}`, {
+      method: 'GET',
+      credentials: 'include',
+      headers: getHeaders(),
+      signal,
+    });
+    return handleResponse(res, 'Failed to fetch trace details');
+  },
+
+  /** Sends stop signal to a running workflow execution trace */
+  stopTrace: async (traceId: string) => {
+    const res = await fetch(`${BACKEND_URL}/api/observability/traces/${traceId}/stop`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: getHeaders(),
+    });
+    return handleResponse(res, 'Failed to stop workflow execution');
+  },
+
+  /** Replays a completed or failed execution trace using its original inputs */
+  restartTrace: async (traceId: string) => {
+    const res = await fetch(`${BACKEND_URL}/api/observability/traces/${encodeURIComponent(traceId)}/restart`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: getHeaders(),
+    });
+    return handleResponse(res, 'Failed to replay workflow execution');
   },
 
   /** Reads persisted properties for one node instance inside a workflow */
@@ -443,14 +514,16 @@ export const api = {
   },
 
   /** User Management */
-  getUsers: async (customerId?: string) => {
+  getUsers: async (customerId?: string, signal?: AbortSignal) => {
     const url = new URL(`${BACKEND_URL}/admin/users`);
     if (customerId !== undefined && customerId !== null && String(customerId) !== 'all') {
       url.searchParams.append('customer_id', String(customerId));
     }
     const res = await fetch(url.toString(), {
       headers: getHeaders(),
+      credentials: 'include',
       method: 'GET',
+      signal,
     });
     const data = await handleResponse(res, 'Failed to fetch users');
     return Array.isArray(data) ? data : [];
@@ -501,48 +574,83 @@ export const api = {
     return handleResponse(res, 'Failed to load audit logs');
   },
 
-  getCustomers: async () => {
+  getCustomers: async (signal?: AbortSignal) => {
     const res = await fetch(`${BACKEND_URL}/admin/customers`, {
       headers: getHeaders(),
+      credentials: 'include',
       method: 'GET',
+      signal,
     });
-    return res.json();
+    const data = await handleResponse(res, 'Failed to fetch customers');
+    return Array.isArray(data) ? data : [];
   },
 
-  getCustomer: async (id: string | number) => {
+  getCustomer: async (id: string | number, signal?: AbortSignal) => {
     const res = await fetch(`${BACKEND_URL}/admin/customers/${id}`, {
       headers: getHeaders(),
+      credentials: 'include',
       method: 'GET',
+      signal,
     });
-    return res.json();
+    return handleResponse(res, 'Failed to fetch customer details');
+  },
+
+  getCustomerSystemSettings: async (
+    signal?: AbortSignal,
+  ): Promise<{ environment: string; allow_bulk_tenant_delete: boolean }> => {
+    const res = await fetch(`${BACKEND_URL}/admin/customers/system-settings`, {
+      headers: getHeaders(),
+      credentials: 'include',
+      method: 'GET',
+      signal,
+    });
+    return handleResponse(res, 'Failed to fetch customer system settings');
   },
 
   createCustomer: async (customer: any) => {
     const res = await fetch(`${BACKEND_URL}/admin/customers`, {
       method: 'POST',
+      credentials: 'include',
       headers: getHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(customer),
     });
-    return res.json();
+    return handleResponse(res, 'Failed to create customer');
   },
 
   updateCustomer: async (id: string, customer: any) => {
     const res = await fetch(`${BACKEND_URL}/admin/customers/${id}`, {
       method: 'PUT',
+      credentials: 'include',
       headers: getHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(customer),
     });
-    return res.json();
+    return handleResponse(res, 'Failed to update customer');
   },
 
   deleteCustomer: async (id: string) => {
     const res = await fetch(`${BACKEND_URL}/admin/customers/${id}`, {
       method: 'DELETE',
+      credentials: 'include',
       headers: getHeaders({
         'Content-Type': 'application/json',
       }),
     });
-    return res.ok;
+    return handleResponse(res, 'Failed to delete customer');
+  },
+
+  bulkDeleteCustomers: async (
+    customerIds: string[],
+  ): Promise<{
+    deleted_ids: string[];
+    skipped: { id: string; name?: string | null; reason: string }[];
+  }> => {
+    const res = await fetch(`${BACKEND_URL}/admin/customers/bulk-delete`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: getHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ customer_ids: customerIds }),
+    });
+    return handleResponse(res, 'Failed to bulk delete customers');
   },
 
   createCustomerUser: async (customerId: string, user: any) => {
@@ -1446,13 +1554,18 @@ export const api = {
   },
 
   /** Roles & Permissions API */
-  getRoles: async (customerId?: string) => {
+  getRoles: async (customerId?: string, signal?: AbortSignal) => {
     const url = customerId
       ? `${BACKEND_URL}/roles?customer_id=${customerId}`
       : `${BACKEND_URL}/roles`;
-    const res = await fetch(url, { method: 'GET', headers: getHeaders() });
-    if (!res.ok) return [];
-    return res.json();
+    const res = await fetch(url, {
+      method: 'GET',
+      headers: getHeaders(),
+      credentials: 'include',
+      signal,
+    });
+    const data = await handleResponse(res, 'Failed to fetch roles');
+    return Array.isArray(data) ? data : [];
   },
 
   getPermissionsRegistry: async () => {
@@ -1841,5 +1954,194 @@ export const api = {
       headers: getHeaders(),
     });
     return handleResponse(res, 'Failed to list tenant cases');
+  },
+
+  /* ==============================================================================
+     BLOCK COMMENT: UNIFIED STUDIO CONTROL PANEL API (STORY-AGENT-001)
+     All read methods forward AbortSignal and route through handleResponse.
+     ============================================================================== */
+  getStudioOverview: async (
+    customerId?: string,
+    signal?: AbortSignal,
+  ): Promise<StudioOverviewResponse> => {
+    const url = new URL(`${BACKEND_URL}/api/studio/overview`);
+    if (customerId && customerId !== 'all') {
+      url.searchParams.set('customer_id', customerId);
+    }
+    const res = await fetch(url.toString(), {
+      method: 'GET',
+      credentials: 'include',
+      headers: getHeaders(),
+      signal,
+    });
+    return handleResponse(res, 'Failed to load Studio overview');
+  },
+
+  getStudioAssets: async (
+    params: {
+      assetType?: 'all' | 'agent' | 'workflow';
+      scope?: 'all' | 'mine';
+      status?: 'all' | 'enabled' | 'disabled';
+      modelProfileId?: string | null;
+      q?: string;
+      customerId?: string | null;
+      limit?: number;
+      offset?: number;
+    } = {},
+    signal?: AbortSignal,
+  ): Promise<StudioAssetListResponse> => {
+    const url = new URL(`${BACKEND_URL}/api/studio/assets`);
+    if (params.assetType) url.searchParams.set('asset_type', params.assetType);
+    if (params.scope) url.searchParams.set('scope', params.scope);
+    if (params.status) url.searchParams.set('status', params.status);
+    if (params.modelProfileId && params.modelProfileId !== 'all') {
+      url.searchParams.set('model_profile_id', params.modelProfileId);
+    }
+    if (params.q?.trim()) url.searchParams.set('q', params.q.trim());
+    if (params.customerId && params.customerId !== 'all') {
+      url.searchParams.set('customer_id', params.customerId);
+    }
+    if (params.limit !== undefined) url.searchParams.set('limit', String(params.limit));
+    if (params.offset !== undefined) url.searchParams.set('offset', String(params.offset));
+
+    const res = await fetch(url.toString(), {
+      method: 'GET',
+      credentials: 'include',
+      headers: getHeaders(),
+      signal,
+    });
+    return handleResponse(res, 'Failed to load Studio assets');
+  },
+
+  getStudioAssetProfile: async (
+    workflowId: string,
+    options: { minutes?: number; limit?: number; offset?: number } = {},
+    signal?: AbortSignal,
+  ): Promise<StudioAssetProfileResponse> => {
+    const url = new URL(`${BACKEND_URL}/api/studio/assets/${encodeURIComponent(workflowId)}/profile`);
+    if (options.minutes !== undefined) url.searchParams.set('minutes', String(options.minutes));
+    if (options.limit !== undefined) url.searchParams.set('limit', String(options.limit));
+    if (options.offset !== undefined) url.searchParams.set('offset', String(options.offset));
+
+    const res = await fetch(url.toString(), {
+      method: 'GET',
+      credentials: 'include',
+      headers: getHeaders(),
+      signal,
+    });
+    return handleResponse(res, 'Failed to load asset profile');
+  },
+
+  getStudioTools: async (
+    params: {
+      tab?: 'all' | 'base' | 'configured' | 'mcp';
+      taxonomy?: 'all' | 'triggers' | 'models' | 'tools' | 'agents';
+      q?: string;
+      customerId?: string | null;
+      limit?: number;
+      offset?: number;
+    } = {},
+    signal?: AbortSignal,
+  ): Promise<StudioToolsCatalogResponse> => {
+    const url = new URL(`${BACKEND_URL}/api/studio/tools`);
+    if (params.tab) url.searchParams.set('tab', params.tab);
+    if (params.taxonomy) url.searchParams.set('taxonomy', params.taxonomy);
+    if (params.q?.trim()) url.searchParams.set('q', params.q.trim());
+    if (params.customerId && params.customerId !== 'all') {
+      url.searchParams.set('customer_id', params.customerId);
+    }
+    if (params.limit !== undefined) url.searchParams.set('limit', String(params.limit));
+    if (params.offset !== undefined) url.searchParams.set('offset', String(params.offset));
+
+    const res = await fetch(url.toString(), {
+      method: 'GET',
+      credentials: 'include',
+      headers: getHeaders(),
+      signal,
+    });
+    return handleResponse(res, 'Failed to load Tools & MCP catalog');
+  },
+
+  getStudioRuns: async (
+    params: {
+      minutes?: number;
+      workflowId?: string | null;
+      assetType?: 'all' | 'agent' | 'workflow';
+      status?: 'all' | 'completed' | 'failed' | 'running';
+      scope?: 'all' | 'mine';
+      customerId?: string | null;
+      limit?: number;
+      offset?: number;
+    } = {},
+    signal?: AbortSignal,
+  ): Promise<StudioRunsListResponse> => {
+    const url = new URL(`${BACKEND_URL}/api/studio/runs`);
+    if (params.minutes !== undefined) url.searchParams.set('minutes', String(params.minutes));
+    if (params.workflowId && params.workflowId !== 'all') {
+      url.searchParams.set('workflow_id', params.workflowId);
+    }
+    if (params.assetType) url.searchParams.set('asset_type', params.assetType);
+    if (params.status) url.searchParams.set('status', params.status);
+    if (params.scope) url.searchParams.set('scope', params.scope);
+    if (params.customerId && params.customerId !== 'all') {
+      url.searchParams.set('customer_id', params.customerId);
+    }
+    if (params.limit !== undefined) url.searchParams.set('limit', String(params.limit));
+    if (params.offset !== undefined) url.searchParams.set('offset', String(params.offset));
+
+    const res = await fetch(url.toString(), {
+      method: 'GET',
+      credentials: 'include',
+      headers: getHeaders(),
+      signal,
+    });
+    return handleResponse(res, 'Failed to load Studio runs');
+  },
+
+  searchStudio: async (
+    q: string,
+    customerId?: string,
+    signal?: AbortSignal,
+  ): Promise<StudioSearchResponse> => {
+    const url = new URL(`${BACKEND_URL}/api/studio/search`);
+    url.searchParams.set('q', q);
+    if (customerId && customerId !== 'all') {
+      url.searchParams.set('customer_id', customerId);
+    }
+    const res = await fetch(url.toString(), {
+      method: 'GET',
+      credentials: 'include',
+      headers: getHeaders(),
+      signal,
+    });
+    return handleResponse(res, 'Failed to search Studio catalog');
+  },
+
+  pinStudioAsset: async (workflowId: string): Promise<PinAssetResponse> => {
+    const res = await fetch(`${BACKEND_URL}/api/studio/pins`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: getHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ workflow_id: workflowId }),
+    });
+    return handleResponse(res, 'Failed to pin asset');
+  },
+
+  unpinStudioAsset: async (workflowId: string): Promise<PinAssetResponse> => {
+    const res = await fetch(`${BACKEND_URL}/api/studio/pins/${encodeURIComponent(workflowId)}`, {
+      method: 'DELETE',
+      credentials: 'include',
+      headers: getHeaders(),
+    });
+    return handleResponse(res, 'Failed to unpin asset');
+  },
+
+  duplicateWorkflow: async (workflowId: string): Promise<DuplicateWorkflowResponse> => {
+    const res = await fetch(`${BACKEND_URL}/workflows/${encodeURIComponent(workflowId)}/duplicate`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: getHeaders(),
+    });
+    return handleResponse(res, 'Failed to duplicate workflow');
   },
 };

@@ -48,6 +48,7 @@ function AgentBuilderContent() {
   const [agentId, setAgentId] = useState('');
   const [isAgentEnabled, setIsAgentEnabled] = useState(true);
   const [agentName, setAgentName] = useState('Email Channel');
+  const [assetType, setAssetType] = useState<'workflow' | 'agent'>('workflow');
   const [agentCategory, setAgentCategory] = useState('default');
   const [availableCategories, setAvailableCategories] = useState<any[]>(['default']);
   const [agentVersion, setAgentVersion] = useState<number | null>(null);
@@ -563,6 +564,7 @@ function AgentBuilderContent() {
         user_id: userId,
         category: agentCategory,
         is_enabled: isAgentEnabled,
+        asset_type: assetType,
         customer_id: customerId !== null && customerId !== undefined ? String(customerId) : undefined,
       });
 
@@ -622,6 +624,7 @@ function AgentBuilderContent() {
         user_id: userId,
         category: agentCategory,
         is_enabled: isAgentEnabled,
+        asset_type: assetType,
         customer_id: customerId !== null && customerId !== undefined ? String(customerId) : undefined,
       });
 
@@ -776,6 +779,7 @@ function AgentBuilderContent() {
         setEdges(data.edges || []);
         setAgentId(resolvedId);
         setAgentName(data.name || data.id || id);
+        setAssetType(data.asset_type === 'agent' ? 'agent' : 'workflow');
         setAgentCategory(data.category || 'default');
         setIsAgentEnabled(data.is_enabled ?? true);
         setWorkflowOwnerId(data.user_id || null);
@@ -795,6 +799,29 @@ function AgentBuilderContent() {
     },
     [setEdges, setNodes, availableAgentNames, refreshInvocationSpec],
   );
+
+  // STORY-AGENT-001: Deep-link hydration from Studio (?workflowId=:id or ?mode=new&type=agent|workflow)
+  useEffect(() => {
+    const wfIdParam = searchParams?.get('workflowId');
+    const modeParam = searchParams?.get('mode');
+    const typeParam = searchParams?.get('type');
+    if (wfIdParam) {
+      loadAgent(wfIdParam);
+    } else if (modeParam === 'new') {
+      const nextType = typeParam === 'agent' ? 'agent' : 'workflow';
+      setAssetType(nextType);
+      setNodes([]);
+      setEdges([]);
+      setAgentId('');
+      setInvocationSpec(null);
+      setAgentName(nextType === 'agent' ? 'Untitled Agent' : 'Untitled Workflow');
+      setAgentDescription('');
+      setAgentVersion(null);
+      setIsDirty(false);
+      setStatus(nextType === 'agent' ? 'New Agent canvas ready.' : 'New Workflow canvas ready.');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
 
   const handleNewAgent = useCallback(() => {
     if (nodes.length > 0 && !window.confirm('Clear current board and start a new agent?')) {
@@ -1065,6 +1092,7 @@ function AgentBuilderContent() {
         agentId={agentId}
         agentDescription={description}
         agentName={agentName}
+        assetType={assetType}
         agentVersion={agentVersion}
         isAgentEnabled={isAgentEnabled}
         isDirty={isDirty}

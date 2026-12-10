@@ -944,12 +944,18 @@ const normalizeContract = (contract: any): any => {
 
         const cleanPart = part.replace('[]', '');
         if (isLeaf) {
+          const existing = current.properties[cleanPart] || {};
+          // Preserve child-required array if nested children were already attached to this object.
+          const preservedRequired = Array.isArray(existing.required)
+            ? existing.required
+            : fieldSchema.required;
           current.properties[cleanPart] = {
-            ...current.properties[cleanPart],
+            ...existing,
             ...fieldSchema,
+            required: preservedRequired,
           };
           if (fieldSchema.required) {
-            if (!current.required) current.required = [];
+            if (!Array.isArray(current.required)) current.required = [];
             if (!current.required.includes(cleanPart)) {
               current.required.push(cleanPart);
             }
@@ -959,6 +965,14 @@ const normalizeContract = (contract: any): any => {
             current.properties[cleanPart] = {
               type: 'object',
               properties: {},
+              required: [],
+            };
+          } else if (!Array.isArray(current.properties[cleanPart].required)) {
+            // Parent object was previously created as a leaf with boolean `required`; convert to child-key array.
+            current.properties[cleanPart] = {
+              ...current.properties[cleanPart],
+              type: 'object',
+              properties: current.properties[cleanPart].properties || {},
               required: [],
             };
           }
@@ -971,23 +985,7 @@ const normalizeContract = (contract: any): any => {
 
   // Standard JSON schema
   if (parsed.properties || parsed.type === 'object') {
-    const root = { ...parsed };
-    const normalizeNode = (node: any) => {
-      if (!node || typeof node !== 'object') return;
-      if (node.properties && typeof node.properties === 'object') {
-        const reqList = Array.isArray(node.required) ? node.required : [];
-        Object.entries(node.properties).forEach(([k, v]: [string, any]) => {
-          if (v && typeof v === 'object') {
-            if (reqList.includes(k)) {
-              v.required = true;
-            }
-            normalizeNode(v);
-          }
-        });
-      }
-    };
-    normalizeNode(root);
-    return root;
+    return { ...parsed };
   }
 
   // Legacy flat format (e.g. { symbol: "string" })
@@ -1010,6 +1008,7 @@ const buildTreeFromSchema = (schema: any, prefix = ''): ContractTreeNode[] => {
   if (!schema || typeof schema !== 'object') return [];
   const props = schema.properties;
   if (!props || typeof props !== 'object') return [];
+  const parentRequired = Array.isArray(schema.required) ? schema.required : [];
 
   return Object.keys(props).map((key) => {
     const val = props[key];
@@ -1020,7 +1019,7 @@ const buildTreeFromSchema = (schema: any, prefix = ''): ContractTreeNode[] => {
       name: key,
       path,
       type: val.type || 'string',
-      required: Boolean(val.required),
+      required: parentRequired.includes(key) || val.required === true,
       stateable: Boolean(val.stateable || val.state_required),
       isLeaf,
       children: isLeaf ? undefined : buildTreeFromSchema(val, path),

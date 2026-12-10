@@ -13,8 +13,10 @@ Description:
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Edit2, Search, Building2, UserPlus, Trash2 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { customerQueries, roleQueries, userQueries } from '@/lib/queries';
 import { IconMap } from '@/lib/icons';
 
 interface UsersTabProps {
@@ -25,10 +27,7 @@ interface UsersTabProps {
 }
 
 export default function UsersTab({ userId, loginEmail, customerId, userRole }: UsersTabProps) {
-  const [users, setUsers] = useState<any[]>([]);
-  const [rolesList, setRolesList] = useState<any[]>([]);
-  const [customersList, setCustomersList] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
 
   // Search & Filter State (Default: customerId if given, else 'all')
   const [searchQuery, setSearchQuery] = useState('');
@@ -53,70 +52,86 @@ export default function UsersTab({ userId, loginEmail, customerId, userRole }: U
   const [editUserCustomerId, setEditUserCustomerId] = useState<string>(
     customerId !== undefined && customerId !== null ? String(customerId) : 'system',
   );
-  const [updating, setUpdating] = useState(false);
 
-  const fetchUsers = async () => {
-    setLoading(true);
-    try {
-      const targetCid =
-        customerId !== undefined && customerId !== null
-          ? customerId
-          : selectedTenantFilter !== 'all'
-            ? selectedTenantFilter
-            : undefined;
+  // Scope server reads to tenant_admin's customerId (system_admin fetches all and filters locally)
+  const targetCid = customerId !== undefined && customerId !== null ? customerId : undefined;
 
-      const [usrs, rls, custs] = await Promise.all([
-        api.getUsers(targetCid).catch(() => []),
-        api.getRoles(targetCid ? String(targetCid) : undefined).catch(() => []),
-        api.getCustomers().catch(() => []),
-      ]);
-      const safeUsers = Array.isArray(usrs) ? usrs : [];
-      const safeRoles = Array.isArray(rls) ? rls : [];
-      const safeCusts = Array.isArray(custs) ? custs : [];
+  const usersQuery = useQuery(userQueries.list(targetCid));
+  const rolesQuery = useQuery(roleQueries.list(targetCid ? String(targetCid) : undefined));
+  const customersQuery = useQuery(customerQueries.list());
 
-      setUsers(safeUsers);
-      setRolesList(safeRoles);
-      setCustomersList(safeCusts);
-      if (safeRoles.length > 0 && !newUserRoleId) {
-        setNewUserRoleId(String(safeRoles[0].id));
-      }
-      if (safeCusts.length > 0 && !newUserCustomerId) {
-        setNewUserCustomerId(customerId ? String(customerId) : String(safeCusts[0].id));
-      }
-    } catch (err) {
-      console.error('Failed to fetch users, roles, or customers', err);
-      setUsers([]);
-      setRolesList([]);
-      setCustomersList([]);
-    } finally {
-      setLoading(false);
+  const users = Array.isArray(usersQuery.data) ? usersQuery.data : [];
+  const rolesList = Array.isArray(rolesQuery.data) ? rolesQuery.data : [];
+  const customersList = Array.isArray(customersQuery.data) ? customersQuery.data : [];
+  const loading = usersQuery.isPending;
+
+  // Populate modal defaults once cached roles/customers arrive
+  useEffect(() => {
+    if (rolesList.length > 0 && !newUserRoleId) {
+      setNewUserRoleId(String(rolesList[0].id));
     }
-  };
+  }, [rolesList, newUserRoleId]);
 
   useEffect(() => {
-    fetchUsers();
-  }, []);
+    if (customersList.length > 0 && !newUserCustomerId) {
+      setNewUserCustomerId(customerId ? String(customerId) : String(customersList[0].id));
+    }
+  }, [customersList, newUserCustomerId, customerId]);
 
-  const handleAddUser = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      const selectedRole = rolesList.find((r) => String(r.id) === String(newUserRoleId));
-      await api.createUser({
-        name: newUserName,
-        email: newUserEmail,
-        password: newUserPassword,
-        role: selectedRole ? selectedRole.role_type : newUserRoleId || 'tenant_user',
-        role_id: selectedRole ? selectedRole.id : newUserRoleId || undefined,
-        customer_id: newUserCustomerId ? String(newUserCustomerId) : undefined,
-      });
+  const createUserMutation = useMutation({
+    mutationFn: (payload: Record<string, any>) => api.createUser(payload),
+    onSuccess: () => {
       setShowAddUserModal(false);
       setNewUserName('');
       setNewUserEmail('');
       setNewUserPassword('');
-      fetchUsers();
-    } catch (err: any) {
+      queryClient.invalidateQueries({ queryKey: userQueries.all() });
+    },
+    onError: (err: any) => {
       alert('Failed to add user: ' + err.message);
-    }
+    },
+  });
+
+  const updateUserRoleMutation = useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: { name?: string; role?: string; role_id?: string; customer_id?: string | number | null };
+    }) => api.updateUserRole(id, payload),
+    onSuccess: () => {
+      setShowEditUserModal(false);
+      queryClient.invalidateQueries({ queryKey: userQueries.all() });
+    },
+    onError: (err: any) => {
+      alert('Failed to update user role: ' + err.message);
+    },
+  });
+
+  const deleteUserMutation = useMutation({
+    mutationFn: (id: number) => api.deleteUser(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: userQueries.all() });
+    },
+    onError: (err: any) => {
+      alert('Failed to delete user: ' + err.message);
+    },
+  });
+
+  const updating = updateUserRoleMutation.isPending;
+
+  const handleAddUser = (e: React.FormEvent) => {
+    e.preventDefault();
+    const selectedRole = rolesList.find((r) => String(r.id) === String(newUserRoleId));
+    createUserMutation.mutate({
+      name: newUserName,
+      email: newUserEmail,
+      password: newUserPassword,
+      role: selectedRole ? selectedRole.role_type : newUserRoleId || 'tenant_user',
+      role_id: selectedRole ? selectedRole.id : newUserRoleId || undefined,
+      customer_id: newUserCustomerId ? String(newUserCustomerId) : undefined,
+    });
   };
 
   const handleOpenEditUserModal = (user: any) => {
@@ -134,27 +149,21 @@ export default function UsersTab({ userId, loginEmail, customerId, userRole }: U
     setShowEditUserModal(true);
   };
 
-  const handleSaveUserRole = async (e: React.FormEvent) => {
+  const handleSaveUserRole = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingUser) return;
-    setUpdating(true);
-    try {
-      const selectedRole = rolesList.find((r) => String(r.id) === String(editUserRoleId));
-      await api.updateUserRole(editingUser.id, {
+    const selectedRole = rolesList.find((r) => String(r.id) === String(editUserRoleId));
+    updateUserRoleMutation.mutate({
+      id: editingUser.id,
+      payload: {
         role: selectedRole ? selectedRole.role_type : editUserRoleId,
         role_id: selectedRole ? selectedRole.id : editUserRoleId,
         customer_id: editUserCustomerId === 'system' ? null : editUserCustomerId,
-      });
-      setShowEditUserModal(false);
-      fetchUsers();
-    } catch (err: any) {
-      alert('Failed to update user role: ' + err.message);
-    } finally {
-      setUpdating(false);
-    }
+      },
+    });
   };
 
-  const handleDeleteUser = async (targetUser: any) => {
+  const handleDeleteUser = (targetUser: any) => {
     if (String(targetUser.id) === String(userId)) {
       alert('You cannot delete your own account.');
       return;
@@ -164,12 +173,7 @@ export default function UsersTab({ userId, loginEmail, customerId, userRole }: U
       return;
     }
 
-    try {
-      await api.deleteUser(targetUser.id);
-      fetchUsers();
-    } catch (err: any) {
-      alert('Failed to delete user: ' + err.message);
-    }
+    deleteUserMutation.mutate(targetUser.id);
   };
 
   // Filtered Users List

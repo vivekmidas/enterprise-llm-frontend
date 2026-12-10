@@ -1,9 +1,22 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, getHeaders } from '@/lib/api';
+import { customerQueries } from '@/lib/queries';
 import { IconMap } from '@/lib/icons';
-import { RefreshCw, Plus, Users, X, Info } from 'lucide-react';
+import {
+  RefreshCw,
+  Plus,
+  Users,
+  X,
+  Info,
+  Lock,
+  Unlock,
+  Trash2,
+  Settings,
+  UserPlus,
+} from 'lucide-react';
 
 /** Lightweight value selector for source-type properties in customer config.
  *  Admin sets the URL on the property definition; users just pick values here. */
@@ -253,12 +266,20 @@ const getRelevantRolesForDomains = (
 };
 
 export default function CustomersTab() {
-  const [customers, setCustomers] = useState<any[]>([]);
+  const queryClient = useQueryClient();
+  const customersQuery = useQuery(customerQueries.list());
+  const systemSettingsQuery = useQuery(customerQueries.systemSettings());
+  const customers: any[] = customersQuery.data ?? [];
+  const allowBulkTenantDelete = Boolean(systemSettingsQuery.data?.allow_bulk_tenant_delete);
+
   const [loading, setLoading] = useState(true);
   const [users, setUsers] = useState<any[]>([]);
   const [agents, setAgents] = useState<any[]>([]);
   /* BLOCK COMMENT: DYNAMIC DOMAIN SCHEMAS STATE FROM REGISTRY */
   const [domainSchemas, setDomainSchemas] = useState<any[]>([]);
+
+  // Bulk tenant selection state (development environments only when enabled via config.py)
+  const [selectedCustomerIds, setSelectedCustomerIds] = useState<string[]>([]);
 
   // Selected Customer detail states
   const [selectedCustomer, setSelectedCustomer] = useState<any | null>(null);
@@ -279,6 +300,7 @@ export default function CustomersTab() {
   const [editCustomerAllowedDomains, setEditCustomerAllowedDomains] = useState<string[]>([]);
   const [editBrandPrimary, setEditBrandPrimary] = useState('#4f46e5');
   const [editBrandSecondary, setEditBrandSecondary] = useState('#e0e7ff');
+  const [editCustomerIsProtected, setEditCustomerIsProtected] = useState(false);
 
   const [customerNodes, setCustomerNodes] = useState<any[]>([]);
   const [customerNodesLoading, setCustomerNodesLoading] = useState(false);
@@ -323,6 +345,42 @@ export default function CustomersTab() {
   const [nodeSearchQuery, setNodeSearchQuery] = useState('');
   const [nodeViewMode, setNodeViewMode] = useState<'grid' | 'list'>('grid');
 
+  /** Built-in system accounts cannot be deleted via UI or API. */
+  const isSystemCustomer = (c: any): boolean => {
+    const name = (c?.name || '').trim().toLowerCase();
+    const domain = (c?.domain || '').trim().toLowerCase();
+    return (
+      c?.id === 0 ||
+      name === 'system' ||
+      name === 'system account' ||
+      name === 'system_account' ||
+      domain === 'system' ||
+      domain === 'system_account'
+    );
+  };
+
+  /** True when a tenant is protected by is_protected or is a built-in system account. */
+  const isTenantProtected = (c: any): boolean => Boolean(c?.is_protected) || isSystemCustomer(c);
+
+  /** Tenants eligible for Select-All bulk deletion (always excludes protected & system tenants). */
+  const deletableCustomers = useMemo(
+    () => customers.filter((c) => !isTenantProtected(c)),
+    [customers],
+  );
+
+  const allDeletableSelected =
+    deletableCustomers.length > 0 &&
+    deletableCustomers.every((c) => selectedCustomerIds.includes(c.id));
+
+  // Prune selection if a tenant is deleted or locked after a cache refresh
+  useEffect(() => {
+    const deletableIdSet = new Set(deletableCustomers.map((c) => c.id));
+    setSelectedCustomerIds((prev) => {
+      const next = prev.filter((id) => deletableIdSet.has(id));
+      return next.length === prev.length ? prev : next;
+    });
+  }, [deletableCustomers]);
+
   /* BLOCK COMMENT: DOMAIN LABEL RESOLVER FROM DOMAIN_SCHEMAS */
   const getDomainLabel = (domId: string) => {
     const schema = domainSchemas.find((s: any) => s.id === domId || s.domain_key === domId);
@@ -332,8 +390,7 @@ export default function CustomersTab() {
   const fetchInitialData = async () => {
     setLoading(true);
     try {
-      const custs = await api.getCustomers().catch(() => []);
-      setCustomers(custs || []);
+      await queryClient.invalidateQueries({ queryKey: customerQueries.all() });
       const usrs = await api.getUsers().catch(() => []);
       setUsers(usrs || []);
       const nodesRes = (await api.getNodes().catch(() => ({ agents: [] }))) as any;
@@ -351,6 +408,58 @@ export default function CustomersTab() {
   useEffect(() => {
     fetchInitialData();
   }, []);
+
+  /** Toggle tenant is_protected lock state via TanStack Query mutation. */
+  const toggleProtectionMutation = useMutation({
+    mutationFn: ({ id, isProtected }: { id: string; isProtected: boolean }) =>
+      api.updateCustomer(id, { is_protected: isProtected }),
+    onSuccess: (updated) => {
+      if (selectedCustomer && updated?.id === selectedCustomer.id) {
+        setSelectedCustomer(updated);
+      }
+      queryClient.invalidateQueries({ queryKey: customerQueries.all() });
+    },
+    onError: (err: any) => {
+      alert('Failed to update tenant protection: ' + (err?.message || 'Unknown error'));
+    },
+  });
+
+  /** Delete a single unprotected tenant via TanStack Query mutation. */
+  const deleteCustomerMutation = useMutation({
+    mutationFn: (id: string) => api.deleteCustomer(id),
+    onSuccess: (_data, deletedId) => {
+      if (selectedCustomer?.id === deletedId) {
+        setSelectedCustomer(null);
+      }
+      setSelectedCustomerIds((prev) => prev.filter((id) => id !== deletedId));
+      queryClient.invalidateQueries({ queryKey: customerQueries.all() });
+      fetchInitialData();
+    },
+    onError: (err: any) => {
+      alert('Failed to delete customer: ' + (err?.message || 'Unknown error'));
+    },
+  });
+
+  /** Bulk delete selected unprotected tenants (dev environments only). */
+  const bulkDeleteCustomersMutation = useMutation({
+    mutationFn: (customerIds: string[]) => api.bulkDeleteCustomers(customerIds),
+    onSuccess: (result) => {
+      setSelectedCustomerIds([]);
+      queryClient.invalidateQueries({ queryKey: customerQueries.all() });
+      fetchInitialData();
+      if (result.skipped && result.skipped.length > 0) {
+        const skippedSummary = result.skipped
+          .map((s) => `${s.name || s.id}: ${s.reason}`)
+          .join('\n');
+        alert(
+          `Deleted ${result.deleted_ids.length} tenant(s). Skipped ${result.skipped.length} protected/exempt tenant(s):\n${skippedSummary}`,
+        );
+      }
+    },
+    onError: (err: any) => {
+      alert('Failed to bulk delete tenants: ' + (err?.message || 'Unknown error'));
+    },
+  });
 
   const handleTogglePlugins = async (customer: any) => {
     try {
@@ -472,6 +581,7 @@ export default function CustomersTab() {
         custom_plugins_enabled: editCustomerPluginsEnabled,
         plugin_storage_path: editCustomerPluginsEnabled ? editCustomerStoragePath : null,
         allowed_domains: editCustomerAllowedDomains,
+        is_protected: editCustomerIsProtected,
         settings: updatedSettings,
       });
       setSelectedCustomer(updated);
@@ -536,19 +646,47 @@ export default function CustomersTab() {
     }
   };
 
-  const handleDeleteCustomer = async (id: string) => {
+  const handleDeleteCustomer = (customer: any) => {
+    if (isTenantProtected(customer)) {
+      return;
+    }
     if (
       !confirm(
-        'Are you sure you want to delete this customer? This will also delete all of their users.',
+        `Are you sure you want to delete "${customer.name}"? This will also delete all of their users.`,
       )
     )
       return;
-    try {
-      await api.deleteCustomer(id);
-      fetchInitialData();
-    } catch (err: any) {
-      alert('Failed to delete customer: ' + err.message);
+    deleteCustomerMutation.mutate(customer.id);
+  };
+
+  const handleToggleSelectAll = () => {
+    if (allDeletableSelected) {
+      setSelectedCustomerIds([]);
+    } else {
+      // Only select unprotected, non-system tenants; protected tenants stay exempted
+      setSelectedCustomerIds(deletableCustomers.map((c) => c.id));
     }
+  };
+
+  const handleToggleSelectCustomer = (customer: any) => {
+    if (isTenantProtected(customer)) return;
+    setSelectedCustomerIds((prev) =>
+      prev.includes(customer.id)
+        ? prev.filter((id) => id !== customer.id)
+        : [...prev, customer.id],
+    );
+  };
+
+  const handleBulkDeleteSelected = () => {
+    if (selectedCustomerIds.length === 0) return;
+    if (
+      !confirm(
+        `Are you sure you want to delete ${selectedCustomerIds.length} selected tenant(s)? Protected tenants are always exempted.`,
+      )
+    ) {
+      return;
+    }
+    bulkDeleteCustomersMutation.mutate(selectedCustomerIds);
   };
 
   const handleDeleteUser = async (targetUser: any) => {
@@ -767,7 +905,7 @@ export default function CustomersTab() {
     );
   };
 
-  if (loading) {
+  if (loading && customersQuery.isPending) {
     return <div className="p-8 text-center text-gray-400 text-sm">Loading tenants registry...</div>;
   }
 
@@ -791,6 +929,15 @@ export default function CustomersTab() {
                     style={{ backgroundColor: selectedCustomer.color_schema || '#2563eb' }}
                   ></span>
                   {selectedCustomer.name}
+                  {isTenantProtected(selectedCustomer) && (
+                    <span
+                      title="Tenant is protected"
+                      data-testid="detail-protected-badge"
+                      className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700 border border-amber-200"
+                    >
+                      <Lock className="h-3 w-3" /> Protected
+                    </span>
+                  )}
                 </h3>
               </div>
               {selectedCustomer.id} | {selectedCustomer.domain}
@@ -807,6 +954,7 @@ export default function CustomersTab() {
                   setEditCustomerPluginsEnabled(selectedCustomer.custom_plugins_enabled || false);
                   setEditCustomerStoragePath(selectedCustomer.plugin_storage_path || '');
                   setEditCustomerAllowedDomains(selectedCustomer.allowed_domains || []);
+                  setEditCustomerIsProtected(Boolean(selectedCustomer.is_protected));
                   setEditBrandPrimary(
                     selectedCustomer.settings?.brand_theme?.primary ||
                       selectedCustomer.color_schema ||
@@ -822,19 +970,29 @@ export default function CustomersTab() {
                 Edit
               </button>
 
-              {selectedCustomer.id !== 0 && (
-                <button
-                  onClick={() => {
-                    if (confirm('Are you sure you want to delete this customer?')) {
-                      handleDeleteCustomer(selectedCustomer.id);
-                      setSelectedCustomer(null);
-                    }
-                  }}
-                  className="inline-flex items-center gap-2 rounded-lg bg-red-655 px-4 py-2 text-sm font-semibold text-white hover:bg-red-755 shadow-sm cursor-pointer"
-                >
-                  Delete
-                </button>
-              )}
+              <button
+                type="button"
+                disabled={isTenantProtected(selectedCustomer) || deleteCustomerMutation.isPending}
+                title={
+                  isTenantProtected(selectedCustomer)
+                    ? 'Tenant is protected'
+                    : 'Delete Tenant'
+                }
+                aria-label={
+                  isTenantProtected(selectedCustomer)
+                    ? `Delete ${selectedCustomer.name} (protected)`
+                    : `Delete ${selectedCustomer.name}`
+                }
+                onClick={() => handleDeleteCustomer(selectedCustomer)}
+                className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold shadow-sm transition-colors ${
+                  isTenantProtected(selectedCustomer)
+                    ? 'bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed'
+                    : 'bg-red-600 text-white hover:bg-red-700 cursor-pointer'
+                }`}
+              >
+                <Trash2 className="h-4 w-4" />
+                Delete
+              </button>
             </div>
           </div>
 
@@ -1024,6 +1182,26 @@ export default function CustomersTab() {
                     </div>
                   )}
 
+                  <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-4 flex items-center justify-between gap-4">
+                    <div>
+                      <span className="block text-xs font-bold uppercase text-amber-800">
+                        Tenant Deletion Protection
+                      </span>
+                      <p className="text-xs text-gray-600 mt-0.5">
+                        When protected, this tenant cannot be deleted individually or via bulk Select All.
+                      </p>
+                    </div>
+                    <label className="inline-flex items-center gap-2 cursor-pointer text-sm font-semibold text-gray-800">
+                      <input
+                        type="checkbox"
+                        checked={editCustomerIsProtected}
+                        onChange={(e) => setEditCustomerIsProtected(e.target.checked)}
+                        className="rounded text-amber-600 focus:ring-amber-500 h-4 w-4"
+                      />
+                      Protected
+                    </label>
+                  </div>
+
                   <div className="flex gap-2 pt-2">
                     <button
                       type="submit"
@@ -1119,6 +1297,61 @@ export default function CustomersTab() {
                         </div>
                       )}
                     </div>
+                  </div>
+
+                  {/* STORY-TENANT-PROTECT-001: Tenant Protection Lock / Unlock Control inside Details & Info */}
+                  <div
+                    data-testid="tenant-protection-panel"
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl border border-gray-200 bg-gray-50/70 p-4"
+                  >
+                    <div className="space-y-1">
+                      <span className="block text-[10px] text-gray-500 uppercase font-bold tracking-wider">
+                        Tenant Protection
+                      </span>
+                      <div className="flex items-center gap-2">
+                        {selectedCustomer.is_protected ? (
+                          <span className="inline-flex items-center gap-1.5 rounded-md bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-700 border border-amber-200">
+                            <Lock className="h-3.5 w-3.5" /> Protected (Locked)
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700 border border-slate-200">
+                            <Unlock className="h-3.5 w-3.5" /> Unprotected (Unlocked)
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-gray-500">
+                        {selectedCustomer.is_protected
+                          ? 'This tenant is locked and cannot be deleted from single or bulk actions until unlocked.'
+                          : 'This tenant is unlocked and can be deleted by a System Admin.'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={toggleProtectionMutation.isPending}
+                      onClick={() =>
+                        toggleProtectionMutation.mutate({
+                          id: selectedCustomer.id,
+                          isProtected: !selectedCustomer.is_protected,
+                        })
+                      }
+                      className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold shadow-sm transition-colors cursor-pointer disabled:opacity-50 ${
+                        selectedCustomer.is_protected
+                          ? 'border border-amber-300 bg-white text-amber-800 hover:bg-amber-50'
+                          : 'bg-amber-600 text-white hover:bg-amber-700'
+                      }`}
+                    >
+                      {selectedCustomer.is_protected ? (
+                        <>
+                          <Unlock className="h-4 w-4" />
+                          {toggleProtectionMutation.isPending ? 'Updating...' : 'Unlock Tenant'}
+                        </>
+                      ) : (
+                        <>
+                          <Lock className="h-4 w-4" />
+                          {toggleProtectionMutation.isPending ? 'Updating...' : 'Lock Tenant'}
+                        </>
+                      )}
+                    </button>
                   </div>
                 </div>
               )}
@@ -1417,22 +1650,51 @@ export default function CustomersTab() {
         </div>
       ) : (
         <section className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <IconMap.users className="h-5 w-5 text-gray-400" />
               <h2 className="text-xl font-semibold text-black">Customer Management</h2>
             </div>
-            <button
-              onClick={() => setShowAddCustomerModal(true)}
-              className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 shadow-sm transition-all cursor-pointer"
-            >
-              <IconMap.plus className="h-4 w-4" /> Add Customer
-            </button>
+            <div className="flex items-center gap-2">
+              {allowBulkTenantDelete && selectedCustomerIds.length > 0 && (
+                <button
+                  type="button"
+                  disabled={bulkDeleteCustomersMutation.isPending}
+                  onClick={handleBulkDeleteSelected}
+                  className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 shadow-sm transition-all cursor-pointer disabled:opacity-50"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  {bulkDeleteCustomersMutation.isPending
+                    ? 'Deleting...'
+                    : `Delete Selected (${selectedCustomerIds.length})`}
+                </button>
+              )}
+              <button
+                onClick={() => setShowAddCustomerModal(true)}
+                className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 shadow-sm transition-all cursor-pointer"
+              >
+                <IconMap.plus className="h-4 w-4" /> Add Customer
+              </button>
+            </div>
           </div>
           <div className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden animate-fade-in">
             <table className="w-full text-left">
               <thead className="bg-gray-50 border-b border-gray-200">
                 <tr>
+                  {allowBulkTenantDelete && (
+                    <th className="w-10 px-4 py-3 text-xs text-gray-500 uppercase font-bold">
+                      <input
+                        type="checkbox"
+                        aria-label="Select all deletable tenants"
+                        data-testid="select-all-tenants-checkbox"
+                        checked={allDeletableSelected}
+                        disabled={deletableCustomers.length === 0}
+                        onChange={handleToggleSelectAll}
+                        title="Select all unprotected tenants (protected tenants are exempted)"
+                        className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+                      />
+                    </th>
+                  )}
                   <th className="px-4 py-3 text-xs text-gray-500 uppercase font-bold">
                     Plugin Name
                   </th>
@@ -1448,113 +1710,162 @@ export default function CustomersTab() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200">
-                {customers.map((c, i) => (
-                  <tr
-                    key={i}
-                    onClick={() => {
-                      setSelectedCustomer(c);
-                      setCustomerDetailTab('details');
-                    }}
-                    className="hover:bg-gray-50 cursor-pointer transition-colors"
-                  >
-                    <td className="px-4 py-3 text-sm text-black font-medium flex items-center gap-3">
-                      <span
-                        className="h-2.5 w-2.5 rounded-full"
-                        style={{ backgroundColor: c.color_schema || '#2563eb' }}
-                      ></span>
-                      {c.name}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-gray-600">
-                      {c.domain ? (
-                        <span className="px-2 py-0.5 rounded text-xs font-semibold bg-gray-100 text-gray-700">
-                          {getDomainLabel(c.domain) || c.domain}
-                        </span>
-                      ) : (
-                        <span className="text-xs text-gray-400 italic">None</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-sm" onClick={(e) => e.stopPropagation()}>
-                      <label className="relative inline-flex items-center cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={c.custom_plugins_enabled || false}
-                          onChange={() => handleTogglePlugins(c)}
-                          className="sr-only peer"
-                        />
-                        <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary"></div>
-                      </label>
-                    </td>
-                    <td
-                      className="px-4 py-3 text-sm text-gray-600"
-                      onClick={(e) => e.stopPropagation()}
+                {customers.map((c, i) => {
+                  const locked = isTenantProtected(c);
+                  const isSelected = selectedCustomerIds.includes(c.id);
+                  return (
+                    <tr
+                      key={c.id || i}
+                      onClick={() => {
+                        setSelectedCustomer(c);
+                        setCustomerDetailTab('details');
+                      }}
+                      className="hover:bg-gray-50 cursor-pointer transition-colors"
                     >
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs">
-                          {c.plugin_storage_path || 'Default'}
-                        </span>
-                        <button
-                          onClick={() => handleUpdateStoragePath(c)}
-                          className="p-1 hover:bg-gray-100 rounded text-gray-400 hover:text-gray-600 cursor-pointer"
-                          title="Edit Storage Path"
+                      {allowBulkTenantDelete && (
+                        <td
+                          className="w-10 px-4 py-3"
+                          onClick={(e) => e.stopPropagation()}
                         >
-                          ✏️
-                        </button>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-sm">
-                      <span
-                        className={`px-2 py-0.5 rounded text-xs font-bold uppercase ${
-                          c.status === 'active'
-                            ? 'bg-green-50 text-green-700'
-                            : 'bg-red-50 text-red-700'
-                        }`}
-                      >
-                        {c.status}
-                      </span>
-                    </td>
-                    <td
-                      className="px-4 py-3 text-sm flex gap-3"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <button
-                        onClick={() => {
-                          setSelectedCustomerIdForUser(c.id);
-                          const roles = getRelevantRolesForDomains(
-                            c?.allowed_domains,
-                            domainSchemas,
-                            c?.domain,
-                          );
-                          setCustomerUserRole(roles[0]?.role_type || 'tenant_user');
-                          setShowAddCustomerUserModal(true);
-                        }}
-                        className="text-bg-primary hover:text-blue-800 font-semibold cursor-pointer"
-                      >
-                        Add User
-                      </button>
-                      <button
-                        onClick={() => handleManageCustomerNodes(c)}
-                        className="text-indigo-600 hover:text-indigo-800 font-semibold cursor-pointer"
-                      >
-                        Manage Nodes
-                      </button>
-                      {c.id !== 0 &&
-                        c.name?.toLowerCase() !== 'system' &&
-                        c.name?.toLowerCase() !== 'system account' &&
-                        c.name?.toLowerCase() !== 'system_account' &&
-                        c.domain?.toLowerCase() !== 'system' && (
-                          <button
-                            onClick={() => handleDeleteCustomer(c.id)}
-                            className="text-red-900 hover:text-red-750 font-normal cursor-pointer"
+                          <input
+                            type="checkbox"
+                            aria-label={`Select ${c.name}`}
+                            checked={isSelected}
+                            disabled={locked}
+                            onChange={() => handleToggleSelectCustomer(c)}
+                            title={
+                              locked
+                                ? 'Protected tenant is exempted from bulk deletion'
+                                : `Select ${c.name}`
+                            }
+                            className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+                          />
+                        </td>
+                      )}
+                      <td className="px-4 py-3 text-sm text-black font-medium flex items-center gap-2.5">
+                        <span
+                          className="h-2.5 w-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: c.color_schema || '#2563eb' }}
+                        ></span>
+                        <span>{c.name}</span>
+                        {locked && (
+                          <span
+                            title="Tenant is protected"
+                            aria-label="Protected tenant"
+                            data-testid="tenant-protected-lock"
+                            className="inline-flex items-center gap-1 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 border border-amber-200"
                           >
-                            Delete
-                          </button>
+                            <Lock className="h-3 w-3" />
+                          </span>
                         )}
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                      <td className="px-4 py-3 text-sm text-gray-600">
+                        {c.domain ? (
+                          <span className="px-2 py-0.5 rounded text-xs font-semibold bg-gray-100 text-gray-700">
+                            {getDomainLabel(c.domain) || c.domain}
+                          </span>
+                        ) : (
+                          <span className="text-xs text-gray-400 italic">None</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-sm" onClick={(e) => e.stopPropagation()}>
+                        <label className="relative inline-flex items-center cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={c.custom_plugins_enabled || false}
+                            onChange={() => handleTogglePlugins(c)}
+                            className="sr-only peer"
+                          />
+                          <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary"></div>
+                        </label>
+                      </td>
+                      <td
+                        className="px-4 py-3 text-sm text-gray-600"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-xs">
+                            {c.plugin_storage_path || 'Default'}
+                          </span>
+                          <button
+                            onClick={() => handleUpdateStoragePath(c)}
+                            className="p-1 hover:bg-gray-100 rounded text-gray-400 hover:text-gray-600 cursor-pointer"
+                            title="Edit Storage Path"
+                          >
+                            ✏️
+                          </button>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 text-sm">
+                        <span
+                          className={`px-2 py-0.5 rounded text-xs font-bold uppercase ${
+                            c.status === 'active'
+                              ? 'bg-green-50 text-green-700'
+                              : 'bg-red-50 text-red-700'
+                          }`}
+                        >
+                          {c.status}
+                        </span>
+                      </td>
+                      <td
+                        className="px-4 py-3 text-sm"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedCustomerIdForUser(c.id);
+                              const roles = getRelevantRolesForDomains(
+                                c?.allowed_domains,
+                                domainSchemas,
+                                c?.domain,
+                              );
+                              setCustomerUserRole(roles[0]?.role_type || 'tenant_user');
+                              setShowAddCustomerUserModal(true);
+                            }}
+                            title="Add User"
+                            aria-label={`Add User to ${c.name}`}
+                            className="inline-flex items-center justify-center rounded-lg p-1.5 text-blue-600 hover:bg-blue-50 hover:text-blue-800 transition-colors cursor-pointer"
+                          >
+                            <UserPlus className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleManageCustomerNodes(c)}
+                            title="Manage Nodes"
+                            aria-label={`Manage Nodes for ${c.name}`}
+                            className="inline-flex items-center justify-center rounded-lg p-1.5 text-indigo-600 hover:bg-indigo-50 hover:text-indigo-800 transition-colors cursor-pointer"
+                          >
+                            <Settings className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={locked || deleteCustomerMutation.isPending}
+                            onClick={() => handleDeleteCustomer(c)}
+                            title={locked ? 'Tenant is protected' : 'Delete Tenant'}
+                            aria-label={
+                              locked ? `Delete ${c.name} (protected)` : `Delete ${c.name}`
+                            }
+                            className={`inline-flex items-center justify-center rounded-lg p-1.5 transition-colors ${
+                              locked
+                                ? 'text-gray-300 cursor-not-allowed'
+                                : 'text-red-600 hover:bg-red-50 hover:text-red-800 cursor-pointer'
+                            }`}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
                 {customers.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="py-12 text-center text-gray-500 text-sm font-medium">
+                    <td
+                      colSpan={allowBulkTenantDelete ? 7 : 6}
+                      className="py-12 text-center text-gray-500 text-sm font-medium"
+                    >
                       No customers configured. Click "Add Customer" to configure the first tenant.
                     </td>
                   </tr>

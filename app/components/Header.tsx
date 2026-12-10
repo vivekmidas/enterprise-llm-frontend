@@ -3,76 +3,55 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
-import { Workflow, LogOut, User, Github, Shield, ArrowLeftRight } from 'lucide-react';
-import { api } from '@/lib/api'; // Assuming api.logout() clears the cookie
-import { hasPermissionScope, loadRoutePermissionsFromDB } from '@/lib/config/route_permissions';
-
-// Helper to get a cookie value by name
-const getCookie = (name: string) => {
-  if (typeof document === 'undefined') return null; // Ensure this runs only on the client-side
-  const nameEQ = name + '=';
-  const ca = document.cookie.split(';');
-  for (let i = 0; i < ca.length; i++) {
-    let c = ca[i];
-    while (c.charAt(0) === ' ') c = c.substring(1, c.length);
-    if (c.indexOf(nameEQ) === 0) return c.substring(nameEQ.length, c.length);
-  }
-  return null;
-};
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Workflow, LogOut, User, Shield, ArrowLeftRight, LayoutDashboard } from 'lucide-react';
+import { api, hasAuthTokenHint, setAccessToken } from '@/lib/api';
+import { authQueries } from '@/lib/queries';
+import { hasPermissionScope } from '@/lib/config/route_permissions';
 
 export default function Header() {
   const router = useRouter();
   const pathname = usePathname();
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [userName, setUserName] = useState<string | null>(null);
-  const [userRole, setUserRole] = useState<string | null>(null); // New state for user role
-  const [userId, setUserId] = useState<string | null>(null); // New state for user ID
-  const [userPermissions, setUserPermissions] = useState<string[]>([]);
+  const queryClient = useQueryClient();
+
+  // Client-only hint so public pages avoid firing /auth/me when logged out
+  const [hasToken, setHasToken] = useState(false);
 
   useEffect(() => {
-    loadRoutePermissionsFromDB().catch(console.error);
-    const checkAuth = async () => {
-      const token = getCookie('token')|| getCookie('gateway-api-key'); // Read token from cookie
-      setIsAuthenticated(!!token);
-      if (token) {
-        try {
-          const userData = await api.getCurrentUser();
-          setUserName(userData.name);
-          setUserRole(userData.role);
-          setUserId(userData.id);
-          setUserPermissions(userData.permissions || []);
-        } catch (err) {
-          console.error('Failed to fetch user in Header:', err);
-          setUserName(null);
-          setUserRole(null);
-          setUserId(null);
-          setUserPermissions([]);
-          setIsAuthenticated(false);
-          document.cookie = 'token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax';
-        }
-      } else {
-        setUserName(null);
-        setUserRole(null);
-        setUserId(null);
-        setUserPermissions([]);
-      }
+    const syncAuthHint = () => {
+      setHasToken(hasAuthTokenHint());
     };
-
-    checkAuth();
-    // Listen for storage changes to sync auth state across tabs
-    window.addEventListener('storage', checkAuth);
-    return () => window.removeEventListener('storage', checkAuth);
+    syncAuthHint();
+    // Sync auth state across browser tabs via storage events
+    window.addEventListener('storage', syncAuthHint);
+    return () => window.removeEventListener('storage', syncAuthHint);
   }, [pathname]);
 
-  const handleLogout = () => {
-    api.logout();
-    setIsAuthenticated(false);
-    setUserName(null);
-    setUserRole(null);
-    setUserId(null);
-    // Clear auth-related items from cookie and localStorage on logout
-    document.cookie = 'token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC; SameSite=Lax';
+  // Shared cached queries — deduplicated with AdminLayout, AdminSidebar, and subpages
+  useQuery(authQueries.routePermissions());
+  const meQuery = useQuery(authQueries.me(hasToken));
 
+  // Clear invalid/expired token cookie if /auth/me rejects credentials
+  useEffect(() => {
+    if (meQuery.isError) {
+      setAccessToken(null);
+      setHasToken(false);
+    }
+  }, [meQuery.isError]);
+
+  const userData = hasToken && !meQuery.isError ? meQuery.data : null;
+  const isAuthenticated = Boolean(hasToken && !meQuery.isError && userData?.id);
+  const userName: string | null = userData?.name ?? null;
+  const userRole: string | null = userData?.role ?? null;
+  const userId: string | null = userData?.id ?? null;
+  const userPermissions: string[] = userData?.permissions ?? [];
+
+  const handleLogout = async () => {
+    await api.logout();
+    // Wipe cached server data so private tenant records never leak across accounts
+    queryClient.clear();
+    setAccessToken(null);
+    setHasToken(false);
     router.push('/login');
   };
 
@@ -104,12 +83,19 @@ export default function Header() {
     (userRole || '').toLowerCase() === 'workflow_designer' ||
     (hasWorkflowView && hasWorkflowDesign);
 
-  const canSwitchRole = hasAdminRights && hasDesignerRights;
+  const hasStudioRights =
+    hasDesignerRights ||
+    hasPermissionScope(userPermissions, 'studio:hub:view') ||
+    hasPermissionScope(userPermissions, 'studio:*:*');
+
+  const canSwitchRole = hasAdminRights && hasStudioRights;
   const isAdminPath = pathname?.startsWith('/admin');
+  const isStudioPath = pathname?.startsWith('/studio');
+  const isBuilderPath = pathname?.startsWith('/workflow-builder');
 
   const handleToggleRole = () => {
     if (isAdminPath) {
-      router.push('/workflow-builder');
+      router.push('/studio');
     } else {
       router.push('/admin');
     }
@@ -144,27 +130,40 @@ export default function Header() {
               Relative positioning only, responsive design.
               ===============================================================================
               */}
+              {hasStudioRights && isBuilderPath && (
+                <Link
+                  href="/studio"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all duration-200 bg-white hover:bg-violet-50 border-gray-200 text-gray-700 hover:border-violet-300 hover:text-violet-700 shadow-xs"
+                  title="Return to Studio Control Panel (/studio)"
+                >
+                  <LayoutDashboard className="h-3.5 w-3.5 text-violet-600 shrink-0" />
+                  <span className="hidden sm:inline">Studio</span>
+                </Link>
+              )}
+
               {canSwitchRole && (
                 <button
                   type="button"
                   onClick={handleToggleRole}
                   title={
                     isAdminPath
-                      ? 'Switch to Workflow Designer (/workflow-builder)'
+                      ? 'Switch to Studio Control Panel (/studio)'
                       : 'Switch to Admin Console (/admin)'
                   }
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all duration-200 cursor-pointer bg-white hover:bg-gray-50 border-gray-200 text-gray-700 hover:border-violet-300 hover:text-violet-700 shadow-xs"
                 >
                   {isAdminPath ? (
                     <>
-                      <Workflow className="h-3.5 w-3.5 text-violet-600 shrink-0" />
-                      <span className="hidden sm:inline">Designer</span>
+                      <LayoutDashboard className="h-3.5 w-3.5 text-violet-600 shrink-0" />
+                      <span className="hidden sm:inline">Studio</span>
                       <ArrowLeftRight className="h-3 w-3 text-gray-400 shrink-0" />
                     </>
                   ) : (
                     <>
                       <Shield className="h-3.5 w-3.5 text-blue-600 shrink-0" />
-                      <span className="hidden sm:inline">Admin</span>
+                      <span className="hidden sm:inline">
+                        {isStudioPath ? 'Admin Console' : 'Admin'}
+                      </span>
                       <ArrowLeftRight className="h-3 w-3 text-gray-400 shrink-0" />
                     </>
                   )}

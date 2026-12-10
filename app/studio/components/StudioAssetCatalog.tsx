@@ -1,0 +1,826 @@
+'use client';
+
+import React, { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  Activity,
+  AlertTriangle,
+  Bot,
+  Code2,
+  Copy,
+  Download,
+  Edit3,
+  LayoutGrid,
+  List,
+  Loader2,
+  MoreHorizontal,
+  Play,
+  Plus,
+  Power,
+  Search,
+  Star,
+  Trash2,
+  Upload,
+  Workflow,
+  Wrench,
+  X,
+} from 'lucide-react';
+import { api } from '@/lib/api';
+import { studioQueries, workflowQueries } from '@/lib/queries';
+import type { StudioAssetSummary, StudioAssetType } from '@/lib/types/studio';
+import { useStudio } from '../context/StudioContext';
+
+function downloadJson(data: any, filename: string) {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+interface StudioAssetCatalogProps {
+  assetType: StudioAssetType;
+}
+
+export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProps) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const queryClient = useQueryClient();
+  const {
+    selectedCustomerId,
+    isSystemAdmin,
+    canCreate,
+    canEdit,
+    canDelete,
+    canExecute,
+    openQuickRunner,
+    openApiDetails,
+    showToast,
+  } = useStudio();
+
+  const initialStatus = (searchParams?.get('status') as 'all' | 'enabled' | 'disabled') || 'all';
+  const [scope, setScope] = useState<'all' | 'mine'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'enabled' | 'disabled'>(initialStatus);
+  const [modelProfileId, setModelProfileId] = useState<string>('all');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
+  const [page, setPage] = useState(0);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [expandedToolsId, setExpandedToolsId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<StudioAssetSummary | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const pageSize = 24;
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setDebouncedSearch(searchTerm.trim());
+      setPage(0);
+    }, 250);
+    return () => clearTimeout(t);
+  }, [searchTerm]);
+
+  useEffect(() => {
+    const onDocClick = () => {
+      setOpenMenuId(null);
+      setExpandedToolsId(null);
+    };
+    document.addEventListener('click', onDocClick);
+    return () => document.removeEventListener('click', onDocClick);
+  }, []);
+
+  const assetsQuery = useQuery(
+    studioQueries.assets({
+      assetType,
+      scope,
+      status: statusFilter,
+      modelProfileId,
+      q: debouncedSearch,
+      customerId: selectedCustomerId,
+      limit: pageSize,
+      offset: page * pageSize,
+    }),
+  );
+
+  const toggleMutation = useMutation({
+    mutationFn: (id: string) => api.toggleWorkflowStatus(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: studioQueries.all() });
+      queryClient.invalidateQueries({ queryKey: workflowQueries.all() });
+      showToast({ message: 'Status updated.', severity: 'success' });
+    },
+    onError: (err: any) => {
+      showToast({ message: err?.message || 'Failed to update status.', severity: 'error' });
+    },
+  });
+
+  const pinMutation = useMutation({
+    mutationFn: (item: StudioAssetSummary) =>
+      item.is_pinned ? api.unpinStudioAsset(item.id) : api.pinStudioAsset(item.id),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: studioQueries.all() });
+      showToast({
+        message: res.is_pinned ? 'Pinned to Quick Launch.' : 'Removed from Quick Launch.',
+        severity: 'info',
+      });
+    },
+    onError: (err: any) => {
+      showToast({ message: err?.message || 'Could not update pin.', severity: 'error' });
+    },
+  });
+
+  const duplicateMutation = useMutation({
+    mutationFn: (id: string) => api.duplicateWorkflow(id),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: studioQueries.all() });
+      queryClient.invalidateQueries({ queryKey: workflowQueries.all() });
+      showToast({
+        message: `Duplicated as "${res.name}".`,
+        severity: 'success',
+        actionLabel: 'Open in Builder',
+        actionHref: `/workflow-builder?workflowId=${encodeURIComponent(res.id)}`,
+      });
+    },
+    onError: (err: any) => {
+      showToast({ message: err?.message || 'Failed to duplicate asset.', severity: 'error' });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => api.deleteWorkflow(id),
+    onSuccess: () => {
+      setDeleteTarget(null);
+      queryClient.invalidateQueries({ queryKey: studioQueries.all() });
+      queryClient.invalidateQueries({ queryKey: workflowQueries.all() });
+      showToast({ message: 'Asset deleted.', severity: 'success' });
+    },
+    onError: (err: any) => {
+      showToast({ message: err?.message || 'Failed to delete asset.', severity: 'error' });
+    },
+  });
+
+  const importMutation = useMutation({
+    mutationFn: (payload: any) =>
+      api.importWorkflows(payload, isSystemAdmin ? selectedCustomerId : undefined),
+    onSuccess: (res: any) => {
+      queryClient.invalidateQueries({ queryKey: studioQueries.all() });
+      showToast({
+        message: `Imported ${res?.imported_count ?? 1} item(s).`,
+        severity: 'success',
+      });
+    },
+    onError: (err: any) => {
+      showToast({ message: err?.message || 'Import failed.', severity: 'error' });
+    },
+  });
+
+  const handleFileImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      importMutation.mutate(parsed);
+    } catch {
+      showToast({ message: 'Invalid JSON backup file.', severity: 'error' });
+    } finally {
+      e.target.value = '';
+    }
+  };
+
+  const handleExportSingle = async (item: StudioAssetSummary) => {
+    try {
+      const data = await api.exportWorkflow(item.id);
+      const safe = item.name.toLowerCase().replace(/[^a-z0-9]+/g, '_') || item.id;
+      downloadJson(data, `${safe}_backup.json`);
+    } catch (err: any) {
+      showToast({ message: err?.message || 'Export failed.', severity: 'error' });
+    }
+  };
+
+  const cidQuery =
+    isSystemAdmin && selectedCustomerId && selectedCustomerId !== 'all'
+      ? `&customer_id=${encodeURIComponent(selectedCustomerId)}`
+      : '';
+
+  const isAgent = assetType === 'agent';
+  const title = isAgent ? 'Agents' : 'Workflows';
+  const subtitle = isAgent
+    ? 'Autonomous reasoning agents pairing approved LLM profiles with single-purpose tools.'
+    : 'Deterministic DAG workflows for predictable enterprise orchestration.';
+
+  const items = assetsQuery.data?.items ?? [];
+  const total = assetsQuery.data?.total ?? 0;
+  const availableModels = assetsQuery.data?.available_models ?? [];
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+
+  return (
+    <div className="space-y-5">
+      {/* Page Heading & Actions */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2.5">
+            {isAgent ? (
+              <Bot className="h-6 w-6 text-violet-600" />
+            ) : (
+              <Workflow className="h-6 w-6 text-cyan-600" />
+            )}
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900">{title}</h1>
+            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">
+              {total}
+            </span>
+          </div>
+          <p className="text-sm text-slate-500 mt-0.5">{subtitle}</p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {canCreate && (
+            <>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".json,application/json"
+                className="hidden"
+                onChange={handleFileImport}
+              />
+              <button
+                type="button"
+                disabled={importMutation.isPending}
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                <Upload className="h-3.5 w-3.5" />
+                Import
+              </button>
+              <Link
+                href={`/workflow-builder?mode=new&type=${assetType}${cidQuery}`}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold shadow-xs transition-colors"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                {isAgent ? 'New Agent' : 'New Workflow'}
+              </Link>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Filter & View Bar */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-3 flex flex-wrap items-center gap-2.5 shadow-xs">
+        {/* Scope pills */}
+        <div className="inline-flex rounded-xl bg-slate-100 p-0.5" role="group" aria-label="Ownership scope">
+          {(['all', 'mine'] as const).map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => {
+                setScope(s);
+                setPage(0);
+              }}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                scope === s ? 'bg-white text-violet-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {s === 'all' ? 'All Tenant' : 'My Created'}
+            </button>
+          ))}
+        </div>
+
+        {/* Status filter */}
+        <select
+          aria-label="Filter by status"
+          value={statusFilter}
+          onChange={(e) => {
+            setStatusFilter(e.target.value as 'all' | 'enabled' | 'disabled');
+            setPage(0);
+          }}
+          className="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 outline-none focus:border-violet-400"
+        >
+          <option value="all">All Status</option>
+          <option value="enabled">Active</option>
+          <option value="disabled">Disabled / Draft</option>
+        </select>
+
+        {/* Model Profile filter */}
+        {availableModels.length > 0 && (
+          <select
+            aria-label="Filter by model profile"
+            value={modelProfileId}
+            onChange={(e) => {
+              setModelProfileId(e.target.value);
+              setPage(0);
+            }}
+            className="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 outline-none focus:border-violet-400 max-w-[200px]"
+          >
+            <option value="all">All Models</option>
+            {availableModels.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name}
+              </option>
+            ))}
+          </select>
+        )}
+
+        {/* Inline filter search */}
+        <div className="relative flex-1 min-w-[180px]">
+          <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="search"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder={`Filter ${title.toLowerCase()} by name or tag...`}
+            aria-label={`Filter ${title.toLowerCase()}`}
+            className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 focus:bg-white focus:border-violet-400 outline-none"
+          />
+        </div>
+
+        {/* Grid / Table view switch */}
+        <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 ml-auto">
+          <button
+            type="button"
+            onClick={() => setViewMode('grid')}
+            aria-label="Grid view"
+            className={`p-1.5 rounded-lg cursor-pointer ${
+              viewMode === 'grid' ? 'bg-white text-violet-700 shadow-xs' : 'text-slate-500'
+            }`}
+          >
+            <LayoutGrid className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('table')}
+            aria-label="Table view"
+            className={`p-1.5 rounded-lg cursor-pointer ${
+              viewMode === 'table' ? 'bg-white text-violet-700 shadow-xs' : 'text-slate-500'
+            }`}
+          >
+            <List className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Content Area */}
+      {assetsQuery.isPending ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {[1, 2, 3].map((k) => (
+            <div key={k} className="h-52 rounded-2xl bg-white border border-slate-200 animate-pulse p-5" />
+          ))}
+        </div>
+      ) : assetsQuery.isError ? (
+        <div className="p-6 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-sm flex items-center justify-between">
+          <span>Failed to load {title.toLowerCase()}. Please refresh or check permissions.</span>
+          <button
+            type="button"
+            onClick={() => assetsQuery.refetch()}
+            className="px-3 py-1.5 rounded-lg bg-white border border-rose-200 text-xs font-semibold hover:bg-rose-100 cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      ) : items.length === 0 ? (
+        <div className="bg-white border border-dashed border-slate-300 rounded-2xl p-10 text-center">
+          <div className="mx-auto h-12 w-12 rounded-2xl bg-violet-50 text-violet-600 flex items-center justify-center mb-3">
+            {isAgent ? <Bot className="h-6 w-6" /> : <Workflow className="h-6 w-6" />}
+          </div>
+          <p className="text-base font-bold text-slate-900">
+            No {title.toLowerCase()} found
+          </p>
+          <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
+            {debouncedSearch || statusFilter !== 'all' || scope === 'mine'
+              ? 'Try clearing your active filters or search query.'
+              : isAgent
+                ? 'Create your first Autonomous Agent to pair an approved LLM profile with your enterprise tools.'
+                : 'Build a deterministic workflow to automate multi-step operations with full observability.'}
+          </p>
+          {canCreate && (
+            <Link
+              href={`/workflow-builder?mode=new&type=${assetType}${cidQuery}`}
+              className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-violet-600 text-white text-sm font-semibold hover:bg-violet-700 transition-colors"
+            >
+              <Plus className="h-4 w-4" />
+              {isAgent ? 'Create First Agent' : 'Create First Workflow'}
+            </Link>
+          )}
+        </div>
+      ) : viewMode === 'grid' ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {items.map((item) => (
+            <article
+              key={item.id}
+              className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-violet-300 hover:shadow-md transition-all relative"
+            >
+              <div className="space-y-3">
+                {/* Card Top Row */}
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div
+                      className={`h-9 w-9 rounded-xl flex items-center justify-center shrink-0 ${
+                        isAgent ? 'bg-violet-100 text-violet-700' : 'bg-cyan-100 text-cyan-700'
+                      }`}
+                    >
+                      {isAgent ? <Bot className="h-4.5 w-4.5" /> : <Workflow className="h-4.5 w-4.5" />}
+                    </div>
+                    <div className="min-w-0">
+                      <Link
+                        href={`/studio/profile/${encodeURIComponent(item.id)}`}
+                        className="text-sm font-bold text-slate-900 hover:text-violet-700 truncate block"
+                      >
+                        {item.name}
+                      </Link>
+                      <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
+                        <span>v{item.version}</span>
+                        {!item.is_runnable && (
+                          <span className="text-amber-600 font-semibold">· Missing node</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => pinMutation.mutate(item)}
+                      disabled={pinMutation.isPending}
+                      title={item.is_pinned ? 'Unpin from Quick Launch' : 'Pin to Quick Launch'}
+                      aria-label={item.is_pinned ? `Unpin ${item.name}` : `Pin ${item.name}`}
+                      className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                        item.is_pinned
+                          ? 'text-amber-500 bg-amber-50 hover:bg-amber-100'
+                          : 'text-slate-400 hover:text-amber-500 hover:bg-slate-100'
+                      }`}
+                    >
+                      <Star className={`h-4 w-4 ${item.is_pinned ? 'fill-amber-400' : ''}`} />
+                    </button>
+
+                    {/* Status Toggle */}
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={item.is_enabled}
+                      aria-label={`Toggle ${item.name} active status`}
+                      disabled={!canEdit || toggleMutation.isPending}
+                      onClick={() => toggleMutation.mutate(item.id)}
+                      title={item.is_enabled ? 'Active (click to disable)' : 'Disabled (click to enable)'}
+                      className={`w-9 h-5 rounded-full transition-colors p-0.5 flex items-center cursor-pointer disabled:opacity-50 ${
+                        item.is_enabled ? 'bg-emerald-500 justify-end' : 'bg-slate-300 justify-start'
+                      }`}
+                    >
+                      <span className="h-4 w-4 rounded-full bg-white shadow-xs block" />
+                    </button>
+                  </div>
+                </div>
+
+                <p className="text-xs text-slate-500 line-clamp-2 min-h-[32px]">
+                  {item.description || 'No description provided.'}
+                </p>
+
+                {/* Metadata Badges */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-medium">
+                    {item.bound_model || 'No LLM'}
+                  </span>
+
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setExpandedToolsId(expandedToolsId === item.id ? null : item.id);
+                      }}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-violet-50 text-violet-700 text-[11px] font-semibold hover:bg-violet-100 cursor-pointer"
+                    >
+                      <Wrench className="h-3 w-3" />
+                      {item.attached_tools_count} {item.attached_tools_count === 1 ? 'Tool' : 'Tools'}
+                    </button>
+                    {expandedToolsId === item.id && item.attached_tools.length > 0 && (
+                      <div
+                        onClick={(e) => e.stopPropagation()}
+                        className="absolute left-0 top-full mt-1.5 z-20 w-56 p-2.5 rounded-xl bg-white border border-slate-200 shadow-lg flex flex-wrap gap-1"
+                      >
+                        {item.attached_tools.map((t) => (
+                          <span
+                            key={t}
+                            className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-mono"
+                          >
+                            {t}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {item.last_run_status ? (
+                    <span
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold ${
+                        item.last_run_status === 'completed'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : item.last_run_status === 'running'
+                            ? 'bg-blue-50 text-blue-700'
+                            : 'bg-rose-50 text-rose-700'
+                      }`}
+                    >
+                      {item.last_run_status}
+                      {item.avg_latency_ms_24h !== null && item.avg_latency_ms_24h !== undefined
+                        ? ` · ${Math.round(item.avg_latency_ms_24h)}ms`
+                        : ''}
+                    </span>
+                  ) : (
+                    <span className="text-[11px] text-slate-400 px-1">No recent runs</span>
+                  )}
+                </div>
+              </div>
+
+              {/* Card Action Buttons */}
+              <div className="pt-3 border-t border-slate-100 flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={!canExecute || !item.is_enabled || !item.is_runnable}
+                  onClick={() => openQuickRunner(item)}
+                  title={
+                    !item.is_enabled
+                      ? 'Enable asset to run'
+                      : !item.is_runnable
+                        ? 'Missing required node entitlement'
+                        : `Run ${item.name}`
+                  }
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                >
+                  <Play className="h-3.5 w-3.5" />
+                  Run
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    router.push(`/workflow-builder?workflowId=${encodeURIComponent(item.id)}${cidQuery}`)
+                  }
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  <Edit3 className="h-3.5 w-3.5" />
+                  Edit
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => router.push(`/studio/profile/${encodeURIComponent(item.id)}`)}
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  <Activity className="h-3.5 w-3.5" />
+                  Profile
+                </button>
+
+                {/* Overflow Menu */}
+                <div className="relative">
+                  <button
+                    type="button"
+                    aria-label={`More actions for ${item.name}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setOpenMenuId(openMenuId === item.id ? null : item.id);
+                    }}
+                    className="p-1.5 rounded-xl border border-slate-200 text-slate-500 hover:text-slate-900 hover:bg-slate-50 cursor-pointer"
+                  >
+                    <MoreHorizontal className="h-4 w-4" />
+                  </button>
+
+                  {openMenuId === item.id && (
+                    <div
+                      role="menu"
+                      onClick={(e) => e.stopPropagation()}
+                      className="absolute right-0 bottom-full mb-1.5 w-52 bg-white border border-slate-200 rounded-xl shadow-xl py-1 z-30"
+                    >
+                      {canCreate && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setOpenMenuId(null);
+                            duplicateMutation.mutate(item.id);
+                          }}
+                          className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
+                        >
+                          <Copy className="h-3.5 w-3.5 text-slate-400" />
+                          Duplicate / Clone
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setOpenMenuId(null);
+                          openApiDetails(item);
+                        }}
+                        className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
+                      >
+                        <Code2 className="h-3.5 w-3.5 text-slate-400" />
+                        API &amp; Webhook Details
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setOpenMenuId(null);
+                          handleExportSingle(item);
+                        }}
+                        className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
+                      >
+                        <Download className="h-3.5 w-3.5 text-slate-400" />
+                        Export JSON
+                      </button>
+                      {canEdit && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setOpenMenuId(null);
+                            toggleMutation.mutate(item.id);
+                          }}
+                          className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
+                        >
+                          <Power className="h-3.5 w-3.5 text-slate-400" />
+                          {item.is_enabled ? 'Disable' : 'Enable'}
+                        </button>
+                      )}
+                      {canDelete && (
+                        <>
+                          <div className="my-1 border-t border-slate-100" />
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setOpenMenuId(null);
+                              setDeleteTarget(item);
+                            }}
+                            className="w-full text-left px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-2 cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            Delete
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      ) : (
+        /* Table View */
+        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider">
+                <tr>
+                  <th className="px-4 py-3 font-semibold">Name</th>
+                  <th className="px-4 py-3 font-semibold">Status</th>
+                  <th className="px-4 py-3 font-semibold">Model</th>
+                  <th className="px-4 py-3 font-semibold">Tools</th>
+                  <th className="px-4 py-3 font-semibold">24h Latency</th>
+                  <th className="px-4 py-3 font-semibold text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {items.map((item) => (
+                  <tr key={item.id} className="hover:bg-slate-50/70">
+                    <td className="px-4 py-3">
+                      <div className="font-bold text-slate-900">{item.name}</div>
+                      <div className="text-slate-500 truncate max-w-xs">{item.description}</div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                          item.is_enabled
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : 'bg-slate-100 text-slate-500'
+                        }`}
+                      >
+                        {item.is_enabled ? 'Active' : 'Disabled'}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-slate-700">{item.bound_model || '—'}</td>
+                    <td className="px-4 py-3 text-slate-700">{item.attached_tools_count}</td>
+                    <td className="px-4 py-3 font-mono text-slate-600">
+                      {item.avg_latency_ms_24h !== null && item.avg_latency_ms_24h !== undefined
+                        ? `${Math.round(item.avg_latency_ms_24h)}ms`
+                        : '—'}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={!canExecute || !item.is_enabled || !item.is_runnable}
+                          onClick={() => openQuickRunner(item)}
+                          className="px-2.5 py-1 rounded-lg bg-violet-600 text-white font-semibold hover:bg-violet-700 disabled:opacity-45 cursor-pointer"
+                        >
+                          Run
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            router.push(`/workflow-builder?workflowId=${encodeURIComponent(item.id)}${cidQuery}`)
+                          }
+                          className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-700 font-semibold hover:bg-slate-50 cursor-pointer"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => router.push(`/studio/profile/${encodeURIComponent(item.id)}`)}
+                          className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-700 font-semibold hover:bg-slate-50 cursor-pointer"
+                        >
+                          Profile
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openApiDetails(item)}
+                          className="px-2 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
+                          title="API & Webhook Details"
+                        >
+                          API
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between pt-2 text-xs text-slate-500">
+          <span>
+            Showing {page * pageSize + 1}–{Math.min((page + 1) * pageSize, total)} of {total}
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={page === 0}
+              onClick={() => setPage((p) => Math.max(0, p - 1))}
+              className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white font-semibold disabled:opacity-40 cursor-pointer"
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              disabled={page + 1 >= totalPages}
+              onClick={() => setPage((p) => p + 1)}
+              className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white font-semibold disabled:opacity-40 cursor-pointer"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Explicit Delete Confirmation Modal */}
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Confirm delete asset">
+          <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs" onClick={() => setDeleteTarget(null)} />
+          <div className="relative z-10 w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl p-6 space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="p-2 rounded-xl bg-rose-100 text-rose-600 shrink-0">
+                <AlertTriangle className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-slate-900">
+                  Delete &ldquo;{deleteTarget.name}&rdquo;?
+                </h3>
+                <p className="text-xs text-slate-500 mt-1">
+                  This permanently removes the {deleteTarget.asset_type}, its node properties, and
+                  saved configuration. This action cannot be undone.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deleteMutation.isPending}
+                onClick={() => deleteMutation.mutate(deleteTarget.id)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold disabled:opacity-50 cursor-pointer"
+              >
+                {deleteMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                Delete Permanently
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

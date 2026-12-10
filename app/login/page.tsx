@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { Cpu, ArrowRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { getDefaultRedirectForPermissions } from '@/lib/config/route_permissions';
 import Alert from '@mui/material/Alert';
@@ -11,6 +12,7 @@ import Snackbar from '@mui/material/Snackbar';
 
 export default function LoginPage() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -37,6 +39,9 @@ export default function LoginPage() {
          Server sets HttpOnly cookie via response header. No localStorage or document.cookie.
          ============================================================================== */
       const data = await api.login({ email, password });
+
+      // Clear any previous user's cached queries before fetching the newly authenticated profile
+      queryClient.clear();
 
       // Fetch user profile & permissions for dynamic domain routing
       const currentUser = await api.getCurrentUser().catch(() => null);

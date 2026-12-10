@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
 import {
   Menu,
   X,
@@ -37,11 +38,10 @@ interface NavSection {
 // Component: frontend/app/components/AdminSidebar.tsx
 // Description: Dynamically constructs navigation sections from DB route permissions (api.getRoutePermissions).
 
-import { api } from '@/lib/api';
+import { authQueries } from '@/lib/queries';
 import {
   getRequiredPermissionForPath,
   hasPermissionScope,
-  loadRoutePermissionsFromDB,
   RoutePermissionRule,
 } from '@/lib/config/route_permissions';
 
@@ -110,29 +110,21 @@ function buildDynamicNavSections(routes: RoutePermissionRule[]): NavSection[] {
 export function AdminSidebar() {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [expandedSection, setExpandedSection] = useState<string>('Navigation');
-  const [userPermissions, setUserPermissions] = useState<string[]>([]);
-  const [userRole, setUserRole] = useState<string | null>(null);
-  const [navSections, setNavSections] = useState<NavSection[]>([]);
 
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const currentTab = searchParams.get('tab');
 
-  useEffect(() => {
-    async function initNavigation() {
-      try {
-        const routes = await loadRoutePermissionsFromDB();
-        setNavSections(buildDynamicNavSections(routes));
+  // Share cached route permissions and /auth/me with Header and AdminLayout
+  const routesQuery = useQuery(authQueries.routePermissions());
+  const meQuery = useQuery(authQueries.me());
 
-        const user = await api.getCurrentUser();
-        setUserRole(user.role);
-        setUserPermissions(user.permissions || []);
-      } catch (err) {
-        console.error('Failed to initialize dynamic sidebar navigation:', err);
-      }
-    }
-    initNavigation();
-  }, []);
+  const userRole: string | null = meQuery.data?.role ?? null;
+  const userPermissions: string[] = meQuery.data?.permissions ?? [];
+  const navSections = useMemo(
+    () => (routesQuery.data ? buildDynamicNavSections(routesQuery.data) : []),
+    [routesQuery.data],
+  );
 
   const isItemVisible = (item: NavItem) => {
     const path = item.href.startsWith('/admin?tab=')

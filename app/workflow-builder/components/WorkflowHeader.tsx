@@ -1,6 +1,7 @@
 'use client';
 
-import { Edit2, Trash2, Plus, Building2 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { ArrowLeft, Edit2, Trash2, Plus, Building2 } from 'lucide-react';
 
 import WorkflowToolbar from '../../components/WorkflowToolbar';
 
@@ -13,6 +14,7 @@ type CustomerOption = {
 type WorkflowHeaderProps = {
   agentId: string;
   agentName: string;
+  assetType?: 'workflow' | 'agent';
   agentVersion: number | null;
   agentDescription: string;
   isAgentEnabled: boolean;
@@ -43,6 +45,7 @@ type WorkflowHeaderProps = {
 export default function WorkflowHeader({
   agentId,
   agentName,
+  assetType = 'workflow',
   agentVersion,
   isAgentEnabled,
   isDirty,
@@ -69,10 +72,27 @@ export default function WorkflowHeader({
   onNewAgent,
   onExport,
 }: WorkflowHeaderProps) {
+  const router = useRouter();
+  const handleBackToStudio = () => {
+    if (isDirty && !window.confirm('You have unsaved changes. Leave builder and return to Studio?')) {
+      return;
+    }
+    router.push(assetType === 'agent' ? '/studio/agents' : '/studio/workflows');
+  };
+
   return (
     <>
       <div className="h-16 border-b border-workflow-header-border bg-workflow-header-bg text-workflow-header-fg flex items-center px-6 justify-between shadow-sm">
         <div className="flex items-center gap-4">
+          <button
+            type="button"
+            onClick={handleBackToStudio}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:text-violet-700 hover:border-violet-300 hover:bg-violet-50 transition-colors cursor-pointer shrink-0"
+            title="Return to Studio Control Panel"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Studio</span>
+          </button>
           <div className="flex items-center gap-2">
             {isEditingName ? (
               <input

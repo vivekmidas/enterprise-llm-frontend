@@ -77,8 +77,16 @@ export function proxy(request: NextRequest) {
       hasPermissionScope(userPermissions, 'system:admin:*') ||
       hasPermissionScope(userPermissions, 'admin:*:*') ||
       hasPermissionScope(userPermissions, '*:*:*');
+    const isStudioFallbackAuthorized =
+      requiredPermission === 'studio:hub:view' &&
+      (userRole === 'workflow_designer' ||
+        hasPermissionScope(userPermissions, 'workflows:builder:view') ||
+        hasPermissionScope(userPermissions, 'admin:workflows:view'));
+
     const isAuthorized =
-      isSystemSuperAdmin || hasPermissionScope(userPermissions, requiredPermission);
+      isSystemSuperAdmin ||
+      isStudioFallbackAuthorized ||
+      hasPermissionScope(userPermissions, requiredPermission);
 
     if (!isAuthorized) {
       const fallbackRoute =

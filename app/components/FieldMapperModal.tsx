@@ -81,12 +81,18 @@ const convertRulesToSchema = (parsed: any): any => {
       if (!current.properties) current.properties = {};
 
       if (isLeaf) {
+        const existing = current.properties[part] || {};
+        // Preserve child-required array if nested children were already attached to this object.
+        const preservedRequired = Array.isArray(existing.required)
+          ? existing.required
+          : fieldSchema.required;
         current.properties[part] = {
-          ...current.properties[part],
+          ...existing,
           ...fieldSchema,
+          required: preservedRequired,
         };
         if (fieldSchema.required) {
-          if (!current.required) current.required = [];
+          if (!Array.isArray(current.required)) current.required = [];
           if (!current.required.includes(part)) {
             current.required.push(part);
           }
@@ -96,6 +102,14 @@ const convertRulesToSchema = (parsed: any): any => {
           current.properties[part] = {
             type: 'object',
             properties: {},
+            required: [],
+          };
+        } else if (!Array.isArray(current.properties[part].required)) {
+          // Parent object was previously created as a leaf with boolean `required`; convert to child-key array.
+          current.properties[part] = {
+            ...current.properties[part],
+            type: 'object',
+            properties: current.properties[part].properties || {},
             required: [],
           };
         }

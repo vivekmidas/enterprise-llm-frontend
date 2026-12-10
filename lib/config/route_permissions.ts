@@ -14,6 +14,22 @@ export interface RoutePermissionRule {
 
 // Default baseline route permissions
 export const DEFAULT_ROUTE_PATTERNS: RoutePermissionRule[] = [
+  // Unified Studio Control Panel (STORY-AGENT-001)
+  {
+    pattern: '/studio',
+    permission: 'studio:hub:view',
+    module: 'studio',
+    submodule: 'hub',
+    label: 'Studio Control Panel',
+  },
+  {
+    pattern: '/studio/**',
+    permission: 'studio:hub:view',
+    module: 'studio',
+    submodule: 'hub',
+    label: 'Studio Control Panel Sub-routes',
+  },
+
   // Workflow Builder
   {
     pattern: '/workflow-builder/new',
@@ -471,13 +487,24 @@ export function getDefaultRedirectForPermissions(
     normalizedRole === 'workflow_designer' ||
     (hasWorkflowView && hasWorkflowDesign && normalizedRole !== 'tenant_user');
 
-  if (isWorkflowDesigner) {
-    return '/workflow-builder';
+  const hasStudioAccess =
+    hasPermissionScope(perms, 'studio:hub:view') ||
+    hasPermissionScope(perms, 'studio:*:*');
+
+  const isSystemAdmin = normalizedRole === 'system_admin';
+  const isTenantAdmin = normalizedRole === 'tenant_admin' || normalizedRole === 'admin';
+
+  // STORY-AGENT-001: System Admin stays on /admin (with 1-click Header switch to /studio);
+  // Workflow Designer and Tenant Admin land directly on /studio.
+  if (isSystemAdmin) {
+    return '/admin';
+  }
+
+  if (isWorkflowDesigner || isTenantAdmin || (hasStudioAccess && normalizedRole !== 'tenant_user')) {
+    return '/studio';
   }
 
   if (
-    normalizedRole === 'system_admin' ||
-    normalizedRole === 'tenant_admin' ||
     hasPermissionScope(perms, '*:*:*') ||
     hasPermissionScope(perms, 'admin:*:*') ||
     hasPermissionScope(perms, 'admin:dashboard:view') ||

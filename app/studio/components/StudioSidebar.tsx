@@ -1,0 +1,297 @@
+'use client';
+
+import React, { useState } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import {
+  Activity,
+  Bot,
+  ChevronLeft,
+  ChevronRight,
+  Key,
+  LayoutDashboard,
+  Shield,
+  Sliders,
+  Users,
+  Workflow,
+  Wrench,
+  X,
+} from 'lucide-react';
+import { hasPermissionScope } from '@/lib/config/route_permissions';
+import { useStudio } from '../context/StudioContext';
+
+interface StudioSidebarProps {
+  counts?: {
+    agents: number;
+    workflows: number;
+    tools: number;
+  };
+  mobileGovernanceOpen: boolean;
+  onCloseMobileGovernance: () => void;
+}
+
+export default function StudioSidebar({
+  counts,
+  mobileGovernanceOpen,
+  onCloseMobileGovernance,
+}: StudioSidebarProps) {
+  const pathname = usePathname() || '/studio';
+  const { userPermissions, isSystemAdmin, isTenantAdmin, selectedCustomerId } = useStudio();
+  const [isCollapsed, setIsCollapsed] = useState(false);
+
+  const cidQuery =
+    isSystemAdmin && selectedCustomerId && selectedCustomerId !== 'all'
+      ? `?customer_id=${encodeURIComponent(selectedCustomerId)}`
+      : '';
+
+  const coreItems = [
+    {
+      id: 'overview',
+      label: 'Overview',
+      href: `/studio${cidQuery}`,
+      match: (p: string) => p === '/studio',
+      icon: LayoutDashboard,
+      badge: undefined,
+    },
+    {
+      id: 'agents',
+      label: 'Agents',
+      href: `/studio/agents${cidQuery}`,
+      match: (p: string) => p.startsWith('/studio/agents'),
+      icon: Bot,
+      badge: counts?.agents,
+    },
+    {
+      id: 'workflows',
+      label: 'Workflows',
+      href: `/studio/workflows${cidQuery}`,
+      match: (p: string) => p.startsWith('/studio/workflows'),
+      icon: Workflow,
+      badge: counts?.workflows,
+    },
+    {
+      id: 'tools',
+      label: 'Tools & MCP',
+      href: `/studio/tools${cidQuery}`,
+      match: (p: string) => p.startsWith('/studio/tools'),
+      icon: Wrench,
+      badge: counts?.tools,
+    },
+    {
+      id: 'runs',
+      label: 'Runs & Profiling',
+      href: `/studio/runs${cidQuery}`,
+      match: (p: string) => p.startsWith('/studio/runs') || p.startsWith('/studio/profile'),
+      icon: Activity,
+      badge: undefined,
+    },
+  ];
+
+  const governanceItems = [
+    {
+      label: 'Model Profiles',
+      href: '/admin/profiles',
+      icon: Sliders,
+      permission: 'admin:profiles:view',
+    },
+    {
+      label: 'Tool Entitlements',
+      href: '/admin/nodes',
+      icon: Shield,
+      permission: 'admin:nodes:manage',
+    },
+    {
+      label: 'API Keys',
+      href: '/admin/api-keys',
+      icon: Key,
+      permission: 'admin:api_keys:view',
+    },
+    {
+      label: 'Team Users',
+      href: '/admin/users',
+      icon: Users,
+      permission: 'admin:users:view',
+    },
+  ].filter(
+    (item) =>
+      (isSystemAdmin || isTenantAdmin) &&
+      (isSystemAdmin || hasPermissionScope(userPermissions, item.permission)),
+  );
+
+  return (
+    <>
+      {/* Desktop (>=1280px) & Tablet (768px-1279px) Left Navigation Rail */}
+      <aside
+        aria-label="Studio navigation"
+        className={`hidden md:flex flex-col shrink-0 bg-white border-r border-slate-200 transition-all duration-200 ${
+          isCollapsed ? 'w-16' : 'md:w-16 xl:w-60'
+        }`}
+      >
+        <div className="flex-1 py-4 px-2.5 space-y-6 overflow-y-auto">
+          <div>
+            <div
+              className={`px-2.5 mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400 ${
+                isCollapsed ? 'hidden' : 'hidden xl:block'
+              }`}
+            >
+              Studio
+            </div>
+            <nav className="space-y-1">
+              {coreItems.map((item) => {
+                const active = item.match(pathname);
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.id}
+                    href={item.href}
+                    title={item.label}
+                    aria-current={active ? 'page' : undefined}
+                    className={`flex items-center gap-3 px-2.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                      active
+                        ? 'bg-violet-50 text-violet-700 border border-violet-200/80 shadow-xs'
+                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 border border-transparent'
+                    } ${isCollapsed ? 'justify-center' : 'justify-center xl:justify-start'}`}
+                  >
+                    <Icon
+                      className={`h-4 w-4 shrink-0 ${active ? 'text-violet-600' : 'text-slate-400'}`}
+                    />
+                    <span className={`truncate flex-1 ${isCollapsed ? 'hidden' : 'hidden xl:inline'}`}>
+                      {item.label}
+                    </span>
+                    {item.badge !== undefined && (
+                      <span
+                        className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                          active
+                            ? 'bg-violet-100 text-violet-700'
+                            : 'bg-slate-100 text-slate-600'
+                        } ${isCollapsed ? 'hidden' : 'hidden xl:inline-flex'}`}
+                      >
+                        {item.badge}
+                      </span>
+                    )}
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+
+          {governanceItems.length > 0 && (
+            <div className="pt-4 border-t border-slate-100">
+              <div
+                className={`px-2.5 mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400 ${
+                  isCollapsed ? 'hidden' : 'hidden xl:block'
+                }`}
+              >
+                Workspace Governance
+              </div>
+              <nav aria-label="Workspace governance" className="space-y-1">
+                {governanceItems.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      title={item.label}
+                      className={`flex items-center gap-3 px-2.5 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors ${
+                        isCollapsed ? 'justify-center' : 'justify-center xl:justify-start'
+                      }`}
+                    >
+                      <Icon className="h-4 w-4 text-slate-400 shrink-0" />
+                      <span className={`truncate ${isCollapsed ? 'hidden' : 'hidden xl:inline'}`}>
+                        {item.label}
+                      </span>
+                    </Link>
+                  );
+                })}
+              </nav>
+            </div>
+          )}
+        </div>
+
+        {/* Collapse toggle (Desktop only) */}
+        <div className="hidden xl:flex p-2.5 border-t border-slate-100 justify-end">
+          <button
+            type="button"
+            onClick={() => setIsCollapsed((prev) => !prev)}
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors cursor-pointer"
+            aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            {isCollapsed ? (
+              <ChevronRight className="h-4 w-4" />
+            ) : (
+              <>
+                <ChevronLeft className="h-4 w-4" />
+                <span>Collapse</span>
+              </>
+            )}
+          </button>
+        </div>
+      </aside>
+
+      {/* Mobile (<768px) Sticky Bottom Navigation */}
+      <nav
+        aria-label="Mobile Studio navigation"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200 px-1 py-1.5 flex items-center justify-around shadow-lg"
+      >
+        {coreItems.map((item) => {
+          const active = item.match(pathname);
+          const Icon = item.icon;
+          return (
+            <Link
+              key={item.id}
+              href={item.href}
+              aria-current={active ? 'page' : undefined}
+              className={`flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-semibold transition-colors ${
+                active ? 'text-violet-700 bg-violet-50' : 'text-slate-500 hover:text-slate-900'
+              }`}
+            >
+              <Icon className="h-4 w-4" />
+              <span className="truncate max-w-[60px]">
+                {item.id === 'runs' ? 'Runs' : item.id === 'tools' ? 'Tools' : item.label}
+              </span>
+            </Link>
+          );
+        })}
+      </nav>
+
+      {/* Mobile Slide-Over Drawer for Admin Governance */}
+      {mobileGovernanceOpen && governanceItems.length > 0 && (
+        <div className="md:hidden fixed inset-0 z-50 flex">
+          <div
+            className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs"
+            onClick={onCloseMobileGovernance}
+          />
+          <div className="relative z-10 w-72 max-w-[85vw] bg-white h-full shadow-2xl p-5 flex flex-col">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+              <span className="text-sm font-bold text-slate-900">Workspace Governance</span>
+              <button
+                type="button"
+                onClick={onCloseMobileGovernance}
+                aria-label="Close governance menu"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <nav className="mt-4 space-y-1">
+              {governanceItems.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={onCloseMobileGovernance}
+                    className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-100"
+                  >
+                    <Icon className="h-4 w-4 text-slate-400" />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

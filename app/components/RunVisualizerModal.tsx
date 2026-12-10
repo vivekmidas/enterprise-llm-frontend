@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ReactFlow,
   Background,
@@ -13,7 +14,8 @@ import {
 import '@xyflow/react/dist/style.css';
 import { CustomNode } from './reactflow/CustomNode';
 import { JsonTreeView } from './JsonTreeView';
-import { api, getHeaders } from '@/lib/api';
+import { api } from '@/lib/api';
+import { traceQueries, workflowQueries } from '@/lib/queries';
 import { X, Play, Square, RefreshCw, Clock, Activity, AlertCircle } from 'lucide-react';
 
 const nodeTypes = {
@@ -64,153 +66,76 @@ export default function RunVisualizerModal({
   isOpen,
   onClose,
 }: RunVisualizerModalProps) {
-  const [trace, setTrace] = useState<any>(initialTrace);
+  const queryClient = useQueryClient();
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const [selectedNode, setSelectedNode] = useState<any | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [isStopping, setIsStopping] = useState(false);
 
-  // Fetch full trace details
-  const fetchTraceDetails = useCallback(async () => {
-    try {
-      /* ==============================================================================
-         BLOCK COMMENT: FETCH TRACE DETAILS WITH AUTH HEADERS & CREDENTIALS
-         ============================================================================== */
-      const response = await fetch(
-        `http://localhost:8000/api/observability/traces/${initialTrace.trace_id}`,
-        {
-          credentials: 'include',
-          headers: getHeaders(),
+  // Fetch cached workflow graph definition
+  const workflowQuery = useQuery(workflowQueries.detail(initialTrace?.workflow_id));
+
+  // Poll live trace details via TanStack Query; stops automatically when no longer running
+  const traceQuery = useQuery({
+    ...traceQueries.detail(initialTrace?.trace_id),
+    initialData: initialTrace,
+    refetchInterval: (query) => (query.state.data?.status === 'running' ? 1500 : false),
+    refetchIntervalInBackground: false,
+  });
+
+  const trace = traceQuery.data ?? initialTrace;
+  const loading = workflowQuery.isPending;
+  const error = workflowQuery.isError
+    ? workflowQuery.error?.message || 'Failed to initialize execution visualizer'
+    : null;
+
+  // Map workflow structure + latest trace execution status onto ReactFlow nodes/edges
+  useEffect(() => {
+    const workflowData = workflowQuery.data;
+    if (!workflowData) return;
+
+    const rawNodes = workflowData.nodes || workflowData.nodes_structure || [];
+    const mappedNodes = rawNodes.map((n: any) => {
+      const { status, output, error: nodeError } = getNodeExecution(trace, n.id);
+      return {
+        id: n.id,
+        type: 'custom', // Use CustomNode layout
+        position: n.position || { x: 0, y: 0 },
+        data: {
+          ...n.data,
+          label: n.data?.label || n.data?.name || n.id,
+          node_type: n.type || n.data?.node_type || 'agent',
+          executionStatus: status,
+          output,
+          error: nodeError,
+          readOnly: true,
         },
-      );
-      if (response.ok) {
-        const data = await response.json();
-        setTrace(data);
-        return data;
-      }
-    } catch (err) {
-      console.error('Failed to poll trace details', err);
-    }
-    return null;
-  }, [initialTrace.trace_id]);
+      };
+    });
 
-  // Load workflow structure and merge with trace logs
-  const loadVisualizerData = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      // 1. Fetch workflow definition
-      const workflowId = initialTrace.workflow_id;
-      const workflowData = await api.getAgentById(workflowId);
-      if (!workflowData) {
-        throw new Error('Workflow definition not found');
-      }
+    setNodes(mappedNodes);
+    setEdges(workflowData.edges || []);
+  }, [workflowQuery.data, trace, setNodes, setEdges]);
 
-      // 2. Fetch current trace details
-      const traceDetails = await fetchTraceDetails();
-      const currentTrace = traceDetails || initialTrace;
-
-      // 3. Map execution statuses onto nodes
-      const rawNodes = workflowData.nodes || workflowData.nodes_structure || [];
-      const mappedNodes = rawNodes.map((n: any) => {
-        // Find execution info for this node (latest agents_executed record)
-        const { status, output, error } = getNodeExecution(currentTrace, n.id);
-
-        return {
-          id: n.id,
-          type: 'custom', // Use CustomNode layout
-          position: n.position || { x: 0, y: 0 },
-          data: {
-            ...n.data,
-            label: n.data?.label || n.data?.name || n.id,
-            node_type: n.type || n.data?.node_type || 'agent',
-            executionStatus: status,
-            output,
-            error,
-            readOnly: true,
-          },
-        };
+  // Stop running workflow execution and immediately revalidate trace state
+  const stopExecutionMutation = useMutation({
+    mutationFn: (traceId: string) => api.stopTrace(traceId),
+    onSuccess: () => {
+      alert('Stop signal sent.');
+      queryClient.invalidateQueries({
+        queryKey: traceQueries.detail(trace.trace_id).queryKey,
       });
-
-      setNodes(mappedNodes);
-      setEdges(workflowData.edges || []);
-    } catch (err: any) {
-      console.error('Failed to load visualizer', err);
-      setError(err.message || 'Failed to initialize execution visualizer');
-    } finally {
-      setLoading(false);
-    }
-  }, [initialTrace, fetchTraceDetails, setNodes, setEdges]);
-
-  useEffect(() => {
-    loadVisualizerData();
-  }, [loadVisualizerData]);
-
-  // Auto-polling for active/running tasks
-  useEffect(() => {
-    if (trace.status !== 'running') return;
-
-    const interval = setInterval(async () => {
-      const updatedTrace = await fetchTraceDetails();
-      if (updatedTrace) {
-        // Re-map execution status of nodes
-        setNodes((prevNodes) =>
-          prevNodes.map((n) => {
-            const { status, output, error } = getNodeExecution(updatedTrace, n.id);
-            return {
-              ...n,
-              data: {
-                ...n.data,
-                executionStatus: status,
-                output,
-                error,
-                readOnly: true,
-              },
-            };
-          }),
-        );
-
-        // If the workflow is no longer running, clear interval
-        if (updatedTrace.status !== 'running') {
-          clearInterval(interval);
-        }
-      }
-    }, 1500);
-
-    return () => clearInterval(interval);
-  }, [trace.status, fetchTraceDetails, setNodes]);
-
-  // Handle Stop execution action
-  const handleStopExecution = async () => {
-    if (!confirm('Are you sure you want to stop this running workflow?')) return;
-    setIsStopping(true);
-    try {
-      /* ==============================================================================
-         BLOCK COMMENT: STOP WORKFLOW TRACE WITH AUTH HEADERS & CREDENTIALS
-         ============================================================================== */
-      const response = await fetch(
-        `http://localhost:8000/api/observability/traces/${trace.trace_id}/stop`,
-        {
-          method: 'POST',
-          credentials: 'include',
-          headers: getHeaders(),
-        },
-      );
-      if (response.ok) {
-        alert('Stop signal sent.');
-        await fetchTraceDetails();
-      } else {
-        const errData = await response.json();
-        alert(`Failed to stop: ${errData.detail}`);
-      }
-    } catch (err) {
+    },
+    onError: (err: any) => {
       console.error(err);
-      alert('Error occurred while attempting to stop.');
-    } finally {
-      setIsStopping(false);
-    }
+      alert(`Failed to stop: ${err?.message || 'Error occurred while attempting to stop.'}`);
+    },
+  });
+
+  const isStopping = stopExecutionMutation.isPending;
+
+  const handleStopExecution = () => {
+    if (!confirm('Are you sure you want to stop this running workflow?')) return;
+    stopExecutionMutation.mutate(trace.trace_id);
   };
 
   // Node click selection for inspection drawer

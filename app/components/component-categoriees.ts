@@ -129,6 +129,8 @@ export interface AgentPayload {
   category?: string;
   is_enabled?: boolean;
   customer_id?: string | number | null;
+  asset_type?: 'workflow' | 'agent';
+  tags?: string[];
 }
 
 export const CATEGORIES: Record<string, Category> = {
