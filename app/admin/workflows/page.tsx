@@ -310,7 +310,7 @@ export default function WorkflowsTab({ userRole, customerId }: WorkflowsTabProps
       </div>
 
       {workflowViewMode === 'list' ? (
-        <div className="rounded-xl border border-border bg-card shadow-xs overflow-x-auto">
+        <div className="rounded-table border border-border bg-card shadow-xs overflow-x-auto">
           <table className="w-full text-left">
             <thead className="bg-gray-50 border-b border-gray-200">
               <tr>

@@ -1580,7 +1580,7 @@ export default function CustomersTab() {
                 </div>
               )}
               <div className="space-y-4">
-                <div className="rounded-xl border border-border bg-card overflow-x-auto">
+                <div className="rounded-table border border-border bg-card overflow-x-auto">
                   <table className="w-full text-left">
                     <thead className="bg-gray-50 border-b border-gray-200">
                       <tr>
@@ -1678,7 +1678,7 @@ export default function CustomersTab() {
               </button>
             </div>
           </div>
-          <div className="rounded-xl border border-border bg-card shadow-xs overflow-x-auto animate-fade-in">
+          <div className="rounded-table border border-border bg-card shadow-xs overflow-x-auto animate-fade-in">
             <table className="w-full text-left">
               <thead className="bg-gray-50 border-b border-gray-200">
                 <tr>
@@ -2531,7 +2531,7 @@ export default function CustomersTab() {
                       </div>
                     ) : (
                       /* List Mode */
-                      <div className="rounded-xl border border-border bg-card overflow-x-auto shadow-2xs">
+                      <div className="rounded-table border border-border bg-card overflow-x-auto shadow-2xs">
                         <table className="w-full text-left text-xs">
                           <thead className="bg-gray-50 border-b">
                             <tr>

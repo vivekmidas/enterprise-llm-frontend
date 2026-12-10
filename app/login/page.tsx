@@ -129,7 +129,7 @@ export default function LoginPage() {
             size="lg"
             loading={loading}
             disabled={loading}
-            className="w-full h-11 rounded-xl font-semibold"
+            className="w-full h-11 font-semibold"
           >
             {loading ? 'Logging in...' : 'Log in to Console'}
             {!loading && <ArrowRight className="h-4 w-4" aria-hidden="true" />}

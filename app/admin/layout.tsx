@@ -443,7 +443,7 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => setIsMenuOpen((prev) => !prev)}
-                className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium bg-card border border-border text-card-foreground rounded-lg transition-colors cursor-pointer hover:bg-surface-container"
+                className="flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium bg-card border border-border text-card-foreground rounded-button transition-colors cursor-pointer hover:bg-surface-container"
                 title="More admin sections"
                 aria-haspopup="menu"
                 aria-expanded={isMenuOpen}
@@ -467,7 +467,7 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
                   <div
                     role="menu"
                     aria-label="More admin sections"
-                    className="absolute right-0 top-full mt-2 w-64 bg-popover text-popover-foreground border border-border rounded-xl shadow-lg py-1.5 z-50 max-h-96 overflow-y-auto"
+                    className="absolute right-0 top-full mt-2 w-64 bg-popover text-popover-foreground border border-border rounded-menu shadow-lg py-1.5 z-50 max-h-96 overflow-y-auto"
                   >
                     <div className="px-4 py-2 text-xs font-medium text-muted-foreground border-b border-border">
                       More sections

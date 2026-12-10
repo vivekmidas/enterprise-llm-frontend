@@ -246,7 +246,7 @@ export default function UsersTab({ userId, loginEmail, customerId, userRole }: U
       </div>
 
       {/* USERS TABLE */}
-      <div className="rounded-xl border border-border bg-card shadow-xs overflow-x-auto">
+      <div className="rounded-table border border-border bg-card shadow-xs overflow-x-auto">
         {loading ? (
           <div className="p-8 text-center text-gray-400 text-sm">Loading users...</div>
         ) : filteredUsers.length === 0 ? (

@@ -1,8 +1,34 @@
 import { clsx, type ClassValue } from 'clsx';
-import { twMerge } from 'tailwind-merge';
+import { extendTailwindMerge } from 'tailwind-merge';
+
+// Register custom MD3 typography roles and component shape aliases so twMerge
+// never strips text-title/text-headline as text colors or fails to deduplicate rounded-* tokens.
+const customTwMerge = extendTailwindMerge({
+  extend: {
+    classGroups: {
+      'font-size': [{ text: ['display', 'headline', 'title', 'body', 'label'] }],
+      rounded: [
+        {
+          rounded: [
+            'button',
+            'icon-button',
+            'card',
+            'field',
+            'dialog',
+            'menu',
+            'chip',
+            'tooltip',
+            'table',
+            'message',
+          ],
+        },
+      ],
+    },
+  },
+});
 
 export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs));
+  return customTwMerge(clsx(inputs));
 }
 
 export const COLOR_PALETTE = [

@@ -126,7 +126,7 @@ export default function Header() {
               {hasStudioRights && isBuilderPath && (
                 <Link
                   href="/studio"
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors bg-card hover:bg-primary/5 border-border text-card-foreground hover:border-primary/40 hover:text-primary shadow-2xs"
+                  className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-button border text-xs font-semibold transition-colors bg-card hover:bg-primary/5 border-border text-card-foreground hover:border-primary/40 hover:text-primary shadow-2xs"
                   title="Return to Studio Control Panel (/studio)"
                 >
                   <LayoutDashboard className="h-3.5 w-3.5 text-primary shrink-0" aria-hidden="true" />
@@ -143,7 +143,7 @@ export default function Header() {
                       ? 'Switch to Studio Control Panel (/studio)'
                       : 'Switch to Admin Console (/admin)'
                   }
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer bg-card hover:bg-surface-container border-border text-card-foreground hover:border-primary/40 hover:text-primary shadow-2xs"
+                  className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-button border text-xs font-semibold transition-colors cursor-pointer bg-card hover:bg-surface-container border-border text-card-foreground hover:border-primary/40 hover:text-primary shadow-2xs"
                 >
                   {isAdminPath ? (
                     <>
@@ -175,7 +175,7 @@ export default function Header() {
                 type="button"
                 onClick={handleLogout}
                 aria-label="Logout"
-                className="flex items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-destructive px-3 py-2 rounded-lg hover:bg-error-container transition-colors cursor-pointer"
+                className="flex items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-destructive px-3.5 py-2 rounded-button hover:bg-error-container transition-colors cursor-pointer"
               >
                 <LogOut className="h-4 w-4" aria-hidden="true" />{' '}
                 <span className="hidden sm:inline">Logout</span>
@@ -191,7 +191,7 @@ export default function Header() {
               </Link>
               <Link
                 href="/signup"
-                className="bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm font-semibold hover:bg-primary/90 transition-colors shadow-xs"
+                className="bg-primary text-primary-foreground px-4 py-2 rounded-button text-sm font-semibold hover:bg-primary/90 transition-colors shadow-xs"
               >
                 Sign up
               </Link>

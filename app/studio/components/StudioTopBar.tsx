@@ -118,7 +118,7 @@ export default function StudioTopBar({ onOpenMobileGovernance }: StudioTopBarPro
           )}
 
           {isSystemAdmin ? (
-            <div className="flex items-center gap-2 bg-secondary border border-border rounded-xl px-2.5 py-1.5">
+            <div className="flex items-center gap-2 bg-secondary border border-border rounded-field px-2.5 py-1.5">
               <Building2 className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
               <label htmlFor="studio-tenant-selector" className="sr-only">
                 Workspace tenant filter
@@ -143,7 +143,7 @@ export default function StudioTopBar({ onOpenMobileGovernance }: StudioTopBarPro
               </select>
             </div>
           ) : (
-            <div className="flex items-center gap-2 bg-secondary border border-border rounded-xl px-3 py-1.5 min-w-0">
+            <div className="flex items-center gap-2 bg-secondary border border-border rounded-field px-3 py-1.5 min-w-0">
               <Building2 className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
               <div className="truncate">
                 <span className="text-xs sm:text-sm font-semibold text-card-foreground">
@@ -174,7 +174,7 @@ export default function StudioTopBar({ onOpenMobileGovernance }: StudioTopBarPro
               }}
               placeholder="Search agents, workflows, tools..."
               aria-label="Search agents, workflows, and tools"
-              className="w-full pl-9 pr-14 py-2 text-sm bg-secondary border border-border rounded-xl text-card-foreground placeholder:text-muted-foreground focus:bg-card focus:border-primary focus:ring-2 focus:ring-ring/20 outline-none transition-all"
+              className="w-full pl-9 pr-14 py-2 text-sm bg-secondary border border-border rounded-field text-card-foreground placeholder:text-muted-foreground focus:bg-card focus:border-primary focus:ring-2 focus:ring-ring/20 outline-none transition-all"
             />
             {searchInput ? (
               <button
@@ -199,7 +199,7 @@ export default function StudioTopBar({ onOpenMobileGovernance }: StudioTopBarPro
             <div
               role="region"
               aria-label="Global search results"
-              className="absolute left-0 right-0 top-full mt-2 bg-popover text-popover-foreground border border-border rounded-2xl shadow-lg overflow-hidden z-50 max-h-96 overflow-y-auto"
+              className="absolute left-0 right-0 top-full mt-2 bg-popover text-popover-foreground border border-border rounded-menu shadow-lg overflow-hidden z-50 max-h-96 overflow-y-auto"
             >
               {searchQuery.isPending ? (
                 <div className="p-4 text-xs text-muted-foreground text-center">Searching Studio...</div>
@@ -316,7 +316,7 @@ export default function StudioTopBar({ onOpenMobileGovernance }: StudioTopBarPro
               onClick={() => setCreateOpen((prev) => !prev)}
               aria-haspopup="menu"
               aria-expanded={createOpen}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold text-primary-foreground bg-primary hover:bg-primary/90 shadow-xs hover:shadow-sm transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-button text-sm font-semibold text-primary-foreground bg-primary hover:bg-primary/90 shadow-xs hover:shadow-sm transition-all cursor-pointer"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               <span>Create</span>
@@ -327,7 +327,7 @@ export default function StudioTopBar({ onOpenMobileGovernance }: StudioTopBarPro
               <div
                 role="menu"
                 aria-label="Create new Studio asset"
-                className="absolute right-0 top-full mt-2 w-64 bg-popover text-popover-foreground border border-border rounded-2xl shadow-lg py-1.5 z-50"
+                className="absolute right-0 top-full mt-2 w-64 bg-popover text-popover-foreground border border-border rounded-menu shadow-lg py-1.5 z-50"
               >
                 <button
                   type="button"

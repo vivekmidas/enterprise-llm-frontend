@@ -372,17 +372,17 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  /* Component shape aliases exposed as Tailwind utilities (rounded-button, rounded-card, etc.) */
-  --radius-button: var(--radius-button);
-  --radius-icon-button: var(--radius-icon-button);
-  --radius-card: var(--radius-card);
-  --radius-field: var(--radius-field);
-  --radius-dialog: var(--radius-dialog);
-  --radius-menu: var(--radius-menu);
-  --radius-chip: var(--radius-chip);
-  --radius-tooltip: var(--radius-tooltip);
-  --radius-table: var(--radius-table);
-  --radius-message: var(--radius-message);
+  /* Component shape aliases mapped directly to --shape-* (avoids self-referential CSS cycles) */
+  --radius-button: var(--shape-full);
+  --radius-icon-button: var(--shape-full);
+  --radius-card: var(--shape-large);
+  --radius-field: var(--shape-medium);
+  --radius-dialog: var(--shape-extra-large);
+  --radius-menu: var(--shape-medium);
+  --radius-chip: var(--shape-full);
+  --radius-tooltip: var(--shape-small);
+  --radius-table: var(--shape-large);
+  --radius-message: var(--shape-large);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -414,7 +414,7 @@
   /* Single primary application font family + monospace loaded via next/font in app/layout.tsx */
   --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
   --font-heading: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
 @layer base {
@@ -436,6 +436,11 @@
   h5,
   h6 {
     font-family: var(--font-heading);
+  }
+
+  /* Zero-specificity rounded default for legacy raw buttons lacking an explicit radius utility */
+  :where(button, [role='button']):not([role='tab']):not([role='menuitem']) {
+    border-radius: var(--radius-button);
   }
 }
 
