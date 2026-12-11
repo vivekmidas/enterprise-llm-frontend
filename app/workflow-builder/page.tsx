@@ -39,6 +39,7 @@ import {
   initialNodes,
   maskSecrets,
   runAgentNode,
+  stripNodeExecutionState,
 } from './workflow-helpers';
 
 function AgentBuilderContent() {
@@ -55,6 +56,7 @@ function AgentBuilderContent() {
   const [agentVersion, setAgentVersion] = useState<number | null>(null);
   const [status, setStatus] = useState('');
   const [executionTrace, setExecutionTrace] = useState<WorkflowTraceStep[]>([]);
+  const [isRunLogOpen, setIsRunLogOpen] = useState(false);
   const [availableAgentNames, setAvailableAgentNames] = useState<string[]>([]);
   const [isExecuting, setIsExecuting] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
@@ -171,12 +173,15 @@ function AgentBuilderContent() {
     if (demoId) {
       const demo = getDemoFlowById(demoId);
       if (demo) {
-        setNodes(demo.payload.nodes as any);
+        // STORY-OBS-CLEAR-001: Ensure demo flows start with undefined executionStatus on load
+        setNodes(stripNodeExecutionState(demo.payload.nodes as any));
         setEdges(demo.payload.edges as any);
         setAgentId(demo.payload.id);
         setAgentName(demo.payload.name);
         setAgentDescription(demo.payload.description);
         setAgentCategory(demo.payload.category);
+        setExecutionTrace([]);
+        setIsRunLogOpen(false);
         setIsDemoMode(true);
         setStatus(`Demo loaded: ${demo.name}`);
         setTimeout(() => fitView({ duration: 500, padding: 0.15 }), 300);
@@ -437,7 +442,8 @@ function AgentBuilderContent() {
                 ...fullAgent,
                 user_properties: fullAgent.user_properties || {},
                 system_properties: fullAgent.system_properties || {},
-                executionStatus: 'idle' as ExecutionStatus,
+                // STORY-OBS-CLEAR-001: Newly dropped nodes start unexecuted (undefined)
+                executionStatus: undefined,
                 variant: fullAgent.category?.toString().toLowerCase(),
                 subIcon: fullAgent.icon,
                 model: ((fullAgent as any).properties?.model as string) || '',
@@ -556,11 +562,13 @@ function AgentBuilderContent() {
     }
 
     try {
+      // STORY-OBS-CLEAR-001: Strip transient run status/output before persisting workflow
+      const cleanNodes = stripNodeExecutionState(nodes);
       const savedAgent = await api.saveAgent({
         id: currentId,
         name: currentName,
         description: currentDescription,
-        nodes: nodes as any,
+        nodes: cleanNodes as any,
         edges,
         user_id: userId,
         category: agentCategory,
@@ -616,11 +624,13 @@ function AgentBuilderContent() {
     }
 
     try {
+      // STORY-OBS-CLEAR-001: Strip transient run status/output before saving copy
+      const cleanNodes = stripNodeExecutionState(nodes);
       const savedAgent = await api.saveAgent({
         id: nextId,
         name: nextName.trim(),
         description: 'description',
-        nodes: nodes as any,
+        nodes: cleanNodes as any,
         edges,
         user_id: userId,
         category: agentCategory,
@@ -686,6 +696,8 @@ function AgentBuilderContent() {
       }
       setAgentVersion(latestWorkflow.version);
       setSelectedNode(null);
+      setExecutionTrace([]);
+      setIsRunLogOpen(false);
       setIsDirty(false);
       await refreshInvocationSpec(resolvedId);
       setStatus(`Loaded ${workflows.length} latest agent${workflows.length === 1 ? '' : 's'}.`);
@@ -743,7 +755,7 @@ function AgentBuilderContent() {
           category: agentCategory || 'default',
           entry_point: 'input_guard',
           is_enabled: isAgentEnabled,
-          nodes: nodes,
+          nodes: stripNodeExecutionState(nodes),
           edges: edges,
           properties: {},
         },
@@ -790,10 +802,12 @@ function AgentBuilderContent() {
         setAgentVersion(data.version);
         setSelectedNode(null);
         setExecutionTrace([]);
+        setIsRunLogOpen(false);
         setIsDirty(false);
         setAgentDescription(data.description);
         await refreshInvocationSpec(resolvedId);
         setStatus(`Loaded ${data.name || id}.`);
+        onCenter()
       } catch (e) {
         setStatus(`Unable to load agent ${id}.`);
       }
@@ -818,6 +832,8 @@ function AgentBuilderContent() {
       setAgentName(nextType === 'agent' ? 'Untitled Agent' : 'Untitled Workflow');
       setAgentDescription('');
       setAgentVersion(null);
+      setExecutionTrace([]);
+      setIsRunLogOpen(false);
       setIsDirty(false);
       setStatus(nextType === 'agent' ? 'New Agent canvas ready.' : 'New Workflow canvas ready.');
     }
@@ -839,6 +855,7 @@ function AgentBuilderContent() {
     setAgentVersion(null);
     setSelectedNode(null);
     setExecutionTrace([]);
+    setIsRunLogOpen(false);
     setIsDirty(false);
     setStatus('Started new agent.');
   }, [nodes.length, setNodes, setEdges, userId]);
@@ -891,6 +908,30 @@ function AgentBuilderContent() {
     [setNodes],
   );
 
+  // STORY-OBS-CLEAR-001: True when any node has an active/completed run state or Run Log steps exist
+  const hasRunStatus = useMemo(
+    () =>
+      executionTrace.length > 0 ||
+      nodes.some(
+        (node) =>
+          Boolean(node.data?.executionStatus && node.data.executionStatus !== 'idle') ||
+          Boolean((node.data as any)?.output) ||
+          Boolean((node.data as any)?.error),
+      ),
+    [executionTrace.length, nodes],
+  );
+
+  // STORY-OBS-CLEAR-001: Resets all node execution badges/outputs/errors and clears the Run Log
+  const onClearRunStatus = useCallback(() => {
+    setNodes((currentNodes) => stripNodeExecutionState(currentNodes));
+    setSelectedNode((currentSelected) =>
+      currentSelected ? (stripNodeExecutionState([currentSelected])[0] ?? null) : null,
+    );
+    setExecutionTrace([]);
+    setIsRunLogOpen(false);
+    setStatus('Cleared run status.');
+  }, [setNodes]);
+
   /**
    * The main execution loop. Traverses the graph node by node,
    * calling runAgentNode for each and updating the execution trace.
@@ -908,18 +949,9 @@ function AgentBuilderContent() {
 
     setIsExecuting(true);
     setExecutionTrace([]);
+    setIsRunLogOpen(true);
     setStatus(`Executing agent...`);
-    setNodes((currentNodes) =>
-      currentNodes.map((node) => ({
-        ...node,
-        data: {
-          ...node.data,
-          executionStatus: 'idle' as ExecutionStatus,
-          output: undefined,
-          error: undefined,
-        },
-      })),
-    );
+    setNodes((currentNodes) => stripNodeExecutionState(currentNodes));
 
     let payload: Record<string, unknown> = {
       agentId,
@@ -954,21 +986,35 @@ function AgentBuilderContent() {
       try {
         const output = await runAgentNode(activeNode, payload);
         const finishedAtMs = Date.now();
+        // STORY-OBS-CLEAR-001: Mark non-condition nodes returning failure/error outcome as error
+        const isNodeFailure =
+          category !== 'Condition' &&
+          ((output as any)?.status === 'failure' ||
+            (output as any)?.status === 'error' ||
+            (output as any)?.outcome === 'failure');
+        const failureMessage = isNodeFailure
+          ? String((output as any)?.error || (output as any)?.message || 'Execution failed')
+          : undefined;
         const traceStep: WorkflowTraceStep = {
           id: `${activeNode.id}-${startedAtMs}`,
           nodeId: activeNode.id,
           nodeName,
           group: category,
-          status: 'success',
+          status: isNodeFailure ? 'error' : 'success',
           startedAt,
           finishedAt: new Date(finishedAtMs).toISOString(),
           durationMs: finishedAtMs - startedAtMs,
           input: maskSecrets(payload) as Record<string, unknown>,
-          output: maskSecrets(output) as Record<string, unknown>,
+          output: isNodeFailure ? undefined : (maskSecrets(output) as Record<string, unknown>),
+          error: failureMessage,
         };
 
         setExecutionTrace((trace) => [...trace, traceStep]);
-        setNodeExecutionStatus(activeNode.id, 'success', output);
+        setNodeExecutionStatus(
+          activeNode.id,
+          isNodeFailure ? 'error' : 'success',
+          isNodeFailure ? failureMessage : output,
+        );
         stepCount++;
         payload = output;
 
@@ -1124,6 +1170,8 @@ function AgentBuilderContent() {
         onCenter={onCenter}
         onNewAgent={handleNewAgent}
         onExport={onExport}
+        hasRunStatus={hasRunStatus}
+        onClearRunStatus={onClearRunStatus}
       />
 
       {/* ==========================================================================
@@ -1185,7 +1233,10 @@ function AgentBuilderContent() {
           onPaneClick={onPaneClickWrapper}
           onNodeDragStop={onNodeDragStop}
           onOpenMapper={() => setIsMapperOpen(true)}
-          onClearTrace={() => setExecutionTrace([])}
+          onClearTrace={onClearRunStatus}
+          isRunLogOpen={isRunLogOpen}
+          isExecuting={isExecuting}
+          onCloseRunLog={() => setIsRunLogOpen(false)}
         />
 
         <PropertiesPanel

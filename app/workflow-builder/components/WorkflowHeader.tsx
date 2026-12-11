@@ -40,6 +40,8 @@ type WorkflowHeaderProps = {
   onCenter: () => void;
   onNewAgent: () => void;
   onExport?: () => void;
+  hasRunStatus?: boolean;
+  onClearRunStatus?: () => void;
 };
 
 export default function WorkflowHeader({
@@ -71,6 +73,8 @@ export default function WorkflowHeader({
   onCenter,
   onNewAgent,
   onExport,
+  hasRunStatus = false,
+  onClearRunStatus,
 }: WorkflowHeaderProps) {
   const router = useRouter();
   const handleBackToStudio = () => {
@@ -241,6 +245,8 @@ export default function WorkflowHeader({
         status={status}
         onCenter={onCenter}
         onExport={onExport}
+        hasRunStatus={hasRunStatus}
+        onClearRunStatus={onClearRunStatus}
       />
     </div>
   );

@@ -25,11 +25,36 @@ export const defaultEdgeOptions = {
 
 export const initialNodes: Node<WorkflowNodeData>[] = [];
 
+/**
+ * STORY-OBS-CLEAR-001: Resets transient runtime execution fields (`executionStatus`,
+ * `output`, `error`) so loaded, saved, or exported workflow nodes never carry stale run state.
+ */
+export const stripNodeExecutionState = (
+  nodes: Node<WorkflowNodeData>[],
+): Node<WorkflowNodeData>[] =>
+  nodes.map((node) => {
+    if (!node?.data) return node;
+    const {
+      executionStatus: _executionStatus,
+      output: _output,
+      error: _error,
+      ...cleanData
+    } = node.data as WorkflowNodeData & { output?: unknown; error?: unknown };
+    return {
+      ...node,
+      data: {
+        ...cleanData,
+        executionStatus: undefined,
+      },
+    };
+  });
+
 export const getWorkflowNodes = (
   workflow: WorkflowGraphPayload | null | undefined,
 ): Node<WorkflowNodeData>[] => {
   if (!workflow) return initialNodes;
-  return workflow.nodes || workflow.nodes_structure || initialNodes;
+  const rawNodes = workflow.nodes || workflow.nodes_structure || initialNodes;
+  return stripNodeExecutionState(rawNodes);
 };
 
 export const maskSecrets = (value: unknown): unknown => {

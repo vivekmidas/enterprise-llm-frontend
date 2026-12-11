@@ -1650,37 +1650,15 @@ export default function PropertiesPanel({
     const isTriggerNode =
       String(nodeData?.node_type || nodeData?.nodeType || '').toUpperCase() === 'TRIGGER';
 
-    // For TRIGGER nodes, defining the incoming payload contract also syncs `output_contract`
-    // by preserving built-in `request.*` metadata rules and appending the custom payload rules,
-    // so downstream `{}` field mappers see both immediately (STORY-TRIGGER-CONTRACT-001).
-    let nextInputContract = inputContract;
-    let nextOutputContract = outputContract;
+    // Keep input_contract and output_contract strictly separated: defining a TRIGGER's
+    // incoming payload sets `input_contract` only; downstream `{}` mappers read caller fields
+    // via `nodes.<trigger_id>.input.<field>` and HTTP metadata via `nodes.<trigger_id>.output.request.*`.
+    const nextInputContract = type === 'input' ? newSchema : inputContract;
+    const nextOutputContract = type === 'output' ? newSchema : outputContract;
 
-    if (isTriggerNode && type === 'input') {
-      nextInputContract = newSchema;
-      const existingOutRules = Array.isArray(outputContract?.rules) ? outputContract.rules : [];
-      const baselineRequestRules = existingOutRules.filter((r: any) => {
-        const fname = String(r?.field_name || r?.name || '');
-        return fname === 'request' || fname.startsWith('request.');
-      });
-      const customRules = (Array.isArray(newSchema?.rules) ? newSchema.rules : []).filter(
-        (r: any) => {
-          const fname = String(r?.field_name || r?.name || '');
-          return fname && fname !== 'request' && !fname.startsWith('request.');
-        },
-      );
-      nextOutputContract = {
-        version: '1.0',
-        rules: [...baselineRequestRules, ...customRules],
-        additional_fields: true,
-      };
-      setInputContract(nextInputContract);
-      setOutputContract(nextOutputContract);
-    } else if (type === 'input') {
-      nextInputContract = newSchema;
+    if (type === 'input') {
       setInputContract(nextInputContract);
     } else {
-      nextOutputContract = newSchema;
       setOutputContract(nextOutputContract);
     }
 
@@ -1691,8 +1669,7 @@ export default function PropertiesPanel({
     };
     onUpdateNode(selectedNode.id, updatedData);
 
-    // Immediately persist trigger contract updates to workflow_node_properties and hydrate
-    // server-merged contracts (baseline manifest `request.*` + custom payload rules).
+    // Immediately persist trigger contract updates to workflow_node_properties and hydrate back.
     if (isTriggerNode && onSaveInstanceProperties && workflowId) {
       setIsSaving(true);
       try {
@@ -3914,7 +3891,7 @@ export default function PropertiesPanel({
             ) : (
               <Save className="w-3.5 h-3.5" />
             )}
-            {isSaving ? 'Saving...' : entries.length > 0 ? 'Save Parameters' : 'Save'}
+            {isSaving ? 'Saving...' : entries.length > 0 ? 'Save' : 'Save'}
           </button>
           {userRole !== 'user' && onDeleteNode && selectedNode && (
             <button

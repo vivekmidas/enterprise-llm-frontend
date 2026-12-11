@@ -1,35 +1,66 @@
 'use client';
 
-import { AlertCircle, CheckCircle, Clock, X } from 'lucide-react';
+import { AlertCircle, CheckCircle, Clock, RotateCcw, X } from 'lucide-react';
+import { Button, IconButton } from '@components/ui/button';
 
 import type { WorkflowTraceStep } from '../types';
 
 type ExecutionTracePanelProps = {
   trace: WorkflowTraceStep[];
+  isOpen?: boolean;
+  isExecuting?: boolean;
   onClear: () => void;
+  onClose?: () => void;
 };
 
-export default function ExecutionTracePanel({ trace, onClear }: ExecutionTracePanelProps) {
-  if (trace.length === 0) return null;
+export default function ExecutionTracePanel({
+  trace,
+  isOpen = true,
+  isExecuting = false,
+  onClear,
+  onClose,
+}: ExecutionTracePanelProps) {
+  if (!isOpen || trace.length === 0) return null;
 
   return (
-    <div className="absolute bottom-4 left-4 z-20 w-80 max-h-72 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl pointer-events-auto flex flex-col transition-all animate-in fade-in slide-in-from-bottom-4 duration-300">
+    <div
+      role="dialog"
+      aria-label="Run Log"
+      className="absolute bottom-4 left-4 z-20 w-80 max-h-72 overflow-hidden rounded-xl border border-border bg-card shadow-xl pointer-events-auto flex flex-col transition-all animate-in fade-in slide-in-from-bottom-4 duration-300"
+    >
       {/* Console Header */}
-      <div className="flex items-center justify-between p-3 border-b border-slate-100 bg-surface-container sticky top-0 z-10 shrink-0">
-        <div className="flex items-center gap-2">
-          <Clock size={14} className="text-primary animate-[pulse_2s_infinite]" />
-          <h3 className="font-bold text-xs text-slate-700 uppercase tracking-wider">Run Log</h3>
-          <span className="text-[9px] bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-full text-slate-500 font-bold font-mono">
+      <div className="flex items-center justify-between gap-2 p-3 border-b border-border bg-surface-container sticky top-0 z-10 shrink-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <Clock size={14} aria-hidden="true" className="text-primary shrink-0 animate-[pulse_2s_infinite]" />
+          <h3 className="font-bold text-xs text-card-foreground uppercase tracking-wider">Run Log</h3>
+          <span className="text-[9px] bg-surface-variant border border-border px-2 py-0.5 rounded-full text-muted-foreground font-bold font-mono shrink-0">
             {trace.length} steps
           </span>
         </div>
-        <button
-          onClick={onClear}
-          className="p-1 hover:bg-slate-100 rounded-lg text-slate-400 hover:text-on-surface-variant transition-colors cursor-pointer"
-          title="Clear Logs"
-        >
-          <X size={14} />
-        </button>
+        <div className="flex items-center gap-1 shrink-0">
+          {/* STORY-OBS-CLEAR-001: Clears both canvas node run statuses/outputs and Run Log steps */}
+          <Button
+            variant="outline"
+            size="xs"
+            onClick={onClear}
+            disabled={isExecuting}
+            aria-label="Clear run status"
+            title="Clear earlier run status and logs"
+          >
+            <RotateCcw aria-hidden="true" />
+            Clear
+          </Button>
+          {/* STORY-OBS-CLEAR-001: Hides only the Run Log dialog while keeping node status badges on canvas */}
+          <IconButton
+            variant="ghost"
+            size="icon-xs"
+            onClick={onClose ?? onClear}
+            aria-label="Hide run log"
+            title="Hide Run Log"
+          >
+            <X aria-hidden="true" />
+          </IconButton>
+        </div>
       </div>
 
       {/* Trace Step Rows */}

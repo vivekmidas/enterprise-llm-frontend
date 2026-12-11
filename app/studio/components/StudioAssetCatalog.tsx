@@ -88,13 +88,28 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
     return () => clearTimeout(t);
   }, [searchTerm]);
 
+  // Close any open overflow menu or tools popover on outside click or Escape key.
+  // Check closest('[data-studio-popover]') because React 18/19 delegates events on the root element,
+  // so SyntheticEvent.stopPropagation() still bubbles native clicks to document.
   useEffect(() => {
-    const onDocClick = () => {
+    const onDocClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('[data-studio-popover]')) return;
       setOpenMenuId(null);
       setExpandedToolsId(null);
     };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpenMenuId(null);
+        setExpandedToolsId(null);
+      }
+    };
     document.addEventListener('click', onDocClick);
-    return () => document.removeEventListener('click', onDocClick);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('click', onDocClick);
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, []);
 
   const assetsQuery = useQuery(
@@ -231,6 +246,237 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
   const availableModels = assetsQuery.data?.available_models ?? [];
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
+  // Render the asset-type icon badge consistently across Grid cards and Table rows
+  const renderAssetIcon = (rawType?: string | null) => {
+    const resolvedType = rawType || assetType;
+    if (resolvedType === 'agent') {
+      return (
+        <div
+          title="Agent"
+          data-testid="asset-icon-agent"
+          className="h-9 w-9 rounded-xl flex items-center justify-center shrink-0 bg-primary/10 text-primary"
+        >
+          <Bot className="h-4.5 w-4.5" aria-hidden="true" />
+        </div>
+      );
+    }
+    if (resolvedType === 'tool') {
+      return (
+        <div
+          title="Tool"
+          data-testid="asset-icon-tool"
+          className="h-9 w-9 rounded-xl flex items-center justify-center shrink-0 bg-emerald-100 text-emerald-700"
+        >
+          <Wrench className="h-4.5 w-4.5" aria-hidden="true" />
+        </div>
+      );
+    }
+    return (
+      <div
+        title="Workflow"
+        data-testid="asset-icon-workflow"
+        className="h-9 w-9 rounded-xl flex items-center justify-center shrink-0 bg-cyan-100 text-cyan-700"
+      >
+        <Workflow className="h-4.5 w-4.5" aria-hidden="true" />
+      </div>
+    );
+  };
+
+  // Render the expandable attached-tools count pill shared by Grid cards and Table rows
+  const renderToolsPill = (item: StudioAssetSummary) => {
+    const isExpanded = expandedToolsId === item.id;
+    const hasTools = item.attached_tools.length > 0;
+    return (
+      <div className="relative inline-block" data-studio-popover>
+        <button
+          type="button"
+          aria-expanded={hasTools ? isExpanded : undefined}
+          onClick={() => {
+            setOpenMenuId(null);
+            setExpandedToolsId(isExpanded ? null : item.id);
+          }}
+          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-primary/10 text-primary text-[11px] font-semibold hover:bg-primary/15 cursor-pointer whitespace-nowrap"
+        >
+          <Wrench className="h-3 w-3" aria-hidden="true" />
+          {item.attached_tools_count} {item.attached_tools_count === 1 ? 'Tool' : 'Tools'}
+        </button>
+        {isExpanded && hasTools && (
+          <div className="absolute left-0 top-full mt-1.5 z-30 w-56 p-2.5 rounded-xl bg-white border border-slate-200 shadow-lg flex flex-wrap gap-1">
+            {item.attached_tools.map((t) => (
+              <span
+                key={t}
+                className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-mono"
+              >
+                {t}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  // Render the combined last-run outcome and 24h average latency badge matching the Card design
+  const renderLastRunBadge = (item: StudioAssetSummary) => {
+    if (!item.last_run_status) {
+      return <span className="text-[11px] text-slate-400 px-1 whitespace-nowrap">No recent runs</span>;
+    }
+    const statusClass =
+      item.last_run_status === 'completed'
+        ? 'bg-emerald-50 text-emerald-700'
+        : item.last_run_status === 'running'
+          ? 'bg-blue-50 text-blue-700'
+          : 'bg-rose-50 text-rose-700';
+
+    return (
+      <span
+        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold whitespace-nowrap ${statusClass}`}
+      >
+        {item.last_run_status}
+        {item.avg_latency_ms_24h !== null && item.avg_latency_ms_24h !== undefined
+          ? ` · ${Math.round(item.avg_latency_ms_24h)}ms`
+          : ''}
+      </span>
+    );
+  };
+
+  // Render the Quick Launch pin star button shared by Grid cards and Table rows
+  const renderPinButton = (item: StudioAssetSummary) => (
+    <button
+      type="button"
+      onClick={() => pinMutation.mutate(item)}
+      disabled={pinMutation.isPending}
+      aria-pressed={item.is_pinned}
+      title={item.is_pinned ? 'Unpin from Quick Launch' : 'Pin to Quick Launch'}
+      aria-label={item.is_pinned ? `Unpin ${item.name}` : `Pin ${item.name}`}
+      className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+        item.is_pinned
+          ? 'text-amber-500 bg-amber-50 hover:bg-amber-100'
+          : 'text-slate-400 hover:text-amber-500 hover:bg-slate-100'
+      }`}
+    >
+      <Star className={`h-4 w-4 ${item.is_pinned ? 'fill-amber-400' : ''}`} aria-hidden="true" />
+    </button>
+  );
+
+  // Render the interactive Active/Disabled switch shared by Grid cards and Table rows
+  const renderStatusSwitch = (item: StudioAssetSummary) => (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={item.is_enabled}
+      aria-label={`Toggle ${item.name} active status`}
+      disabled={!canEdit || toggleMutation.isPending}
+      onClick={() => toggleMutation.mutate(item.id)}
+      title={item.is_enabled ? 'Active (click to disable)' : 'Disabled (click to enable)'}
+      className={`w-9 h-5 rounded-full transition-colors p-0.5 flex items-center shrink-0 cursor-pointer disabled:opacity-50 ${
+        item.is_enabled ? 'bg-emerald-500 justify-end' : 'bg-slate-300 justify-start'
+      }`}
+    >
+      <span className="h-4 w-4 rounded-full bg-white shadow-xs block" />
+    </button>
+  );
+
+  // Render the "..." overflow actions menu; placement flips downward in Table rows so top rows do not overlap filters
+  const renderOverflowMenu = (item: StudioAssetSummary, placement: 'up' | 'down') => {
+    const isOpen = openMenuId === item.id;
+    const positionClass = placement === 'up' ? 'bottom-full mb-1.5' : 'top-full mt-1.5';
+    return (
+      <div className="relative" data-studio-popover>
+        <button
+          type="button"
+          aria-label={`More actions for ${item.name}`}
+          aria-haspopup="menu"
+          aria-expanded={isOpen}
+          onClick={() => {
+            setExpandedToolsId(null);
+            setOpenMenuId(isOpen ? null : item.id);
+          }}
+          className="p-1.5 rounded-xl border border-slate-200 text-slate-500 hover:text-slate-900 hover:bg-slate-50 cursor-pointer"
+        >
+          <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+        </button>
+
+        {isOpen && (
+          <div
+            role="menu"
+            className={`absolute right-0 ${positionClass} w-52 bg-white border border-slate-200 rounded-xl shadow-xl py-1 z-30 text-left`}
+          >
+            {canCreate && (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOpenMenuId(null);
+                  duplicateMutation.mutate(item.id);
+                }}
+                className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
+              >
+                <Copy className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                Duplicate / Clone
+              </button>
+            )}
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpenMenuId(null);
+                openApiDetails(item);
+              }}
+              className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
+            >
+              <Code2 className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+              API &amp; Webhook Details
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpenMenuId(null);
+                handleExportSingle(item);
+              }}
+              className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
+            >
+              <Download className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+              Export JSON
+            </button>
+            {canEdit && (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOpenMenuId(null);
+                  toggleMutation.mutate(item.id);
+                }}
+                className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
+              >
+                <Power className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                {item.is_enabled ? 'Disable' : 'Enable'}
+              </button>
+            )}
+            {canDelete && (
+              <>
+                <div className="my-1 border-t border-slate-100" />
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setOpenMenuId(null);
+                    setDeleteTarget(item);
+                  }}
+                  className="w-full text-left px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-2 cursor-pointer"
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Delete
+                </button>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   return (
     <div className="space-y-5">
       {/* Page Heading & Actions */}
@@ -356,21 +602,23 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
             type="button"
             onClick={() => setViewMode('grid')}
             aria-label="Grid view"
+            aria-pressed={viewMode === 'grid'}
             className={`p-1.5 rounded-lg cursor-pointer ${
               viewMode === 'grid' ? 'bg-white text-primary shadow-xs' : 'text-slate-500'
             }`}
           >
-            <LayoutGrid className="h-4 w-4" />
+            <LayoutGrid className="h-4 w-4" aria-hidden="true" />
           </button>
           <button
             type="button"
             onClick={() => setViewMode('table')}
             aria-label="Table view"
+            aria-pressed={viewMode === 'table'}
             className={`p-1.5 rounded-lg cursor-pointer ${
               viewMode === 'table' ? 'bg-white text-primary shadow-xs' : 'text-slate-500'
             }`}
           >
-            <List className="h-4 w-4" />
+            <List className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -429,13 +677,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
                 {/* Card Top Row */}
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div
-                      className={`h-9 w-9 rounded-xl flex items-center justify-center shrink-0 ${
-                        isAgent ? 'bg-primary/10 text-primary' : 'bg-cyan-100 text-cyan-700'
-                      }`}
-                    >
-                      {isAgent ? <Bot className="h-4.5 w-4.5" /> : <Workflow className="h-4.5 w-4.5" />}
-                    </div>
+                    {renderAssetIcon(item.asset_type)}
                     <div className="min-w-0">
                       <Link
                         href={`/studio/profile/${encodeURIComponent(item.id)}`}
@@ -462,36 +704,8 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
                   </div>
 
                   <div className="flex items-center gap-1 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => pinMutation.mutate(item)}
-                      disabled={pinMutation.isPending}
-                      title={item.is_pinned ? 'Unpin from Quick Launch' : 'Pin to Quick Launch'}
-                      aria-label={item.is_pinned ? `Unpin ${item.name}` : `Pin ${item.name}`}
-                      className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                        item.is_pinned
-                          ? 'text-amber-500 bg-amber-50 hover:bg-amber-100'
-                          : 'text-slate-400 hover:text-amber-500 hover:bg-slate-100'
-                      }`}
-                    >
-                      <Star className={`h-4 w-4 ${item.is_pinned ? 'fill-amber-400' : ''}`} />
-                    </button>
-
-                    {/* Status Toggle */}
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={item.is_enabled}
-                      aria-label={`Toggle ${item.name} active status`}
-                      disabled={!canEdit || toggleMutation.isPending}
-                      onClick={() => toggleMutation.mutate(item.id)}
-                      title={item.is_enabled ? 'Active (click to disable)' : 'Disabled (click to enable)'}
-                      className={`w-9 h-5 rounded-full transition-colors p-0.5 flex items-center cursor-pointer disabled:opacity-50 ${
-                        item.is_enabled ? 'bg-emerald-500 justify-end' : 'bg-slate-300 justify-start'
-                      }`}
-                    >
-                      <span className="h-4 w-4 rounded-full bg-white shadow-xs block" />
-                    </button>
+                    {renderPinButton(item)}
+                    {renderStatusSwitch(item)}
                   </div>
                 </div>
 
@@ -501,53 +715,8 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
 
                 {/* Metadata Badges */}
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <div className="relative">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setExpandedToolsId(expandedToolsId === item.id ? null : item.id);
-                      }}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-primary/10 text-primary text-[11px] font-semibold hover:bg-primary/15 cursor-pointer"
-                    >
-                      <Wrench className="h-3 w-3" />
-                      {item.attached_tools_count} {item.attached_tools_count === 1 ? 'Tool' : 'Tools'}
-                    </button>
-                    {expandedToolsId === item.id && item.attached_tools.length > 0 && (
-                      <div
-                        onClick={(e) => e.stopPropagation()}
-                        className="absolute left-0 top-full mt-1.5 z-20 w-56 p-2.5 rounded-xl bg-white border border-slate-200 shadow-lg flex flex-wrap gap-1"
-                      >
-                        {item.attached_tools.map((t) => (
-                          <span
-                            key={t}
-                            className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-mono"
-                          >
-                            {t}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  {item.last_run_status ? (
-                    <span
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold ${
-                        item.last_run_status === 'completed'
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : item.last_run_status === 'running'
-                            ? 'bg-blue-50 text-blue-700'
-                            : 'bg-rose-50 text-rose-700'
-                      }`}
-                    >
-                      {item.last_run_status}
-                      {item.avg_latency_ms_24h !== null && item.avg_latency_ms_24h !== undefined
-                        ? ` · ${Math.round(item.avg_latency_ms_24h)}ms`
-                        : ''}
-                    </span>
-                  ) : (
-                    <span className="text-[11px] text-slate-400 px-1">No recent runs</span>
-                  )}
+                  {renderToolsPill(item)}
+                  {renderLastRunBadge(item)}
                 </div>
               </div>
 
@@ -566,7 +735,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
                   }
                   className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
                 >
-                  <Play className="h-3.5 w-3.5" />
+                  <Play className="h-3.5 w-3.5" aria-hidden="true" />
                   Run
                 </button>
 
@@ -577,7 +746,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
                   }
                   className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
                 >
-                  <Edit3 className="h-3.5 w-3.5" />
+                  <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
                   Edit
                 </button>
 
@@ -586,165 +755,118 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
                   onClick={() => router.push(`/studio/profile/${encodeURIComponent(item.id)}`)}
                   className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
                 >
-                  <Activity className="h-3.5 w-3.5" />
+                  <Activity className="h-3.5 w-3.5" aria-hidden="true" />
                   Profile
                 </button>
 
-                {/* Overflow Menu */}
-                <div className="relative">
-                  <button
-                    type="button"
-                    aria-label={`More actions for ${item.name}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setOpenMenuId(openMenuId === item.id ? null : item.id);
-                    }}
-                    className="p-1.5 rounded-xl border border-slate-200 text-slate-500 hover:text-slate-900 hover:bg-slate-50 cursor-pointer"
-                  >
-                    <MoreHorizontal className="h-4 w-4" />
-                  </button>
-
-                  {openMenuId === item.id && (
-                    <div
-                      role="menu"
-                      onClick={(e) => e.stopPropagation()}
-                      className="absolute right-0 bottom-full mb-1.5 w-52 bg-white border border-slate-200 rounded-xl shadow-xl py-1 z-30"
-                    >
-                      {canCreate && (
-                        <button
-                          type="button"
-                          role="menuitem"
-                          onClick={() => {
-                            setOpenMenuId(null);
-                            duplicateMutation.mutate(item.id);
-                          }}
-                          className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
-                        >
-                          <Copy className="h-3.5 w-3.5 text-slate-400" />
-                          Duplicate / Clone
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setOpenMenuId(null);
-                          openApiDetails(item);
-                        }}
-                        className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
-                      >
-                        <Code2 className="h-3.5 w-3.5 text-slate-400" />
-                        API &amp; Webhook Details
-                      </button>
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setOpenMenuId(null);
-                          handleExportSingle(item);
-                        }}
-                        className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
-                      >
-                        <Download className="h-3.5 w-3.5 text-slate-400" />
-                        Export JSON
-                      </button>
-                      {canEdit && (
-                        <button
-                          type="button"
-                          role="menuitem"
-                          onClick={() => {
-                            setOpenMenuId(null);
-                            toggleMutation.mutate(item.id);
-                          }}
-                          className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
-                        >
-                          <Power className="h-3.5 w-3.5 text-slate-400" />
-                          {item.is_enabled ? 'Disable' : 'Enable'}
-                        </button>
-                      )}
-                      {canDelete && (
-                        <>
-                          <div className="my-1 border-t border-slate-100" />
-                          <button
-                            type="button"
-                            role="menuitem"
-                            onClick={() => {
-                              setOpenMenuId(null);
-                              setDeleteTarget(item);
-                            }}
-                            className="w-full text-left px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-2 cursor-pointer"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                            Delete
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  )}
-                </div>
+                {renderOverflowMenu(item, 'up')}
               </div>
             </article>
           ))}
         </div>
       ) : (
-        /* Table View */
-        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
-          <div className="overflow-x-auto">
+        /* Table View — full data and control parity with Grid cards */
+        <div className="bg-white border border-slate-200 rounded-2xl shadow-xs">
+          {/* Keep desktop overflow visible so single-row tools popovers and overflow menus are not clipped */}
+          <div className="overflow-x-auto lg:overflow-visible">
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider">
                 <tr>
-                  <th className="px-4 py-3 font-semibold">Name</th>
-                  <th className="px-4 py-3 font-semibold">Status</th>
-                  <th className="px-4 py-3 font-semibold">Tools</th>
-                  <th className="px-4 py-3 font-semibold">24h Latency</th>
-                  <th className="px-4 py-3 font-semibold text-right">Actions</th>
+                  <th scope="col" className="px-4 py-3 font-semibold first:rounded-tl-2xl">
+                    Name
+                  </th>
+                  <th scope="col" className="px-3.5 py-3 font-semibold">
+                    Status
+                  </th>
+                  <th scope="col" className="px-3.5 py-3 font-semibold">
+                    Tools
+                  </th>
+                  <th scope="col" className="px-3.5 py-3 font-semibold">
+                    Last Run
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-semibold text-right last:rounded-tr-2xl">
+                    Actions
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {items.map((item) => (
                   <tr key={item.id} className="hover:bg-slate-50/70">
                     <td className="px-4 py-3">
-                      <Link
-                        href={`/studio/profile/${encodeURIComponent(item.id)}`}
-                        className="font-bold text-slate-900 hover:text-primary block"
-                      >
-                        {item.name}
-                      </Link>
-                      {/* Secondary bound model info shown beneath Name when configured */}
-                      {item.bound_model && (
-                        <div className="text-[11px] font-mono text-slate-400 mt-0.5">
-                          Model: {item.bound_model}
+                      <div className="flex items-start gap-2.5 min-w-[220px]">
+                        {renderAssetIcon(item.asset_type)}
+                        <div className="min-w-0">
+                          {/* Asset Name with version inline next to Name */}
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <Link
+                              href={`/studio/profile/${encodeURIComponent(item.id)}`}
+                              className="font-bold text-slate-900 hover:text-primary truncate block max-w-[260px]"
+                            >
+                              {item.name}
+                            </Link>
+                            <span className="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 text-[10px] font-semibold shrink-0">
+                              v{item.version}
+                            </span>
+                          </div>
+                          {/* Bound model and runnable warning subtly beneath Name (no separate Model column) */}
+                          {(item.bound_model || !item.is_runnable) && (
+                            <div className="flex flex-wrap items-center gap-1 text-[11px] text-slate-400 mt-0.5">
+                              {item.bound_model && (
+                                <span
+                                  className="font-mono text-slate-500 truncate max-w-[200px]"
+                                  title={`Model: ${item.bound_model}`}
+                                >
+                                  Model: {item.bound_model}
+                                </span>
+                              )}
+                              {!item.is_runnable && (
+                                <span className="text-amber-600 font-semibold">
+                                  {item.bound_model ? '· Missing node' : 'Missing node'}
+                                </span>
+                              )}
+                            </div>
+                          )}
+                          {/* Description stacked directly beneath Name */}
+                          <p
+                            className="text-xs text-slate-500 line-clamp-1 max-w-md mt-0.5"
+                            title={item.description || 'No description provided.'}
+                          >
+                            {item.description || 'No description provided.'}
+                          </p>
                         </div>
-                      )}
-                      {item.description && (
-                        <div className="text-slate-500 truncate max-w-xs mt-0.5">{item.description}</div>
-                      )}
+                      </div>
                     </td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold ${
-                          item.is_enabled
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : 'bg-slate-100 text-slate-500'
-                        }`}
-                      >
-                        {item.is_enabled ? 'Active' : 'Disabled'}
-                      </span>
+                    <td className="px-3.5 py-3 whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1.5">
+                        {renderPinButton(item)}
+                        {renderStatusSwitch(item)}
+                        <span
+                          className={`text-[11px] font-semibold ${
+                            item.is_enabled ? 'text-emerald-700' : 'text-slate-500'
+                          }`}
+                        >
+                          {item.is_enabled ? 'Active' : 'Disabled'}
+                        </span>
+                      </div>
                     </td>
-                    <td className="px-4 py-3 text-slate-700">{item.attached_tools_count}</td>
-                    <td className="px-4 py-3 font-mono text-slate-600">
-                      {item.avg_latency_ms_24h !== null && item.avg_latency_ms_24h !== undefined
-                        ? `${Math.round(item.avg_latency_ms_24h)}ms`
-                        : '—'}
-                    </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-3.5 py-3 whitespace-nowrap">{renderToolsPill(item)}</td>
+                    <td className="px-3.5 py-3 whitespace-nowrap">{renderLastRunBadge(item)}</td>
+                    <td className="px-4 py-3 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1.5">
                         <button
                           type="button"
                           disabled={!canExecute || !item.is_enabled || !item.is_runnable}
                           onClick={() => openQuickRunner(item)}
-                          className="px-2.5 py-1 rounded-lg bg-primary text-primary-foreground font-semibold hover:bg-primary/90 disabled:opacity-45 cursor-pointer"
+                          title={
+                            !item.is_enabled
+                              ? 'Enable asset to run'
+                              : !item.is_runnable
+                                ? 'Missing required node entitlement'
+                                : `Run ${item.name}`
+                          }
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
                         >
+                          <Play className="h-3.5 w-3.5" aria-hidden="true" />
                           Run
                         </button>
                         <button
@@ -752,25 +874,20 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
                           onClick={() =>
                             router.push(`/workflow-builder?workflowId=${encodeURIComponent(item.id)}${cidQuery}`)
                           }
-                          className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-700 font-semibold hover:bg-slate-50 cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold hover:bg-slate-50 transition-colors cursor-pointer"
                         >
+                          <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
                           Edit
                         </button>
                         <button
                           type="button"
                           onClick={() => router.push(`/studio/profile/${encodeURIComponent(item.id)}`)}
-                          className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-700 font-semibold hover:bg-slate-50 cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold hover:bg-slate-50 transition-colors cursor-pointer"
                         >
+                          <Activity className="h-3.5 w-3.5" aria-hidden="true" />
                           Profile
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => openApiDetails(item)}
-                          className="px-2 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
-                          title="API & Webhook Details"
-                        >
-                          API
-                        </button>
+                        {renderOverflowMenu(item, 'down')}
                       </div>
                     </td>
                   </tr>

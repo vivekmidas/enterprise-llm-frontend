@@ -2,7 +2,7 @@ import type { Node } from '@xyflow/react';
 
 import type { NodeDefinition, PropertyValue } from '../components/component-categoriees';
 
-export type ExecutionStatus = 'idle' | 'running' | 'success' | 'error';
+export type ExecutionStatus = 'idle' | 'running' | 'success' | 'error' | 'failure';
 export type NodeProperties = Record<string, PropertyValue>;
 
 export interface WorkflowNodeData extends Partial<NodeDefinition>, Record<string, unknown> {

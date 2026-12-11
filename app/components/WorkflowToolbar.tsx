@@ -7,6 +7,7 @@ import {
   CheckCircle,
   Maximize2,
   FlaskRound,
+  RotateCcw,
 } from 'lucide-react';
 import { Button, IconButton } from '@components/ui/button';
 
@@ -18,6 +19,8 @@ interface WorkflowToolbarProps {
   onExecute: () => void;
   onCenter: () => void;
   onExport?: () => void;
+  onClearRunStatus?: () => void;
+  hasRunStatus?: boolean;
   isExecuting?: boolean;
   status?: string;
 }
@@ -29,10 +32,16 @@ export default function WorkflowToolbar({
   onExecute,
   onCenter,
   onExport,
+  onClearRunStatus,
+  hasRunStatus = false,
   isExecuting,
 }: WorkflowToolbarProps) {
   return (
-    <div className="flex items-center gap-1.5" role="toolbar" aria-label="Workflow actions">
+    <div
+      className="ml-auto flex flex-wrap items-center justify-end gap-1.5"
+      role="toolbar"
+      aria-label="Workflow actions"
+    >
       <Button variant="warning" size="sm" onClick={onValidate}>
         <CheckCircle aria-hidden="true" />
         Validate
@@ -85,6 +94,20 @@ export default function WorkflowToolbar({
         {!isExecuting && <FlaskRound aria-hidden="true" />}
         {isExecuting ? 'Executing...' : 'Run'}
       </Button>
+
+      {/* STORY-OBS-CLEAR-001: Right-aligned button to reset earlier run status and Run Log */}
+      {hasRunStatus && onClearRunStatus && (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={onClearRunStatus}
+          disabled={isExecuting}
+          title="Clear earlier run status and logs"
+        >
+          <RotateCcw aria-hidden="true" />
+          Clear Run
+        </Button>
+      )}
     </div>
   );
 }

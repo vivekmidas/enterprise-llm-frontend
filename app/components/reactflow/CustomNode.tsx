@@ -73,6 +73,7 @@ export const CustomNode = ({ data, selected }: NodeProps<Node<CustomNodeData>>) 
           ),
         };
       case 'error':
+      case 'failure':
         return {
           cardBorder: 'border-rose-500 shadow-md ring-1 ring-rose-500/10',
           badge: (
@@ -81,7 +82,9 @@ export const CustomNode = ({ data, selected }: NodeProps<Node<CustomNodeData>>) 
             </span>
           ),
         };
+      case 'idle':
       default:
+        // Undefined or idle on initial load: render neutral border with no run badge
         return {
           cardBorder: selected ? 'border-slate-100' : 'border-slate-200 hover:border-slate-300',
           badge: null,
@@ -107,7 +110,7 @@ export const CustomNode = ({ data, selected }: NodeProps<Node<CustomNodeData>>) 
     (data as any).group?.toString().toLowerCase() === 'trigger';
 
   const renderOutput = () => {
-    if (executionStatus === 'error') {
+    if (executionStatus === 'error' || executionStatus === 'failure') {
       const errorMsg =
         typeof data.output === 'string'
           ? data.output
@@ -222,7 +225,10 @@ export const CustomNode = ({ data, selected }: NodeProps<Node<CustomNodeData>>) 
                 {model}
               </span>
             )}
-            {!executionStatus && <span className="text-[8px] font-mono text-slate-400">Ready</span>}
+            {/* STORY-OBS-CLEAR-001: Show Ready when node has not run (undefined or idle) */}
+            {(!executionStatus || executionStatus === 'idle') && (
+              <span className="text-[8px] font-mono text-slate-400">Ready</span>
+            )}
           </div>
         </div>
       </div>

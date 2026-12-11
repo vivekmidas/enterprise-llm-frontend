@@ -11,7 +11,7 @@ export type CustomNodeData = {
   sub_label: string;
   icon?: string | React.ReactNode;
   variant?: 'start' | 'detector' | 'agent';
-  executionStatus?: 'idle' | 'running' | 'success' | 'error';
+  executionStatus?: 'idle' | 'running' | 'success' | 'error' | 'failure';
   description?: string;
   output?: any;
   error?: string;

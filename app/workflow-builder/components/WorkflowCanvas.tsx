@@ -42,6 +42,9 @@ type WorkflowCanvasProps = {
   onNodeDragStop: (event: any, node: Node<WorkflowNodeData>) => void;
   onOpenMapper: () => void;
   onClearTrace: () => void;
+  isRunLogOpen?: boolean;
+  isExecuting?: boolean;
+  onCloseRunLog?: () => void;
 };
 
 export default function WorkflowCanvas({
@@ -60,6 +63,9 @@ export default function WorkflowCanvas({
   onNodeDragStop,
   onOpenMapper,
   onClearTrace,
+  isRunLogOpen = true,
+  isExecuting = false,
+  onCloseRunLog,
 }: WorkflowCanvasProps) {
   const isMappingAvailable = selectedNode
     ? edges.some((edge) => edge.target === selectedNode.id)
@@ -104,7 +110,13 @@ export default function WorkflowCanvas({
         <MiniMap />
       </ReactFlow>
 
-      <ExecutionTracePanel trace={executionTrace} onClear={onClearTrace} />
+      <ExecutionTracePanel
+        trace={executionTrace}
+        isOpen={isRunLogOpen}
+        isExecuting={isExecuting}
+        onClear={onClearTrace}
+        onClose={onCloseRunLog}
+      />
     </div>
   );
 }
