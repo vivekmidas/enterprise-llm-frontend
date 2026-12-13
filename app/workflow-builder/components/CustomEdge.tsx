@@ -50,27 +50,27 @@ export function CustomLabelEdge({
   const displayLabel = labelText ? labelText.charAt(0).toUpperCase() + labelText.slice(1) : '';
 
   // Edge stroke and label colors based on the condition type
-  let strokeColor = '#cbd5e1'; // Default gray (slate-300)
+  let strokeColor = 'var(--outline)';
   let strokeWidth = 2.5;
-  let labelColor = '#4b5563'; // Gray 600
-  let labelBgColor = '#ffffff';
-  let labelBorderColor = '#e2e8f0'; // Slate 200
+  let labelColor = 'var(--on-surface-variant)';
+  let labelBgColor = 'var(--surface-container-low)';
+  let labelBorderColor = 'var(--outline-variant)';
 
   if (isSuccessType) {
-    strokeColor = '#10b981'; // Emerald 500
-    labelColor = '#047857'; // Emerald 700
-    labelBgColor = '#ecfdf5'; // Emerald 50
-    labelBorderColor = '#10b981'; // Emerald 500
+    strokeColor = 'var(--success)';
+    labelColor = 'var(--on-success-container)';
+    labelBgColor = 'var(--success-container)';
+    labelBorderColor = 'var(--success)';
   } else if (isFailureType) {
-    strokeColor = '#ef4444'; // Red 500
-    labelColor = '#b91c1c'; // Red 700
-    labelBgColor = '#fef2f2'; // Red 50
-    labelBorderColor = '#ef4444'; // Red 500
+    strokeColor = 'var(--destructive)';
+    labelColor = 'var(--on-error-container)';
+    labelBgColor = 'var(--error-container)';
+    labelBorderColor = 'var(--destructive)';
   } else if ((condition && condition !== 'default') || expression) {
-    strokeColor = '#3b82f6'; // Blue 500
-    labelColor = '#1d4ed8'; // Blue 700
-    labelBgColor = '#eff6ff'; // Blue 50
-    labelBorderColor = '#3b82f6'; // Blue 500
+    strokeColor = 'var(--info)';
+    labelColor = 'var(--on-info-container)';
+    labelBgColor = 'var(--info-container)';
+    labelBorderColor = 'var(--info)';
   }
 
   const [edgePath, labelX, labelY] = getBezierPath({
@@ -128,11 +128,10 @@ export function CustomLabelEdge({
               pointerEvents: 'none', // Set to none so clicks fall through to select the edge path underneath
               backgroundColor: labelBgColor,
               color: labelColor,
-              background: "#ffcc00",
               padding: '3px 10px',
-              borderRadius: '9999px',
-              fontSize: '11px',
-              fontWeight: 600,
+              borderRadius: 'var(--shape-full)',
+              fontSize: 'var(--type-label-small-size)',
+              fontWeight: 500,
               whiteSpace: 'nowrap',
               border: `1.5px solid ${labelBorderColor}`,
               boxShadow: '0 2px 4px rgba(0,0,0,0.05)',

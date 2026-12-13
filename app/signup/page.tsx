@@ -71,12 +71,12 @@ export default function SignupPage() {
         onClose={handleCloseSnackbar}
       />
 
-      <div className="w-full max-w-md space-y-6 rounded-2xl bg-card text-card-foreground p-6 sm:p-8 shadow-lg border border-border">
+      <div className="w-full max-w-md space-y-6 rounded-card bg-card text-card-foreground p-6 sm:p-8 shadow-lg border border-border">
         <div className="text-center">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
             <Shield className="h-7 w-7 text-primary" aria-hidden="true" />
           </div>
-          <h1 className="mt-4 text-headline text-card-foreground">Create Account</h1>
+          <h1 className="mt-4 type-headline-small text-card-foreground">Create Account</h1>
           <p className="mt-1.5 text-sm text-muted-foreground">Enter your details to register</p>
         </div>
 

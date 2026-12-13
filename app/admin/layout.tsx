@@ -272,7 +272,15 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
       const fallback = getDefaultRedirectForPermissions(userPermissions, userData.role) || '/';
       router.push(fallback !== '/admin' ? fallback : '/');
     }
-  }, [isMounted, meQuery.isPending, meQuery.isError, userData, canAccessAdmin, userPermissions, router]);
+  }, [
+    isMounted,
+    meQuery.isPending,
+    meQuery.isError,
+    userData,
+    canAccessAdmin,
+    userPermissions,
+    router,
+  ]);
 
   // Redirect legacy /admin?tab=<section> or root /admin to clean /admin/<section> URL
   useEffect(() => {
@@ -308,9 +316,7 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
       <div className="flex h-screen w-screen items-center justify-center bg-background text-muted-foreground">
         <div className="text-center" role="status" aria-live="polite">
           <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent mx-auto mb-4" />
-          <p className="text-xs font-semibold tracking-wide">
-            Loading enterprise gateway...
-          </p>
+          <p className="text-xs font-semibold tracking-wide">Loading enterprise gateway...</p>
         </div>
       </div>
     );
@@ -321,7 +327,9 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
         <div className="flex flex-col items-center gap-3" role="status" aria-live="polite">
           <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
-          <span className="text-sm font-semibold text-muted-foreground">Redirecting to login...</span>
+          <span className="text-sm font-semibold text-muted-foreground">
+            Redirecting to login...
+          </span>
         </div>
       </div>
     );
@@ -411,7 +419,7 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
         {/* Dynamic 1-to-1 Route Admin Navigation Bar */}
         <nav
           aria-label="Admin sections"
-          className="sticky top-16 z-40 bg-card/95 backdrop-blur border border-border rounded-xl shadow-xs flex items-center justify-between gap-2 py-1 px-2"
+          className="sticky top-16 z-40 bg-surface-container-high/95 backdrop-blur border border-outline-variant rounded-card shadow-sm flex items-center justify-between gap-2 py-1 px-2"
         >
           <div
             ref={navContainerRef}
@@ -427,7 +435,7 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
                 data-tab-id={tab.id}
                 aria-current={currentTabId === tab.id ? 'page' : undefined}
                 onClick={() => handleNavigateSection(tab.id)}
-                className={`px-3.5 py-2.5 text-sm font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 rounded-lg border-b-2 ${
+                className={`px-3.5 py-2.5 text-sm font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 rounded-field border-b-2 ${
                   currentTabId === tab.id
                     ? 'text-primary bg-primary/10 border-primary'
                     : 'text-muted-foreground hover:bg-muted hover:text-foreground border-transparent'
@@ -497,7 +505,10 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
                       >
                         <span>{tab.label}</span>
                         {currentTabId === tab.id && (
-                          <Check className="h-4 w-4 shrink-0 ml-2 text-primary" aria-hidden="true" />
+                          <Check
+                            className="h-4 w-4 shrink-0 ml-2 text-primary"
+                            aria-hidden="true"
+                          />
                         )}
                       </button>
                     ))}

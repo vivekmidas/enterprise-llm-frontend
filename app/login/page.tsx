@@ -92,10 +92,10 @@ export default function LoginPage() {
         <div className="bg-primary p-2.5 rounded-xl shadow-md">
           <Cpu className="h-7 w-7 text-primary-foreground" aria-hidden="true" />
         </div>
-        <h1 className="text-headline text-foreground">Welcome Back</h1>
+        <h1 className="type-headline-small text-foreground">Welcome Back</h1>
       </div>
 
-      <div className="w-full max-w-md bg-card text-card-foreground rounded-2xl shadow-lg border border-border p-6 sm:p-8">
+      <div className="w-full max-w-md bg-card text-card-foreground rounded-card shadow-sm border border-border p-6 sm:p-8">
         <form className="space-y-5" onSubmit={handleLogin}>
           <TextField
             id="login-email"

@@ -78,7 +78,10 @@ export default function WorkflowHeader({
 }: WorkflowHeaderProps) {
   const router = useRouter();
   const handleBackToStudio = () => {
-    if (isDirty && !window.confirm('You have unsaved changes. Leave builder and return to Studio?')) {
+    if (
+      isDirty &&
+      !window.confirm('You have unsaved changes. Leave builder and return to Studio?')
+    ) {
       return;
     }
     router.push(assetType === 'agent' ? '/studio/agents' : '/studio/workflows');
@@ -90,7 +93,7 @@ export default function WorkflowHeader({
         <button
           type="button"
           onClick={handleBackToStudio}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border bg-card text-xs font-semibold text-card-foreground hover:text-primary hover:border-primary/40 hover:bg-primary/5 transition-colors cursor-pointer shrink-0"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-field border border-border bg-card text-xs font-semibold text-card-foreground hover:text-primary hover:border-primary/40 hover:bg-primary/5 transition-colors cursor-pointer shrink-0"
           title="Return to Studio Control Panel"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -118,10 +121,10 @@ export default function WorkflowHeader({
             <button
               type="button"
               onClick={() => onEditingNameChange(true)}
-              className="flex items-center gap-2 cursor-pointer group hover:bg-surface-container rounded-lg py-1 px-2 transition-colors -ml-2 text-left"
+              className="flex items-center gap-2 cursor-pointer group hover:bg-surface-container rounded-field py-1 px-2 transition-colors -ml-2 text-left"
               title="Click to rename workflow"
             >
-              <h1 className="text-xl font-bold text-foreground tracking-tight">
+              <h1 className="type-headline-small text-foreground font-normal tracking-tight">
                 {agentName || 'Unnamed Workflow'}
               </h1>
               <Edit2
@@ -138,7 +141,7 @@ export default function WorkflowHeader({
             onClick={onNewAgent}
             aria-label="Create new workflow"
             title="New Workflow"
-            className="flex items-center justify-center p-1.5 rounded-lg border border-border bg-card hover:bg-surface-container hover:border-outline transition-colors text-card-foreground cursor-pointer shadow-2xs"
+            className="flex items-center justify-center p-1.5 rounded-field border border-border bg-card hover:bg-surface-container hover:border-outline transition-colors text-card-foreground cursor-pointer shadow-2xs"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -157,8 +160,12 @@ export default function WorkflowHeader({
               <span aria-hidden="true" className="text-outline">
                 •
               </span>
-              <div className="flex items-center gap-1 bg-card border border-border rounded-md px-2 py-0.5">
-                <Building2 size={12} className="text-muted-foreground shrink-0" aria-hidden="true" />
+              <div className="flex items-center gap-1 bg-card border border-border rounded-field px-2 py-0.5">
+                <Building2
+                  size={12}
+                  className="text-muted-foreground shrink-0"
+                  aria-hidden="true"
+                />
                 <select
                   aria-label="Target tenant for workflow"
                   value={customerId !== null && customerId !== undefined ? String(customerId) : ''}
@@ -225,7 +232,7 @@ export default function WorkflowHeader({
                 type="button"
                 onClick={onDelete}
                 aria-label="Delete workflow"
-                className="flex items-center gap-1 text-destructive hover:bg-error-container transition-colors p-1.5 rounded-lg border border-transparent hover:border-destructive/20 cursor-pointer"
+                className="flex items-center gap-1 text-destructive hover:bg-error-container transition-colors p-1.5 rounded-field border border-transparent hover:border-destructive/20 cursor-pointer"
                 title="Delete Workflow"
               >
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
