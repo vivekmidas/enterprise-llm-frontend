@@ -148,17 +148,49 @@
   --workflow-header-fg: var(--primary);
   --workflow-header-border: var(--border);
 
-  /* MD3-inspired typography scale tokens */
-  --type-display-size: 2.25rem;
-  --type-display-lh: 2.75rem;
-  --type-headline-size: 1.5rem;
-  --type-headline-lh: 2rem;
-  --type-title-size: 1.125rem;
-  --type-title-lh: 1.625rem;
-  --type-body-size: 0.875rem;
-  --type-body-lh: 1.375rem;
-  --type-label-size: 0.75rem;
-  --type-label-lh: 1rem;
+  /* Material Design 3 type roles: one centralized scale for every page. */
+  --type-display-large-size: 3.5625rem;
+  --type-display-large-lh: 4rem;
+  --type-display-medium-size: 2.8125rem;
+  --type-display-medium-lh: 3.25rem;
+  --type-display-small-size: 2.25rem;
+  --type-display-small-lh: 2.75rem;
+  --type-headline-large-size: 2rem;
+  --type-headline-large-lh: 2.5rem;
+  --type-headline-medium-size: 1.75rem;
+  --type-headline-medium-lh: 2.25rem;
+  --type-headline-small-size: 1.5rem;
+  --type-headline-small-lh: 2rem;
+  --type-title-large-size: 1.375rem;
+  --type-title-large-lh: 1.75rem;
+  --type-title-medium-size: 1rem;
+  --type-title-medium-lh: 1.5rem;
+  --type-title-small-size: 0.875rem;
+  --type-title-small-lh: 1.25rem;
+  --type-body-large-size: 1rem;
+  --type-body-large-lh: 1.5rem;
+  --type-body-medium-size: 0.875rem;
+  --type-body-medium-lh: 1.25rem;
+  --type-body-small-size: 0.75rem;
+  --type-body-small-lh: 1rem;
+  --type-label-large-size: 0.875rem;
+  --type-label-large-lh: 1.25rem;
+  --type-label-medium-size: 0.75rem;
+  --type-label-medium-lh: 1rem;
+  --type-label-small-size: 0.6875rem;
+  --type-label-small-lh: 1rem;
+
+  /* Backward-compatible aliases; new pages should use the complete role ramp. */
+  --type-display-size: var(--type-display-small-size);
+  --type-display-lh: var(--type-display-small-lh);
+  --type-headline-size: var(--type-headline-small-size);
+  --type-headline-lh: var(--type-headline-small-lh);
+  --type-title-size: var(--type-title-large-size);
+  --type-title-lh: var(--type-title-large-lh);
+  --type-body-size: var(--type-body-medium-size);
+  --type-body-lh: var(--type-body-medium-lh);
+  --type-label-size: var(--type-label-medium-size);
+  --type-label-lh: var(--type-label-medium-lh);
 }
 
 .dark {
@@ -415,6 +447,36 @@
   --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
   --font-heading: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+  --text-display-large: var(--type-display-large-size);
+  --text-display-large--line-height: var(--type-display-large-lh);
+  --text-display-medium: var(--type-display-medium-size);
+  --text-display-medium--line-height: var(--type-display-medium-lh);
+  --text-display-small: var(--type-display-small-size);
+  --text-display-small--line-height: var(--type-display-small-lh);
+  --text-headline-large: var(--type-headline-large-size);
+  --text-headline-large--line-height: var(--type-headline-large-lh);
+  --text-headline-medium: var(--type-headline-medium-size);
+  --text-headline-medium--line-height: var(--type-headline-medium-lh);
+  --text-headline-small: var(--type-headline-small-size);
+  --text-headline-small--line-height: var(--type-headline-small-lh);
+  --text-title-large: var(--type-title-large-size);
+  --text-title-large--line-height: var(--type-title-large-lh);
+  --text-title-medium: var(--type-title-medium-size);
+  --text-title-medium--line-height: var(--type-title-medium-lh);
+  --text-title-small: var(--type-title-small-size);
+  --text-title-small--line-height: var(--type-title-small-lh);
+  --text-body-large: var(--type-body-large-size);
+  --text-body-large--line-height: var(--type-body-large-lh);
+  --text-body-medium: var(--type-body-medium-size);
+  --text-body-medium--line-height: var(--type-body-medium-lh);
+  --text-body-small: var(--type-body-small-size);
+  --text-body-small--line-height: var(--type-body-small-lh);
+  --text-label-large: var(--type-label-large-size);
+  --text-label-large--line-height: var(--type-label-large-lh);
+  --text-label-medium: var(--type-label-medium-size);
+  --text-label-medium--line-height: var(--type-label-medium-lh);
+  --text-label-small: var(--type-label-small-size);
+  --text-label-small--line-height: var(--type-label-small-lh);
 }
 
 @layer base {
@@ -425,8 +487,8 @@
   body {
     @apply bg-background text-foreground antialiased;
     font-family: var(--font-sans);
-    font-size: var(--type-body-size);
-    line-height: var(--type-body-lh);
+    font-size: var(--type-body-large-size);
+    line-height: var(--type-body-large-lh);
   }
 
   h1,
@@ -444,28 +506,128 @@
   }
 }
 
-/* Semantic MD3-inspired typography role helpers */
+/* Semantic MD3 typography roles; sizes and line heights resolve to the single token ramp. */
+@utility type-display-large {
+  font-family: var(--font-heading);
+  font-size: var(--type-display-large-size);
+  line-height: var(--type-display-large-lh);
+  font-weight: 400;
+  letter-spacing: -0.025em;
+}
+
+@utility type-display-medium {
+  font-family: var(--font-heading);
+  font-size: var(--type-display-medium-size);
+  line-height: var(--type-display-medium-lh);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+@utility type-display-small {
+  font-family: var(--font-heading);
+  font-size: var(--type-display-small-size);
+  line-height: var(--type-display-small-lh);
+  font-weight: 400;
+  letter-spacing: -0.015em;
+}
+
+@utility type-headline-large {
+  font-family: var(--font-heading);
+  font-size: var(--type-headline-large-size);
+  line-height: var(--type-headline-large-lh);
+  font-weight: 400;
+}
+
+@utility type-headline-medium {
+  font-family: var(--font-heading);
+  font-size: var(--type-headline-medium-size);
+  line-height: var(--type-headline-medium-lh);
+  font-weight: 400;
+}
+
+@utility type-headline-small {
+  font-family: var(--font-heading);
+  font-size: var(--type-headline-small-size);
+  line-height: var(--type-headline-small-lh);
+  font-weight: 400;
+}
+
+@utility type-title-large {
+  font-family: var(--font-heading);
+  font-size: var(--type-title-large-size);
+  line-height: var(--type-title-large-lh);
+  font-weight: 400;
+}
+
+@utility type-title-medium {
+  font-family: var(--font-heading);
+  font-size: var(--type-title-medium-size);
+  line-height: var(--type-title-medium-lh);
+  font-weight: 500;
+}
+
+@utility type-title-small {
+  font-family: var(--font-heading);
+  font-size: var(--type-title-small-size);
+  line-height: var(--type-title-small-lh);
+  font-weight: 500;
+}
+
+@utility type-body-large {
+  font-size: var(--type-body-large-size);
+  line-height: var(--type-body-large-lh);
+  font-weight: 400;
+}
+
+@utility type-body-medium {
+  font-size: var(--type-body-medium-size);
+  line-height: var(--type-body-medium-lh);
+  font-weight: 400;
+}
+
+@utility type-body-small {
+  font-size: var(--type-body-small-size);
+  line-height: var(--type-body-small-lh);
+  font-weight: 400;
+}
+
+@utility type-label-large {
+  font-size: var(--type-label-large-size);
+  line-height: var(--type-label-large-lh);
+  font-weight: 500;
+}
+
+@utility type-label-medium {
+  font-size: var(--type-label-medium-size);
+  line-height: var(--type-label-medium-lh);
+  font-weight: 500;
+}
+
+@utility type-label-small {
+  font-size: var(--type-label-small-size);
+  line-height: var(--type-label-small-lh);
+  font-weight: 500;
+}
+
 .text-display {
   font-family: var(--font-heading);
   font-size: var(--type-display-size);
   line-height: var(--type-display-lh);
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-weight: 400;
 }
 
 .text-headline {
   font-family: var(--font-heading);
   font-size: var(--type-headline-size);
   line-height: var(--type-headline-lh);
-  font-weight: 700;
-  letter-spacing: -0.015em;
+  font-weight: 400;
 }
 
 .text-title {
   font-family: var(--font-heading);
   font-size: var(--type-title-size);
   line-height: var(--type-title-lh);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .text-body {

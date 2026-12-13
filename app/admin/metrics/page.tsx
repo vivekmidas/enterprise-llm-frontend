@@ -182,7 +182,7 @@ export default function MetricsTab({ userRole }: MetricsTabProps) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-4">
         <div className="flex items-center gap-2">
           <Activity className="h-5 w-5 text-primary animate-pulse" />
-          <h2 className="text-xl font-semibold text-black font-sans">
+          <h2 className="type-headline-small text-on-surface font-medium font-sans">
             Performance Metrics & Traces
           </h2>
         </div>
@@ -191,7 +191,7 @@ export default function MetricsTab({ userRole }: MetricsTabProps) {
           <select
             value={metricsTimeRange}
             onChange={(e) => setMetricsTimeRange(Number(e.target.value))}
-            className="bg-white border border-gray-200 text-gray-800 rounded-lg px-3 py-1.5 text-sm outline-none focus:border-primary transition-colors cursor-pointer"
+            className="bg-surface-container-low border border-outline-variant text-on-surface rounded-field px-3 py-1.5 text-sm outline-none focus:border-primary transition-colors cursor-pointer"
           >
             <option value={5}>Last 5 Minutes</option>
             <option value={10}>Last 10 Minutes</option>
@@ -204,7 +204,7 @@ export default function MetricsTab({ userRole }: MetricsTabProps) {
           <select
             value={metricsSelectedWorkflow}
             onChange={(e) => setMetricsSelectedWorkflow(e.target.value)}
-            className="bg-white border border-gray-200 text-gray-800 rounded-lg px-3 py-1.5 text-sm outline-none focus:border-primary transition-colors cursor-pointer"
+            className="bg-surface-container-low border border-outline-variant text-on-surface rounded-field px-3 py-1.5 text-sm outline-none focus:border-primary transition-colors cursor-pointer"
           >
             <option value="all">All Workflows</option>
             {workflows?.map((wf: any) => (
@@ -219,7 +219,7 @@ export default function MetricsTab({ userRole }: MetricsTabProps) {
             <select
               value={metricsSelectedCustomer}
               onChange={(e) => setMetricsSelectedCustomer(e.target.value)}
-              className="bg-white border border-gray-200 text-gray-800 rounded-lg px-3 py-1.5 text-sm outline-none focus:border-primary transition-colors cursor-pointer"
+              className="bg-surface-container-low border border-outline-variant text-on-surface rounded-field px-3 py-1.5 text-sm outline-none focus:border-primary transition-colors cursor-pointer"
             >
               <option value="all">All Customers</option>
               {customers?.map((cust: any) => (
@@ -232,7 +232,7 @@ export default function MetricsTab({ userRole }: MetricsTabProps) {
 
           <button
             onClick={fetchMetrics}
-            className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-field border border-outline-variant bg-surface-container-low px-3 py-1.5 text-sm font-semibold text-on-surface-variant hover:bg-surface-container transition-colors cursor-pointer"
           >
             Refresh
           </button>
@@ -240,9 +240,11 @@ export default function MetricsTab({ userRole }: MetricsTabProps) {
       </div>
 
       {metricsLoading && !metricsData ? (
-        <div className="p-12 text-center text-gray-500 text-sm">Loading metrics data...</div>
+        <div className="p-12 text-center text-muted-foreground text-sm">
+          Loading metrics data...
+        </div>
       ) : metricsError ? (
-        <div className="p-12 text-center text-red-500 text-sm">{metricsError}</div>
+        <div className="p-12 text-center text-destructive text-sm">{metricsError}</div>
       ) : (
         <div className="space-y-6">
           {/* Metrics Cards Grid */}
@@ -250,24 +252,24 @@ export default function MetricsTab({ userRole }: MetricsTabProps) {
             <MetricCard
               title="Total Requests"
               value={metricsData?.summary?.total_requests ?? 0}
-              icon={<Activity className="h-5 w-5 text-blue-500" />}
+              icon={<Activity className="h-5 w-5 text-primary" />}
             />
             <MetricCard
               title="Avg Latency"
               value={`${metricsData?.summary?.avg_latency_ms ?? 0}ms`}
-              icon={<Clock className="h-5 w-5 text-amber-500" />}
+              icon={<Clock className="h-5 w-5 text-warning" />}
             />
             <MetricCard
               title="Error Rate"
               value={`${metricsData?.summary?.error_rate ?? 0}%`}
-              icon={<AlertTriangle className="h-5 w-5 text-red-500" />}
+              icon={<AlertTriangle className="h-5 w-5 text-destructive" />}
             />
           </div>
 
           {/* Knowledge Base Metrics Cards Grid */}
           {kbMetrics && (
-            <div className="space-y-4 border-t pt-6 border-slate-200">
-              <h3 className="text-lg font-semibold text-black flex items-center gap-2">
+            <div className="space-y-4 border-t pt-6 border-outline-variant">
+              <h3 className="type-title-large text-on-surface font-medium flex items-center gap-2">
                 <BookOpen className="h-5 w-5 text-primary" />
                 Knowledge Ingestion Metrics
               </h3>
@@ -275,22 +277,22 @@ export default function MetricsTab({ userRole }: MetricsTabProps) {
                 <MetricCard
                   title="Knowledge Bases"
                   value={kbMetrics.total_kbs}
-                  icon={<BookOpen className="h-5 w-5 text-blue-500" />}
+                  icon={<BookOpen className="h-5 w-5 text-primary" />}
                 />
                 <MetricCard
                   title="Total Indexed Chunks"
                   value={kbMetrics.total_chunks}
-                  icon={<Database className="h-5 w-5 text-cyan-500" />}
+                  icon={<Database className="h-5 w-5 text-info" />}
                 />
                 <MetricCard
                   title="Ingested Documents"
                   value={`${kbMetrics.documents_by_status?.completed ?? 0} active / ${kbMetrics.total_docs} total`}
-                  icon={<FileText className="h-5 w-5 text-green-500" />}
+                  icon={<FileText className="h-5 w-5 text-success" />}
                 />
                 <MetricCard
                   title="Failed Ingestions"
                   value={kbMetrics.documents_by_status?.failed ?? 0}
-                  icon={<AlertTriangle className="h-5 w-5 text-red-500" />}
+                  icon={<AlertTriangle className="h-5 w-5 text-destructive" />}
                 />
               </div>
             </div>
@@ -298,36 +300,40 @@ export default function MetricsTab({ userRole }: MetricsTabProps) {
 
           {/* Traces Table */}
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold text-black flex items-center gap-2">
+            <h3 className="type-title-large text-on-surface font-medium flex items-center gap-2">
               <IconMap.database className="h-5 w-5 text-primary" />
               Recent Traces
             </h3>
             {!metricsData?.traces || metricsData.traces.length === 0 ? (
-              <div className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden p-8 text-center">
-                <IconMap.activity className="mx-auto h-12 w-12 text-gray-200 mb-4" />
-                <p className="text-gray-500 text-sm font-medium">
+              <div className="rounded-card border border-outline-variant bg-surface-container-low shadow-sm overflow-hidden p-8 text-center">
+                <IconMap.activity className="mx-auto h-12 w-12 text-outline-variant mb-4" />
+                <p className="text-muted-foreground text-sm font-medium">
                   No traces found for the selected filters.
                 </p>
               </div>
             ) : (
-              <div className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
+              <div className="rounded-card border border-outline-variant bg-surface-container-low shadow-sm overflow-hidden">
                 <table className="w-full text-left text-sm border-collapse">
-                  <thead className="bg-gray-50 text-gray-400 uppercase text-xs border-b border-border">
+                  <thead className="bg-surface-container text-muted-foreground uppercase text-xs border-b border-border">
                     <tr>
-                      <th className="px-4 py-3 font-semibold text-gray-600">Status</th>
-                      <th className="px-4 py-3 font-semibold text-gray-600">Workflow ID / Name</th>
-                      <th className="px-4 py-3 font-semibold text-gray-600">Trace ID</th>
-                      <th className="px-4 py-3 font-semibold text-gray-600">Customer ID</th>
-                      <th className="px-4 py-3 font-semibold text-gray-600">Latency</th>
-                      <th className="px-4 py-3 font-semibold text-gray-600">Timestamp</th>
+                      <th className="px-4 py-3 font-semibold text-on-surface-variant">Status</th>
+                      <th className="px-4 py-3 font-semibold text-on-surface-variant">
+                        Workflow ID / Name
+                      </th>
+                      <th className="px-4 py-3 font-semibold text-on-surface-variant">Trace ID</th>
+                      <th className="px-4 py-3 font-semibold text-on-surface-variant">
+                        Customer ID
+                      </th>
+                      <th className="px-4 py-3 font-semibold text-on-surface-variant">Latency</th>
+                      <th className="px-4 py-3 font-semibold text-on-surface-variant">Timestamp</th>
                       <th className="px-4 py-3"></th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-150">
+                  <tbody className="divide-y divide-outline-variant">
                     {metricsData.traces.map((trace: any, index: number) => (
                       <React.Fragment key={trace.trace_id || `metric-trace-fallback-${index}`}>
                         <tr
-                          className="hover:bg-gray-50 cursor-pointer transition-colors"
+                          className="hover:bg-surface-container cursor-pointer transition-colors"
                           onClick={() =>
                             setMetricsExpandedTrace(
                               metricsExpandedTrace === trace.trace_id ? null : trace.trace_id,
@@ -336,16 +342,16 @@ export default function MetricsTab({ userRole }: MetricsTabProps) {
                         >
                           <td className="px-4 py-3">
                             <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                              className={`px-2 py-0.5 rounded-full text-label-small font-bold uppercase ${
                                 trace.status === 'running'
-                                  ? 'bg-blue-50 text-primary border border-blue-100 animate-pulse'
+                                  ? 'bg-info-container text-on-info-container border border-info/20 animate-pulse'
                                   : trace.status === 'stopped'
-                                    ? 'bg-gray-100 text-gray-600 border border-gray-200'
+                                    ? 'bg-surface-container-high text-on-surface-variant border border-outline-variant'
                                     : trace.status === 'failure' ||
                                         trace.status === 'failed' ||
                                         trace.violations?.length > 0
-                                      ? 'bg-red-50 text-red-600 border border-red-100'
-                                      : 'bg-success-container-50 text-green-600 border border-green-100'
+                                      ? 'bg-error-container text-on-error-container border border-destructive/20'
+                                      : 'bg-success-container text-on-success-container border border-success/20'
                               }`}
                             >
                               {trace.status === 'running'
@@ -359,19 +365,19 @@ export default function MetricsTab({ userRole }: MetricsTabProps) {
                                     : 'Completed'}
                             </span>
                           </td>
-                          <td className="px-4 py-3 font-semibold text-gray-900">
+                          <td className="px-4 py-3 font-semibold text-on-surface">
                             {trace.workflow_name || trace.workflow_id}
                           </td>
-                          <td className="px-4 py-3 font-mono text-gray-500 text-xs">
+                          <td className="px-4 py-3 font-mono text-muted-foreground text-xs">
                             {trace.trace_id?.substring(0, 8)}...
                           </td>
-                          <td className="px-4 py-3 font-mono text-xs text-gray-600">
+                          <td className="px-4 py-3 font-mono text-xs text-on-surface-variant">
                             {trace.customer_id || '-'}
                           </td>
-                          <td className="px-4 py-3 text-gray-955 font-semibold">
+                          <td className="px-4 py-3 text-on-surface font-semibold">
                             {trace.latency_ms}ms
                           </td>
-                          <td className="px-4 py-3 text-gray-500">
+                          <td className="px-4 py-3 text-muted-foreground">
                             {new Date(trace.timestamp * 1000).toLocaleString()}
                           </td>
                           <td className="px-4 py-3 text-right">
@@ -381,14 +387,14 @@ export default function MetricsTab({ userRole }: MetricsTabProps) {
                                   e.stopPropagation();
                                   setSelectedTraceForVisualizer(trace);
                                 }}
-                                className="inline-flex items-center gap-1 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 px-2 py-1 text-xs font-semibold transition-colors cursor-pointer"
+                                className="inline-flex items-center gap-1 rounded-field bg-info-container hover:bg-info-container text-on-info-container px-2 py-1 text-xs font-semibold transition-colors cursor-pointer"
                               >
                                 Graph
                               </button>
                               {trace.status === 'running' && (
                                 <button
                                   onClick={(e) => handleStopTrace(e, trace.trace_id)}
-                                  className="inline-flex items-center gap-1 rounded bg-red-50 hover:bg-red-100 text-red-700 px-2 py-1 text-xs font-semibold transition-colors cursor-pointer"
+                                  className="inline-flex items-center gap-1 rounded-field bg-error-container hover:bg-error-container text-on-error-container px-2 py-1 text-xs font-semibold transition-colors cursor-pointer"
                                 >
                                   Stop
                                 </button>
@@ -396,33 +402,33 @@ export default function MetricsTab({ userRole }: MetricsTabProps) {
                               {trace.status !== 'running' && (
                                 <button
                                   onClick={(e) => handleRestartTrace(e, trace.trace_id)}
-                                  className="inline-flex items-center gap-1 rounded bg-success-container-50 hover:bg-success-container-100 text-green-700 px-2 py-1 text-xs font-semibold transition-colors cursor-pointer"
+                                  className="inline-flex items-center gap-1 rounded-field bg-success-container hover:bg-success-container text-on-success-container px-2 py-1 text-xs font-semibold transition-colors cursor-pointer"
                                 >
                                   Restart
                                 </button>
                               )}
                               {metricsExpandedTrace === trace.trace_id ? (
-                                <ChevronUp className="h-4 w-4 text-gray-400 inline" />
+                                <ChevronUp className="h-4 w-4 text-muted-foreground inline" />
                               ) : (
-                                <ChevronDown className="h-4 w-4 text-gray-400 inline" />
+                                <ChevronDown className="h-4 w-4 text-muted-foreground inline" />
                               )}
                             </div>
                           </td>
                         </tr>
                         {metricsExpandedTrace === trace.trace_id && (
-                          <tr className="bg-gray-50/50 w-full">
+                          <tr className="bg-surface-container w-full">
                             <td colSpan={7} className="px-6 py-6 border-b border-border max-w-0">
                               <div className="w-full overflow-hidden">
                                 {trace.violations?.length > 0 && (
-                                  <div className="mb-4 p-4 bg-red-50 border border-red-100 rounded-lg text-xs flex flex-col gap-2">
-                                    <span className="text-red-700 font-bold uppercase tracking-wider font-sans">
+                                  <div className="mb-4 p-4 bg-error-container border border-destructive/20 rounded-field text-xs flex flex-col gap-2">
+                                    <span className="text-on-error-container font-bold uppercase tracking-wider font-sans">
                                       Violations Detected
                                     </span>
                                     <div className="flex flex-wrap gap-1.5">
                                       {trace.violations.map((v: string, idx: number) => (
                                         <span
                                           key={`${v}-${idx}`}
-                                          className="bg-red-50 text-red-700 px-1.5 py-0.5 rounded text-[10px] border border-red-100"
+                                          className="bg-error-container text-on-error-container px-1.5 py-0.5 rounded text-label-small border border-destructive/20"
                                         >
                                           {v}
                                         </span>
@@ -431,15 +437,15 @@ export default function MetricsTab({ userRole }: MetricsTabProps) {
                                   </div>
                                 )}
 
-                                <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm">
-                                  <div className="flex items-center justify-between border-b border-gray-200 bg-gray-50 px-4 py-3">
+                                <div className="bg-surface-container-low border border-outline-variant rounded-card overflow-hidden shadow-sm">
+                                  <div className="flex items-center justify-between border-b border-outline-variant bg-surface-container px-4 py-3">
                                     <div className="flex items-center gap-2">
-                                      <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">
+                                      <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
                                         Trace Payload
                                       </span>
                                     </div>
                                     <div className="flex items-center gap-3">
-                                      <div className="inline-flex rounded-lg bg-gray-200 p-0.5">
+                                      <div className="inline-flex rounded-field bg-surface-container-high p-0.5">
                                         <button
                                           onClick={(e) => {
                                             e.stopPropagation();
@@ -447,8 +453,8 @@ export default function MetricsTab({ userRole }: MetricsTabProps) {
                                           }}
                                           className={`px-3 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                                             traceViewMode === 'tree'
-                                              ? 'bg-white text-gray-900 shadow-sm'
-                                              : 'text-gray-600 hover:text-gray-900'
+                                              ? 'bg-surface-container-low text-on-surface shadow-sm'
+                                              : 'text-on-surface-variant hover:text-on-surface'
                                           }`}
                                         >
                                           JSON Tree
@@ -460,8 +466,8 @@ export default function MetricsTab({ userRole }: MetricsTabProps) {
                                           }}
                                           className={`px-3 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                                             traceViewMode === 'raw'
-                                              ? 'bg-white text-gray-900 shadow-sm'
-                                              : 'text-gray-600 hover:text-gray-900'
+                                              ? 'bg-surface-container-low text-on-surface shadow-sm'
+                                              : 'text-on-surface-variant hover:text-on-surface'
                                           }`}
                                         >
                                           Raw JSON
@@ -472,7 +478,7 @@ export default function MetricsTab({ userRole }: MetricsTabProps) {
                                           e.stopPropagation();
                                           handleCopyLog(trace);
                                         }}
-                                        className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-gray-605 hover:text-gray-900 bg-white border border-gray-200 rounded-lg shadow-sm hover:bg-gray-50 transition-colors cursor-pointer"
+                                        className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-on-surface-variant hover:text-on-surface bg-surface-container-low border border-outline-variant rounded-field shadow-sm hover:bg-surface-container transition-colors cursor-pointer"
                                       >
                                         {copiedLogId === trace.trace_id ? (
                                           <>
@@ -490,11 +496,11 @@ export default function MetricsTab({ userRole }: MetricsTabProps) {
                                       </button>
                                     </div>
                                   </div>
-                                  <div className="p-4 bg-gray-955 overflow-x-auto">
+                                  <div className="p-4 bg-inverse-surface overflow-x-auto">
                                     {traceViewMode === 'tree' ? (
                                       <JsonTreeView data={trace} />
                                     ) : (
-                                      <pre className="p-4 bg-gray-950 text-gray-100 rounded-lg overflow-x-auto max-h-[500px] text-[10px] font-mono leading-relaxed select-text w-full min-w-0">
+                                      <pre className="p-4 bg-inverse-surface text-inverse-on-surface rounded-field overflow-x-auto max-h-[500px] text-label-small font-mono leading-relaxed select-text w-full min-w-0">
                                         {JSON.stringify(trace, null, 2)}
                                       </pre>
                                     )}

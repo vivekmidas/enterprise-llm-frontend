@@ -254,15 +254,15 @@ export default function WorkflowEndpointBar({
   };
 
   return (
-    <div className="w-full border-b border-slate-200 bg-slate-50/90 text-slate-800 transition-all">
+    <div className="w-full border-b border-outline-variant bg-surface-container/90 text-on-surface transition-all">
       {/* Compact Top Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 px-6 py-2">
         <div className="flex flex-wrap items-center gap-2.5 min-w-0">
-          <span className="inline-flex items-center gap-1 rounded bg-primary px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary-foreground">
+          <span className="inline-flex items-center gap-1 rounded bg-primary px-2 py-0.5 text-label-small font-bold uppercase tracking-wider text-primary-foreground">
             POST
           </span>
 
-          <div className="flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 font-mono text-xs text-slate-700 shadow-2xs">
+          <div className="flex items-center gap-1.5 rounded-field border border-outline-variant bg-surface-container-low px-2.5 py-1 font-mono text-xs text-on-surface-variant shadow-2xs">
             <Link2 size={13} className="text-primary shrink-0" />
             <span className="truncate font-semibold select-all" title={fullUrl}>
               {urlPath}
@@ -272,13 +272,13 @@ export default function WorkflowEndpointBar({
           <button
             type="button"
             onClick={() => handleCopy('url', fullUrl)}
-            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-field border border-outline-variant bg-surface-container-low px-2 py-1 text-label-small font-semibold text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors cursor-pointer"
             title="Copy full endpoint URL"
           >
             {copiedKey === 'url' ? (
               <>
-                <Check size={12} className="text-emerald-600" />
-                <span className="text-emerald-700">Copied URL</span>
+                <Check size={12} className="text-success" />
+                <span className="text-on-success-container">Copied URL</span>
               </>
             ) : (
               <>
@@ -291,13 +291,13 @@ export default function WorkflowEndpointBar({
           <button
             type="button"
             onClick={() => handleCopy('curl-top', curlSnippet)}
-            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-field border border-outline-variant bg-surface-container-low px-2 py-1 text-label-small font-semibold text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors cursor-pointer"
             title="Copy ready-to-run cURL command"
           >
             {copiedKey === 'curl-top' ? (
               <>
-                <Check size={12} className="text-emerald-600" />
-                <span className="text-emerald-700">Copied cURL</span>
+                <Check size={12} className="text-success" />
+                <span className="text-on-success-container">Copied cURL</span>
               </>
             ) : (
               <>
@@ -308,13 +308,13 @@ export default function WorkflowEndpointBar({
           </button>
 
           {derivedSpec.webhookPath && (
-            <span className="hidden md:inline-flex items-center gap-1 rounded border border-primary/20 bg-primary/5 px-2 py-0.5 font-mono text-[10px] text-primary">
+            <span className="hidden md:inline-flex items-center gap-1 rounded-field border border-primary/20 bg-primary/5 px-2 py-0.5 font-mono text-label-small text-primary">
               Webhook: {derivedSpec.webhookPath}
             </span>
           )}
 
           {!isAgentEnabled && (
-            <span className="inline-flex items-center rounded bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800 border border-amber-200">
+            <span className="inline-flex items-center rounded bg-warning-container px-2 py-0.5 text-label-small font-semibold text-on-warning-container border border-warning/20">
               Enable workflow to accept requests
             </span>
           )}
@@ -323,12 +323,12 @@ export default function WorkflowEndpointBar({
         <button
           type="button"
           onClick={() => setIsExpanded((prev) => !prev)}
-          className="inline-flex items-center gap-1.5 rounded-md border border-primary/20 bg-primary/5 px-3 py-1 text-xs font-semibold text-primary hover:bg-primary/15 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-field border border-primary/20 bg-primary/5 px-3 py-1 text-xs font-semibold text-primary hover:bg-primary/15 transition-colors cursor-pointer"
         >
           <Code2 size={13} />
           <span>API Spec &amp; Payload</span>
           {derivedSpec.fields.length > 0 && (
-            <span className="rounded-full bg-primary/15 px-1.5 py-0.2 text-[10px] font-bold text-primary">
+            <span className="rounded-full bg-primary/15 px-1.5 py-0.2 text-label-small font-bold text-primary">
               {derivedSpec.fields.length}
             </span>
           )}
@@ -338,14 +338,14 @@ export default function WorkflowEndpointBar({
 
       {/* Collapsible Responsive Details Drawer */}
       {isExpanded && (
-        <div className="border-t border-slate-200 bg-white px-6 py-4">
+        <div className="border-t border-outline-variant bg-surface-container-low px-6 py-4">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {/* Left Column: Headers & Input Contract */}
             <div className="flex flex-col gap-3">
               {/* Required Headers */}
-              <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-3">
+              <div className="rounded-field border border-outline-variant bg-surface-container p-3">
                 <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                  <div className="flex items-center gap-1.5 text-label-small font-bold uppercase tracking-wider text-on-surface-variant">
                     <ShieldCheck size={13} className="text-primary" />
                     <span>Required Headers</span>
                   </div>
@@ -354,10 +354,10 @@ export default function WorkflowEndpointBar({
                     onClick={() =>
                       handleCopy('headers', JSON.stringify(derivedSpec.headers, null, 2))
                     }
-                    className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
+                    className="inline-flex items-center gap-1 text-label-small font-semibold text-muted-foreground hover:text-on-surface cursor-pointer"
                   >
                     {copiedKey === 'headers' ? (
-                      <Check size={11} className="text-emerald-600" />
+                      <Check size={11} className="text-success" />
                     ) : (
                       <Copy size={11} />
                     )}
@@ -365,35 +365,35 @@ export default function WorkflowEndpointBar({
                   </button>
                 </div>
 
-                <div className="space-y-1 font-mono text-[11px]">
+                <div className="space-y-1 font-mono text-label-small">
                   {Object.entries(derivedSpec.headers).map(([hKey, hVal]) => (
                     <div
                       key={hKey}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded bg-white px-2.5 py-1 border border-slate-200/80"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded bg-surface-container-low px-2.5 py-1 border border-outline-variant/80"
                     >
-                      <span className="font-semibold text-slate-700">{hKey}:</span>
-                      <span className="text-slate-500 truncate">{hVal}</span>
+                      <span className="font-semibold text-on-surface-variant">{hKey}:</span>
+                      <span className="text-muted-foreground truncate">{hVal}</span>
                     </div>
                   ))}
                 </div>
               </div>
 
               {/* Input Contract */}
-              <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-3 flex-1">
+              <div className="rounded-field border border-outline-variant bg-surface-container p-3 flex-1">
                 <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                  <div className="flex items-center gap-1.5 text-label-small font-bold uppercase tracking-wider text-on-surface-variant">
                     <FileJson size={13} className="text-primary" />
                     <span>Entry Input Contract</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <div className="inline-flex rounded border border-slate-200 bg-white p-0.5 text-[10px]">
+                    <div className="inline-flex rounded-field border border-outline-variant bg-surface-container-low p-0.5 text-label-small">
                       <button
                         type="button"
                         onClick={() => setContractViewMode('table')}
                         className={`px-2 py-0.5 rounded font-semibold cursor-pointer ${
                           contractViewMode === 'table'
                             ? 'bg-primary text-primary-foreground'
-                            : 'text-slate-600 hover:text-slate-900'
+                            : 'text-on-surface-variant hover:text-on-surface'
                         }`}
                       >
                         Fields
@@ -404,7 +404,7 @@ export default function WorkflowEndpointBar({
                         className={`px-2 py-0.5 rounded font-semibold cursor-pointer ${
                           contractViewMode === 'json'
                             ? 'bg-primary text-primary-foreground'
-                            : 'text-slate-600 hover:text-slate-900'
+                            : 'text-on-surface-variant hover:text-on-surface'
                         }`}
                       >
                         Schema JSON
@@ -415,10 +415,10 @@ export default function WorkflowEndpointBar({
                       onClick={() =>
                         handleCopy('contract', JSON.stringify(derivedSpec.contract || {}, null, 2))
                       }
-                      className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
+                      className="inline-flex items-center gap-1 text-label-small font-semibold text-muted-foreground hover:text-on-surface cursor-pointer"
                     >
                       {copiedKey === 'contract' ? (
-                        <Check size={11} className="text-emerald-600" />
+                        <Check size={11} className="text-success" />
                       ) : (
                         <Copy size={11} />
                       )}
@@ -429,36 +429,36 @@ export default function WorkflowEndpointBar({
 
                 {contractViewMode === 'table' ? (
                   derivedSpec.fields.length > 0 ? (
-                    <div className="max-h-40 overflow-y-auto rounded border border-slate-200 bg-white divide-y divide-slate-100 font-mono text-[11px]">
+                    <div className="max-h-40 overflow-y-auto rounded-field border border-outline-variant bg-surface-container-low divide-y divide-outline-variant font-mono text-label-small">
                       {derivedSpec.fields.map((field) => (
                         <div
                           key={field.path}
                           className="flex items-center justify-between px-2.5 py-1.5"
                         >
                           <div className="flex items-center gap-1.5 min-w-0">
-                            <span className="font-semibold text-slate-800 truncate">
+                            <span className="font-semibold text-on-surface truncate">
                               {field.path}
                             </span>
                             {field.required && (
-                              <span className="rounded bg-amber-50 border border-amber-200 px-1 py-0.2 text-[9px] font-bold uppercase text-amber-700">
+                              <span className="rounded bg-warning-container border border-warning/20 px-1 py-0.2 text-label-small font-bold uppercase text-on-warning-container">
                                 required
                               </span>
                             )}
                           </div>
-                          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600 shrink-0">
+                          <span className="rounded bg-surface-container-high px-1.5 py-0.5 text-label-small text-on-surface-variant shrink-0">
                             {field.type}
                           </span>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <div className="rounded border border-dashed border-slate-200 bg-white p-3 text-xs text-slate-500">
+                    <div className="rounded-field border border-dashed border-outline-variant bg-surface-container-low p-3 text-xs text-muted-foreground">
                       No entry contract fields defined on Trigger node. Select your Trigger node
                       &rarr; <strong>Data Contracts</strong> tab to define expected JSON fields.
                     </div>
                   )
                 ) : (
-                  <pre className="max-h-40 overflow-auto rounded border border-slate-200 bg-slate-900 p-2.5 font-mono text-[11px] text-slate-100">
+                  <pre className="max-h-40 overflow-auto rounded-field border border-outline-variant bg-inverse-surface p-2.5 font-mono text-label-small text-inverse-on-surface">
                     {JSON.stringify(derivedSpec.contract || {}, null, 2)}
                   </pre>
                 )}
@@ -468,9 +468,9 @@ export default function WorkflowEndpointBar({
             {/* Right Column: Sample Payload & cURL */}
             <div className="flex flex-col gap-3">
               {/* Sample Payload */}
-              <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-3">
+              <div className="rounded-field border border-outline-variant bg-surface-container p-3">
                 <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                  <div className="flex items-center gap-1.5 text-label-small font-bold uppercase tracking-wider text-on-surface-variant">
                     <Code2 size={13} className="text-primary" />
                     <span>Sample Request Payload</span>
                   </div>
@@ -479,42 +479,42 @@ export default function WorkflowEndpointBar({
                     onClick={() =>
                       handleCopy('payload', JSON.stringify(derivedSpec.samplePayload, null, 2))
                     }
-                    className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
+                    className="inline-flex items-center gap-1 text-label-small font-semibold text-muted-foreground hover:text-on-surface cursor-pointer"
                   >
                     {copiedKey === 'payload' ? (
-                      <Check size={11} className="text-emerald-600" />
+                      <Check size={11} className="text-success" />
                     ) : (
                       <Copy size={11} />
                     )}
                     <span>{copiedKey === 'payload' ? 'Copied' : 'Copy Payload'}</span>
                   </button>
                 </div>
-                <pre className="max-h-28 overflow-auto rounded border border-slate-200 bg-slate-900 p-2.5 font-mono text-[11px] text-emerald-300">
+                <pre className="max-h-28 overflow-auto rounded-field border border-outline-variant bg-inverse-surface p-2.5 font-mono text-label-small text-on-success-container">
                   {JSON.stringify(derivedSpec.samplePayload, null, 2)}
                 </pre>
               </div>
 
               {/* cURL Command */}
-              <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-3 flex-1">
+              <div className="rounded-field border border-outline-variant bg-surface-container p-3 flex-1">
                 <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                  <div className="flex items-center gap-1.5 text-label-small font-bold uppercase tracking-wider text-on-surface-variant">
                     <Terminal size={13} className="text-primary" />
                     <span>Quick Test cURL</span>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleCopy('curl-drawer', curlSnippet)}
-                    className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
+                    className="inline-flex items-center gap-1 text-label-small font-semibold text-muted-foreground hover:text-on-surface cursor-pointer"
                   >
                     {copiedKey === 'curl-drawer' ? (
-                      <Check size={11} className="text-emerald-600" />
+                      <Check size={11} className="text-success" />
                     ) : (
                       <Copy size={11} />
                     )}
                     <span>{copiedKey === 'curl-drawer' ? 'Copied' : 'Copy cURL'}</span>
                   </button>
                 </div>
-                <pre className="max-h-32 overflow-auto rounded border border-slate-200 bg-slate-900 p-2.5 font-mono text-[11px] text-slate-200">
+                <pre className="max-h-32 overflow-auto rounded-field border border-outline-variant bg-inverse-surface p-2.5 font-mono text-label-small text-inverse-on-surface">
                   {curlSnippet}
                 </pre>
               </div>

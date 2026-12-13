@@ -26,14 +26,20 @@ export default function ExecutionTracePanel({
     <div
       role="dialog"
       aria-label="Run Log"
-      className="absolute bottom-4 left-4 z-20 w-80 max-h-72 overflow-hidden rounded-xl border border-border bg-card shadow-xl pointer-events-auto flex flex-col transition-all animate-in fade-in slide-in-from-bottom-4 duration-300"
+      className="absolute bottom-4 left-4 z-20 w-80 max-h-72 overflow-hidden rounded-card border border-border bg-card shadow-xl pointer-events-auto flex flex-col transition-all animate-in fade-in slide-in-from-bottom-4 duration-300"
     >
       {/* Console Header */}
       <div className="flex items-center justify-between gap-2 p-3 border-b border-border bg-surface-container sticky top-0 z-10 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
-          <Clock size={14} aria-hidden="true" className="text-primary shrink-0 animate-[pulse_2s_infinite]" />
-          <h3 className="font-bold text-xs text-card-foreground uppercase tracking-wider">Run Log</h3>
-          <span className="text-[9px] bg-surface-variant border border-border px-2 py-0.5 rounded-full text-muted-foreground font-bold font-mono shrink-0">
+          <Clock
+            size={14}
+            aria-hidden="true"
+            className="text-primary shrink-0 animate-[pulse_2s_infinite]"
+          />
+          <h3 className="font-bold text-xs text-card-foreground uppercase tracking-wider">
+            Run Log
+          </h3>
+          <span className="text-label-small bg-surface-variant border border-border px-2 py-0.5 rounded-full text-muted-foreground font-bold font-mono shrink-0">
             {trace.length} steps
           </span>
         </div>
@@ -64,33 +70,33 @@ export default function ExecutionTracePanel({
       </div>
 
       {/* Trace Step Rows */}
-      <div className="p-2.5 overflow-y-auto custom-scrollbar flex-1 space-y-1 bg-slate-50/20">
+      <div className="p-2.5 overflow-y-auto custom-scrollbar flex-1 space-y-1 bg-surface-container/30">
         {trace.map((step) => (
           <div
             key={step.id}
-            className="group p-2 bg-white hover:bg-slate-50 rounded-lg border border-border transition-all hover:shadow-sm"
+            className="group p-2 bg-surface-container-low hover:bg-surface-container rounded-field border border-border transition-all hover:shadow-sm"
           >
             <div className="flex items-center justify-between gap-1">
               <div className="flex items-center gap-2 min-w-0">
                 {step.status === 'success' ? (
-                  <CheckCircle size={13} className="text-emerald-500 shrink-0" />
+                  <CheckCircle size={13} className="text-success shrink-0" />
                 ) : (
-                  <AlertCircle size={13} className="text-rose-500 shrink-0" />
+                  <AlertCircle size={13} className="text-destructive shrink-0" />
                 )}
-                <span className="font-semibold text-xs text-slate-700 truncate">
+                <span className="font-semibold text-xs text-on-surface-variant truncate">
                   {step.nodeName}
                 </span>
-                <span className="text-[8px] text-slate-400 font-bold bg-slate-100 px-1 py-0.5 rounded border border-border shrink-0 uppercase tracking-wider">
+                <span className="text-label-small text-muted-foreground font-bold bg-surface-container-high px-1 py-0.5 rounded border border-border shrink-0 uppercase tracking-wider">
                   {step.group}
                 </span>
               </div>
-              <span className="text-[9px] font-mono text-slate-400 shrink-0 font-medium">
+              <span className="text-label-small font-mono text-muted-foreground shrink-0 font-medium">
                 {step.durationMs}ms
               </span>
             </div>
 
             {step.error && (
-              <p className="mt-1.5 text-[10px] text-rose-600 bg-rose-50 border border-rose-100 p-2 rounded-lg font-mono break-words leading-relaxed">
+              <p className="mt-1.5 text-label-small text-on-error-container bg-error-container border border-destructive/20 p-2 rounded-field font-mono break-words leading-relaxed">
                 {step.error}
               </p>
             )}

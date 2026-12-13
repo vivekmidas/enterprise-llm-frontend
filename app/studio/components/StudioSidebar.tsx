@@ -123,14 +123,14 @@ export default function StudioSidebar({
       {/* Desktop (>=1280px) & Tablet (768px-1279px) Left Navigation Rail */}
       <aside
         aria-label="Studio navigation"
-        className={`hidden md:flex flex-col shrink-0 bg-white border-r border-slate-200 transition-all duration-200 ${
+        className={`hidden md:flex flex-col shrink-0 bg-surface-container-low border-r border-outline-variant transition-all duration-200 ${
           isCollapsed ? 'w-16' : 'md:w-16 xl:w-60'
         }`}
       >
         <div className="flex-1 py-4 px-2.5 space-y-6 overflow-y-auto">
           <div>
             <div
-              className={`px-2.5 mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400 ${
+              className={`px-2.5 mb-2 text-label-small font-bold uppercase tracking-wider text-muted-foreground ${
                 isCollapsed ? 'hidden' : 'hidden xl:block'
               }`}
             >
@@ -146,24 +146,26 @@ export default function StudioSidebar({
                     href={item.href}
                     title={item.label}
                     aria-current={active ? 'page' : undefined}
-                    className={`flex items-center gap-3 px-2.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                    className={`flex items-center gap-3 px-2.5 py-2.5 rounded-field text-sm font-medium transition-all ${
                       active
                         ? 'bg-primary/10 text-primary border border-primary/20 shadow-xs'
-                        : 'text-slate-600 hover:bg-secondary hover:text-slate-900 border border-transparent'
+                        : 'text-on-surface-variant hover:bg-secondary hover:text-on-surface border border-transparent'
                     } ${isCollapsed ? 'justify-center' : 'justify-center xl:justify-start'}`}
                   >
                     <Icon
-                      className={`h-4 w-4 shrink-0 ${active ? 'text-primary' : 'text-slate-400'}`}
+                      className={`h-4 w-4 shrink-0 ${active ? 'text-primary' : 'text-muted-foreground'}`}
                     />
-                    <span className={`truncate flex-1 ${isCollapsed ? 'hidden' : 'hidden xl:inline'}`}>
+                    <span
+                      className={`truncate flex-1 ${isCollapsed ? 'hidden' : 'hidden xl:inline'}`}
+                    >
                       {item.label}
                     </span>
                     {item.badge !== undefined && (
                       <span
-                        className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                        className={`text-label-small font-semibold px-2 py-0.5 rounded-full ${
                           active
                             ? 'bg-primary/15 text-primary'
-                            : 'bg-secondary text-slate-600'
+                            : 'bg-secondary text-on-surface-variant'
                         } ${isCollapsed ? 'hidden' : 'hidden xl:inline-flex'}`}
                       >
                         {item.badge}
@@ -176,9 +178,9 @@ export default function StudioSidebar({
           </div>
 
           {governanceItems.length > 0 && (
-            <div className="pt-4 border-t border-slate-100">
+            <div className="pt-4 border-t border-outline-variant">
               <div
-                className={`px-2.5 mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400 ${
+                className={`px-2.5 mb-2 text-label-small font-bold uppercase tracking-wider text-muted-foreground ${
                   isCollapsed ? 'hidden' : 'hidden xl:block'
                 }`}
               >
@@ -192,11 +194,11 @@ export default function StudioSidebar({
                       key={item.href}
                       href={item.href}
                       title={item.label}
-                      className={`flex items-center gap-3 px-2.5 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors ${
+                      className={`flex items-center gap-3 px-2.5 py-2 rounded-field text-sm font-medium text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors ${
                         isCollapsed ? 'justify-center' : 'justify-center xl:justify-start'
                       }`}
                     >
-                      <Icon className="h-4 w-4 text-slate-400 shrink-0" />
+                      <Icon className="h-4 w-4 text-muted-foreground shrink-0" />
                       <span className={`truncate ${isCollapsed ? 'hidden' : 'hidden xl:inline'}`}>
                         {item.label}
                       </span>
@@ -209,11 +211,11 @@ export default function StudioSidebar({
         </div>
 
         {/* Collapse toggle (Desktop only) */}
-        <div className="hidden xl:flex p-2.5 border-t border-slate-100 justify-end">
+        <div className="hidden xl:flex p-2.5 border-t border-outline-variant justify-end">
           <button
             type="button"
             onClick={() => setIsCollapsed((prev) => !prev)}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-field text-xs font-medium text-muted-foreground hover:bg-surface-container-high hover:text-on-surface transition-colors cursor-pointer"
             aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
             {isCollapsed ? (
@@ -231,7 +233,7 @@ export default function StudioSidebar({
       {/* Mobile (<768px) Sticky Bottom Navigation */}
       <nav
         aria-label="Mobile Studio navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200 px-1 py-1.5 flex items-center justify-around shadow-lg"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface-container-low/95 backdrop-blur border-t border-outline-variant px-1 py-1.5 flex items-center justify-around shadow-lg"
       >
         {coreItems.map((item) => {
           const active = item.match(pathname);
@@ -241,8 +243,10 @@ export default function StudioSidebar({
               key={item.id}
               href={item.href}
               aria-current={active ? 'page' : undefined}
-              className={`flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-semibold transition-colors ${
-                active ? 'text-primary bg-primary/10' : 'text-slate-500 hover:text-slate-900'
+              className={`flex flex-col items-center gap-0.5 px-2 py-1 rounded-field text-label-small font-semibold transition-colors ${
+                active
+                  ? 'text-primary bg-primary/10'
+                  : 'text-muted-foreground hover:text-on-surface'
               }`}
             >
               <Icon className="h-4 w-4" />
@@ -261,14 +265,14 @@ export default function StudioSidebar({
             className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs"
             onClick={onCloseMobileGovernance}
           />
-          <div className="relative z-10 w-72 max-w-[85vw] bg-white h-full shadow-2xl p-5 flex flex-col">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-              <span className="text-sm font-bold text-slate-900">Workspace Governance</span>
+          <div className="relative z-10 w-72 max-w-[85vw] bg-surface-container-low h-full shadow-2xl p-5 flex flex-col">
+            <div className="flex items-center justify-between pb-4 border-b border-outline-variant">
+              <span className="text-sm font-bold text-on-surface">Workspace Governance</span>
               <button
                 type="button"
                 onClick={onCloseMobileGovernance}
                 aria-label="Close governance menu"
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+                className="p-1.5 rounded-field text-muted-foreground hover:text-slate-700 hover:bg-surface-container-high"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -281,9 +285,9 @@ export default function StudioSidebar({
                     key={item.href}
                     href={item.href}
                     onClick={onCloseMobileGovernance}
-                    className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-100"
+                    className="flex items-center gap-3 px-3 py-2.5 rounded-field text-sm font-medium text-slate-700 hover:bg-surface-container-high"
                   >
-                    <Icon className="h-4 w-4 text-slate-400" />
+                    <Icon className="h-4 w-4 text-muted-foreground" />
                     <span>{item.label}</span>
                   </Link>
                 );

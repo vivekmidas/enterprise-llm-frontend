@@ -4,7 +4,10 @@ import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'reac
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { authQueries, customerQueries, studioQueries } from '@/lib/queries';
-import { getDefaultRedirectForPermissions, hasPermissionScope } from '@/lib/config/route_permissions';
+import {
+  getDefaultRedirectForPermissions,
+  hasPermissionScope,
+} from '@/lib/config/route_permissions';
 import { Snackbar } from '@/app/components/ui/snackbar';
 import RunVisualizerModal from '@/app/components/RunVisualizerModal';
 import type { StudioAssetType } from '@/lib/types/studio';
@@ -161,7 +164,15 @@ function StudioLayoutInner({ children }: { children: React.ReactNode }) {
       const fallback = getDefaultRedirectForPermissions(userPermissions, userData.role) || '/';
       router.push(fallback !== '/studio' ? fallback : '/');
     }
-  }, [isMounted, meQuery.isPending, meQuery.isError, userData, canAccessStudio, userPermissions, router]);
+  }, [
+    isMounted,
+    meQuery.isPending,
+    meQuery.isError,
+    userData,
+    canAccessStudio,
+    userPermissions,
+    router,
+  ]);
 
   const showToast = useCallback((next: Omit<StudioToast, 'id'>) => {
     const id = `${Date.now()}`;
@@ -199,7 +210,9 @@ function StudioLayoutInner({ children }: { children: React.ReactNode }) {
     : [];
 
   const tenantName =
-    overviewQuery.data?.tenant_name || tenantDetailQuery.data?.name || (isSystemAdmin ? 'All Tenants' : 'Workspace');
+    overviewQuery.data?.tenant_name ||
+    tenantDetailQuery.data?.name ||
+    (isSystemAdmin ? 'All Tenants' : 'Workspace');
   const tenantDomain = overviewQuery.data?.tenant_domain || tenantDetailQuery.data?.domain || null;
 
   const sidebarCounts = overviewQuery.data
@@ -207,8 +220,7 @@ function StudioLayoutInner({ children }: { children: React.ReactNode }) {
         agents: overviewQuery.data.kpis.total_agents,
         workflows: overviewQuery.data.kpis.total_workflows,
         tools:
-          overviewQuery.data.kpis.base_tools_count +
-          overviewQuery.data.kpis.configured_tools_count,
+          overviewQuery.data.kpis.base_tools_count + overviewQuery.data.kpis.configured_tools_count,
       }
     : undefined;
 
@@ -286,7 +298,7 @@ export default function StudioLayout({ children }: { children: React.ReactNode }
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center bg-slate-50 text-slate-600">
+        <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center bg-surface-container text-on-surface-variant">
           Loading Studio...
         </div>
       }
