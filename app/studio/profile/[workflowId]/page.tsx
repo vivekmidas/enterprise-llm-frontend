@@ -208,11 +208,15 @@ export default function StudioAssetProfilePage() {
           <button
             type="button"
             onClick={() =>
-              router.push(`/workflow-builder?workflowId=${encodeURIComponent(asset.id)}${cidAmp}`)
+              router.push(
+                asset.asset_type === 'agent'
+                  ? `/studio/agents/${encodeURIComponent(asset.id)}`
+                  : `/workflow-builder?workflowId=${encodeURIComponent(asset.id)}${cidAmp}`,
+              )
             }
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
           >
-            <Edit3 className="h-3.5 w-3.5" /> Edit in Builder
+            <Edit3 className="h-3.5 w-3.5" /> {asset.asset_type === 'agent' ? 'Edit Agent' : 'Edit in Builder'}
           </button>
 
           <button

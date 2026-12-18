@@ -128,8 +128,8 @@ export default function StudioQuickRunnerDrawer({
       aria-label={`Run ${asset.name}`}
     >
       <div className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs" onClick={onClose} />
-      {/* Wide desktop drawer (~760px) so nested JSON keys and toolbar actions never clip */}
-      <div className="relative z-10 w-full sm:w-[640px] lg:w-[760px] max-w-full bg-white h-full shadow-2xl flex flex-col border-l border-slate-200">
+      {/* Half-viewport desktop drawer so nested JSON keys and toolbar actions never clip */}
+      <div className="relative z-10 w-full md:w-1/2 bg-white h-full shadow-2xl flex flex-col border-l border-slate-200">
         {/* Drawer Header */}
         <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">

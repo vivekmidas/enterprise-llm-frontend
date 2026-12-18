@@ -142,4 +142,141 @@ export const studioQueries = {
           : skipToken,
       staleTime: 15 * 1000,
     }),
+
+  baseToolBlueprint: (baseNodeName?: string | null, customerId?: string | null) =>
+    queryOptions({
+      queryKey: [
+        ...studioQueries.all(),
+        'tool-blueprint',
+        baseNodeName ?? 'none',
+        { customerId: customerId ?? 'default' },
+      ] as const,
+      queryFn: baseNodeName
+        ? ({ signal }) => api.getBaseToolBlueprint(baseNodeName, customerId ?? undefined, signal)
+        : skipToken,
+      staleTime: 30 * 1000,
+    }),
+
+  configuredToolDetail: (toolId?: string | null, customerId?: string | null) =>
+    queryOptions({
+      queryKey: [
+        ...studioQueries.all(),
+        'configured-tool',
+        toolId ?? 'none',
+        { customerId: customerId ?? 'default' },
+      ] as const,
+      queryFn: toolId
+        ? ({ signal }) => api.getConfiguredToolDetail(toolId, customerId ?? undefined, signal)
+        : skipToken,
+      staleTime: 15 * 1000,
+    }),
+
+  /* EPIC-RESOURCE-001 (Phase A): Tier-1 Resources & Tier-2 Versioned Tools */
+  resources: (params: { customerId?: string | null; resourceMode?: string; q?: string } = {}) =>
+    queryOptions({
+      queryKey: [
+        ...studioQueries.all(),
+        'resources',
+        {
+          customerId: params.customerId ?? 'default',
+          resourceMode: params.resourceMode ?? 'all',
+          q: params.q ?? '',
+        },
+      ] as const,
+      queryFn: ({ signal }) =>
+        api.listStudioResources(
+          {
+            customerId: params.customerId ?? undefined,
+            resourceMode: params.resourceMode,
+            q: params.q,
+          },
+          signal,
+        ),
+      staleTime: 30 * 1000,
+      placeholderData: keepPreviousData,
+    }),
+
+  resourceDetail: (resourceId?: string | null, customerId?: string | null) =>
+    queryOptions({
+      queryKey: [
+        ...studioQueries.all(),
+        'resource-detail',
+        resourceId ?? 'none',
+        { customerId: customerId ?? 'default' },
+      ] as const,
+      queryFn: resourceId
+        ? ({ signal }) => api.getStudioResource(resourceId, customerId ?? undefined, signal)
+        : skipToken,
+      staleTime: 15 * 1000,
+    }),
+
+  v2Tools: (params: { customerId?: string | null; categoryId?: string | null; q?: string } = {}) =>
+    queryOptions({
+      queryKey: [
+        ...studioQueries.all(),
+        'v2-tools',
+        {
+          customerId: params.customerId ?? 'default',
+          categoryId: params.categoryId ?? 'all',
+          q: params.q ?? '',
+        },
+      ] as const,
+      queryFn: ({ signal }) =>
+        api.listStudioV2Tools(
+          {
+            customerId: params.customerId ?? undefined,
+            categoryId: params.categoryId ?? undefined,
+            q: params.q,
+          },
+          signal,
+        ),
+      staleTime: 30 * 1000,
+      placeholderData: keepPreviousData,
+    }),
+
+  v2ToolDetail: (toolId?: string | null, customerId?: string | null) =>
+    queryOptions({
+      queryKey: [
+        ...studioQueries.all(),
+        'v2-tool-detail',
+        toolId ?? 'none',
+        { customerId: customerId ?? 'default' },
+      ] as const,
+      queryFn: toolId
+        ? ({ signal }) => api.getStudioV2Tool(toolId, customerId ?? undefined, signal)
+        : skipToken,
+      staleTime: 15 * 1000,
+    }),
+
+  /* EPIC-RESOURCE-001 (Phase B): Dedicated No-Graph Agent Detail */
+  agentDetail: (agentId?: string | null, customerId?: string | null) =>
+    queryOptions({
+      queryKey: [
+        ...studioQueries.all(),
+        'agent-detail',
+        agentId ?? 'none',
+        { customerId: customerId ?? 'default' },
+      ] as const,
+      queryFn: agentId
+        ? ({ signal }) => api.getStudioAgent(agentId, customerId ?? undefined, signal)
+        : skipToken,
+      staleTime: 15 * 1000,
+    }),
+
+  /* EPIC-RESOURCE-001 (Phase C): Unified HITL & Tool Publish Approvals */
+  approvals: (params: { status?: string; customerId?: string | null } = {}) =>
+    queryOptions({
+      queryKey: [
+        ...studioQueries.all(),
+        'approvals',
+        { status: params.status ?? 'ALL', customerId: params.customerId ?? 'default' },
+      ] as const,
+      queryFn: ({ signal }) =>
+        api.getStudioApprovals(
+          { status: params.status ?? 'ALL', customerId: params.customerId ?? undefined },
+          signal,
+        ),
+      staleTime: 15 * 1000,
+      placeholderData: keepPreviousData,
+    }),
 };

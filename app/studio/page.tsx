@@ -298,7 +298,7 @@ export default function StudioOverviewPage() {
             {canCreate && (
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
                 <Link
-                  href={`/workflow-builder?mode=new&type=agent${cidAmp}`}
+                  href="/studio/agents/new"
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-field bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90"
                 >
                   <Plus className="h-3.5 w-3.5" /> New Agent
@@ -372,7 +372,9 @@ export default function StudioOverviewPage() {
                     type="button"
                     onClick={() =>
                       router.push(
-                        `/workflow-builder?workflowId=${encodeURIComponent(asset.id)}${cidAmp}`,
+                        asset.asset_type === 'agent'
+                          ? `/studio/agents/${encodeURIComponent(asset.id)}`
+                          : `/workflow-builder?workflowId=${encodeURIComponent(asset.id)}${cidAmp}`,
                       )
                     }
                     className="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-field border border-outline-variant text-on-surface-variant text-xs font-semibold hover:bg-surface-container cursor-pointer"

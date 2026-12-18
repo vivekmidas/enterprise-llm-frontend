@@ -161,7 +161,9 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
         message: `Duplicated as "${res.name}".`,
         severity: 'success',
         actionLabel: 'Open in Builder',
-        actionHref: `/workflow-builder?workflowId=${encodeURIComponent(res.id)}`,
+        actionHref: isAgent
+          ? `/studio/agents/${encodeURIComponent(res.id)}`
+          : `/workflow-builder?workflowId=${encodeURIComponent(res.id)}`,
       });
     },
     onError: (err: any) => {
@@ -516,7 +518,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
                 Import
               </button>
               <Link
-                href={`/workflow-builder?mode=new&type=${assetType}${cidQuery}`}
+                href={isAgent ? '/studio/agents/new' : `/workflow-builder?mode=new&type=${assetType}${cidQuery}`}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold shadow-xs transition-colors"
               >
                 <Plus className="h-3.5 w-3.5" />
@@ -658,7 +660,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
           </p>
           {canCreate && (
             <Link
-              href={`/workflow-builder?mode=new&type=${assetType}${cidQuery}`}
+              href={isAgent ? '/studio/agents/new' : `/workflow-builder?mode=new&type=${assetType}${cidQuery}`}
               className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
             >
               <Plus className="h-4 w-4" />
@@ -742,7 +744,11 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
                 <button
                   type="button"
                   onClick={() =>
-                    router.push(`/workflow-builder?workflowId=${encodeURIComponent(item.id)}${cidQuery}`)
+                    router.push(
+                      isAgent
+                        ? `/studio/agents/${encodeURIComponent(item.id)}`
+                        : `/workflow-builder?workflowId=${encodeURIComponent(item.id)}${cidQuery}`,
+                    )
                   }
                   className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
                 >
@@ -872,7 +878,11 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
                         <button
                           type="button"
                           onClick={() =>
-                            router.push(`/workflow-builder?workflowId=${encodeURIComponent(item.id)}${cidQuery}`)
+                            router.push(
+                              isAgent
+                                ? `/studio/agents/${encodeURIComponent(item.id)}`
+                                : `/workflow-builder?workflowId=${encodeURIComponent(item.id)}${cidQuery}`,
+                            )
                           }
                           className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold hover:bg-slate-50 transition-colors cursor-pointer"
                         >

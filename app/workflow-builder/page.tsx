@@ -231,13 +231,19 @@ function AgentBuilderContent() {
 
   const onDeleteNode = useCallback(
     (nodeId: string) => {
+      const targetNode = nodes.find((n) => n.id === nodeId);
+      const data = targetNode?.data as any;
+      if (data?.is_protected === true || data?.name === 'base_node') {
+        setStatus('Protected base nodes cannot be deleted.');
+        return;
+      }
       setNodes((nds) => nds.filter((n) => n.id !== nodeId));
       setEdges((eds) => eds.filter((e) => e.source !== nodeId && e.target !== nodeId));
       setSelectedNode(null);
       setIsDirty(true);
       setStatus('Node deleted.');
     },
-    [setNodes, setEdges],
+    [nodes, setNodes, setEdges],
   );
 
   /** Validates connections to prevent cycles and enforce port logic */

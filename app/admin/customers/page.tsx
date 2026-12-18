@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, getHeaders } from '@/lib/api';
 import { customerQueries } from '@/lib/queries';
-import { IconMap } from '@/lib/icons';
+import { IconMap, renderNodeIcon } from '@/lib/icons';
 import {
   RefreshCw,
   Plus,
@@ -716,9 +716,14 @@ export default function CustomersTab() {
       const res = await api.getCustomerNodesAdmin(customer.id);
       const assignments: Record<string, boolean> = {};
       const properties: Record<string, Record<string, any>> = {};
-      // Default both Allowed (is_enabled) and Visible in Palette (show_in_palette) to true for all nodes
+      // Default global Base Nodes to enabled, while System-Wide Global Tools start unassigned
+      // until explicitly enabled per tenant by System Admin (STORY-AGENT-002).
       agents.forEach((a: any) => {
-        assignments[a.name] = true;
+        if (a.customer_id && String(a.customer_id) !== String(customer.id)) {
+          return;
+        }
+        const defaultEnabled = !(a.is_configured_tool && !a.customer_id);
+        assignments[a.name] = defaultEnabled;
         properties[a.name] = { show_in_palette: true };
       });
       if (res && res.configs) {
@@ -743,16 +748,18 @@ export default function CustomersTab() {
     if (!selectedCustomerForNodes) return;
     setSavingNodes(true);
     try {
-      const nodesPayload = agents.map((agent: any) => {
-        const nodeName = agent.name;
-        const is_enabled = !!customerNodeAssignments[nodeName];
-        const properties = customerNodeProperties[nodeName] || {};
-        return {
-          node_name: nodeName,
-          is_enabled: is_enabled,
-          properties: properties,
-        };
-      });
+      const nodesPayload = agents
+        .filter((a: any) => !a.customer_id || String(a.customer_id) === String(selectedCustomerForNodes.id))
+        .map((agent: any) => {
+          const nodeName = agent.name;
+          const is_enabled = !!customerNodeAssignments[nodeName];
+          const properties = customerNodeProperties[nodeName] || {};
+          return {
+            node_name: nodeName,
+            is_enabled: is_enabled,
+            properties: properties,
+          };
+        });
 
       await api.configureCustomerNodesAdmin(selectedCustomerForNodes.id, nodesPayload);
       setShowNodesModal(false);
@@ -2211,13 +2218,10 @@ export default function CustomersTab() {
                   <div className="flex-1 overflow-y-auto p-6 space-y-6">
                     <div className="flex items-start gap-4">
                       <div className="h-12 w-12 rounded-xl bg-blue-50 flex items-center justify-center text-primary border flex-shrink-0">
-                        {IconMap[configuringNode.icon] ? (
-                          React.createElement(IconMap[configuringNode.icon], {
-                            className: 'h-6 w-6',
-                          })
-                        ) : (
-                          <Info className="h-6 w-6" />
-                        )}
+                        {renderNodeIcon(configuringNode.icon, undefined, {
+                          className: 'h-6 w-6',
+                          fallbackIcon: Info,
+                        })}
                       </div>
                       <div>
                         <h4 className="font-bold text-black text-base">
@@ -2453,13 +2457,10 @@ export default function CustomersTab() {
                                       className="rounded border-gray-300 text-primary focus:ring-blue-500 mt-1 h-3.5 w-3.5"
                                     />
                                     <div className="h-10 w-10 bg-gray-50 border border-gray-100 rounded-lg flex items-center justify-center text-muted-foreground flex-shrink-0">
-                                      {IconMap[node.icon] ? (
-                                        React.createElement(IconMap[node.icon], {
-                                          className: 'h-5 w-5',
-                                        })
-                                      ) : (
-                                        <Info className="h-5 w-5" />
-                                      )}
+                                      {renderNodeIcon(node.icon, undefined, {
+                                        className: 'h-5 w-5',
+                                        fallbackIcon: Info,
+                                      })}
                                     </div>
                                     <div>
                                       <h5 className="text-sm font-bold text-black">
@@ -2584,13 +2585,10 @@ export default function CustomersTab() {
                                     <td className="px-4 py-3">
                                       <div className="flex items-center gap-2">
                                         <div className="h-6 w-6 rounded bg-gray-50 flex items-center justify-center text-gray-400 border shrink-0">
-                                          {IconMap[node.icon] ? (
-                                            React.createElement(IconMap[node.icon], {
-                                              className: 'h-3.5 w-3.5',
-                                            })
-                                          ) : (
-                                            <Info className="h-3.5 w-3.5" />
-                                          )}
+                                          {renderNodeIcon(node.icon, undefined, {
+                                            className: 'h-3.5 w-3.5',
+                                            fallbackIcon: Info,
+                                          })}
                                         </div>
                                         <div>
                                           <div className="font-bold text-black">

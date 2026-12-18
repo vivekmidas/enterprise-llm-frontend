@@ -1,6 +1,10 @@
 import { LoginPayload, RegisterPayload } from '@/lib/types/login';
 
 import type {
+  BaseToolBlueprintResponse,
+  ConfiguredToolDetailResponse,
+  CreateConfiguredToolPayload,
+  DeleteConfiguredToolResponse,
   DuplicateWorkflowResponse,
   PinAssetResponse,
   StudioAssetListResponse,
@@ -9,6 +13,24 @@ import type {
   StudioRunsListResponse,
   StudioSearchResponse,
   StudioToolsCatalogResponse,
+  TestConfiguredToolPayload,
+  TestConfiguredToolResponse,
+  UpdateConfiguredToolPayload,
+  CreateTenantResourcePayload,
+  UpdateTenantResourcePayload,
+  TenantResourceDetailResponse,
+  TenantResourceListResponse,
+  CreateV2ToolPayload,
+  UpdateV2ToolPayload,
+  TenantToolDetailResponse,
+  TenantToolListResponse,
+  AgentConfigResponse,
+  CreateAgentPayload,
+  UpdateAgentPayload,
+  AgentTestResponse,
+  ApprovalsDashboardResponse,
+  DecidePendingActionPayload,
+  PendingActionSummary,
 } from '@/lib/types/studio';
 
 export const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
@@ -170,8 +192,9 @@ export const api = {
   },
 
   /** Fetches all available agent definitions that can be used as components */
-  getNodes: async (): Promise<{ agents: any[] }> => {
-    const res = await fetch(`${BACKEND_URL}/nodes`, {
+  getNodes: async (options?: { designerOnly?: boolean }): Promise<{ agents: any[] }> => {
+    const query = options?.designerOnly ? '?designer_only=true' : '';
+    const res = await fetch(`${BACKEND_URL}/nodes${query}`, {
       method: 'GET',
       headers: getHeaders(),
     });
@@ -194,8 +217,12 @@ export const api = {
     return res.json();
   },
 
-  getNodesForCategories: async (category_id: string): Promise<{ nodes: CategoryItem[] }> => {
-    const res = await fetch(`${BACKEND_URL}/nodes/categories/${category_id}`, {
+  getNodesForCategories: async (
+    category_id: string,
+    options?: { designerOnly?: boolean },
+  ): Promise<{ nodes: CategoryItem[] }> => {
+    const query = options?.designerOnly ? '?designer_only=true' : '';
+    const res = await fetch(`${BACKEND_URL}/nodes/categories/${category_id}${query}`, {
       headers: getHeaders(),
       method: 'GET',
     });
@@ -354,13 +381,13 @@ export const api = {
 
   /** Toggles the is_enabled status of a workflow */
   toggleWorkflowStatus: async (workflowId: string) => {
-    const res = await fetch(`${BACKEND_URL}/workflows/${workflowId}/toggle`, {
+    const res = await fetch(`${BACKEND_URL}/workflows/${encodeURIComponent(workflowId)}/toggle`, {
       method: 'PATCH',
       headers: getHeaders({
         'Content-Type': 'application/json',
       }),
     });
-    return res.json();
+    return handleResponse(res, 'Failed to toggle workflow status');
   },
 
   /** Deletes a workflow */
@@ -483,13 +510,21 @@ export const api = {
   },
 
   /** Creates a new node category */
-  createCategory: async (category: any) => {
+  createCategory: async (category: {
+    label?: string;
+    group?: string;
+    icon?: string;
+    color?: string;
+    description?: string;
+    [key: string]: any;
+  }) => {
     const res = await fetch(`${BACKEND_URL}/categories`, {
       method: 'POST',
+      credentials: 'include',
       headers: getHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(category),
     });
-    return res.json();
+    return handleResponse(res, 'Failed to create category');
   },
 
   /** Updates an existing category */
@@ -2143,5 +2178,430 @@ export const api = {
       headers: getHeaders(),
     });
     return handleResponse(res, 'Failed to duplicate workflow');
+  },
+
+  /* ============================================================================
+     STORY-AGENT-002: Single-Purpose Configured Tools & Anthropic MCP APIs
+     ============================================================================ */
+  getBaseToolBlueprint: async (
+    baseNodeName: string,
+    customerId?: string,
+    signal?: AbortSignal,
+  ): Promise<BaseToolBlueprintResponse> => {
+    const url = new URL(
+      `${BACKEND_URL}/api/studio/tools/base/${encodeURIComponent(baseNodeName)}/blueprint`,
+    );
+    if (customerId && customerId !== 'all') {
+      url.searchParams.set('customer_id', customerId);
+    }
+    const res = await fetch(url.toString(), {
+      method: 'GET',
+      credentials: 'include',
+      headers: getHeaders(),
+      signal,
+    });
+    return handleResponse(res, 'Failed to load Base Tool blueprint');
+  },
+
+  getConfiguredToolDetail: async (
+    toolId: string,
+    customerId?: string,
+    signal?: AbortSignal,
+  ): Promise<ConfiguredToolDetailResponse> => {
+    const url = new URL(`${BACKEND_URL}/api/studio/tools/configured/${encodeURIComponent(toolId)}`);
+    if (customerId && customerId !== 'all') {
+      url.searchParams.set('customer_id', customerId);
+    }
+    const res = await fetch(url.toString(), {
+      method: 'GET',
+      credentials: 'include',
+      headers: getHeaders(),
+      signal,
+    });
+    return handleResponse(res, 'Failed to load Configured Tool details');
+  },
+
+  createConfiguredTool: async (
+    payload: CreateConfiguredToolPayload,
+  ): Promise<ConfiguredToolDetailResponse> => {
+    const res = await fetch(`${BACKEND_URL}/api/studio/tools/configured`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: getHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(payload),
+    });
+    return handleResponse(res, 'Failed to create Configured Tool');
+  },
+
+  updateConfiguredTool: async (
+    toolId: string,
+    payload: UpdateConfiguredToolPayload,
+  ): Promise<ConfiguredToolDetailResponse> => {
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/tools/configured/${encodeURIComponent(toolId)}`,
+      {
+        method: 'PUT',
+        credentials: 'include',
+        headers: getHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(payload),
+      },
+    );
+    return handleResponse(res, 'Failed to update Configured Tool');
+  },
+
+  toggleConfiguredToolMcp: async (
+    toolId: string,
+    isMcpExposed: boolean,
+    customerId?: string | null,
+  ): Promise<ConfiguredToolDetailResponse> => {
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/tools/configured/${encodeURIComponent(toolId)}/mcp`,
+      {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: getHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({
+          is_mcp_exposed: isMcpExposed,
+          ...(customerId && customerId !== 'all' ? { customer_id: customerId } : {}),
+        }),
+      },
+    );
+    return handleResponse(res, 'Failed to update MCP Registry exposure');
+  },
+
+  cloneConfiguredTool: async (
+    toolId: string,
+    payload: { name?: string; tool_slug?: string; customer_id?: string | null } = {},
+  ): Promise<ConfiguredToolDetailResponse> => {
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/tools/configured/${encodeURIComponent(toolId)}/clone`,
+      {
+        method: 'POST',
+        credentials: 'include',
+        headers: getHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(payload),
+      },
+    );
+    return handleResponse(res, 'Failed to clone Configured Tool');
+  },
+
+  deleteConfiguredTool: async (toolId: string): Promise<DeleteConfiguredToolResponse> => {
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/tools/configured/${encodeURIComponent(toolId)}`,
+      {
+        method: 'DELETE',
+        credentials: 'include',
+        headers: getHeaders(),
+      },
+    );
+    return handleResponse(res, 'Failed to delete Configured Tool');
+  },
+
+  testConfiguredTool: async (
+    payload: TestConfiguredToolPayload,
+  ): Promise<TestConfiguredToolResponse> => {
+    const res = await fetch(`${BACKEND_URL}/api/studio/tools/configured/test`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: getHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(payload),
+    });
+    return handleResponse(res, 'Failed to test Configured Tool');
+  },
+
+  /* ============================================================================
+     EPIC-RESOURCE-001 (Phase A): Tier-1 Tenant Resources & Tier-2 Versioned Tools
+     ============================================================================ */
+
+  listStudioResources: async (
+    params: { customerId?: string; resourceMode?: string; q?: string; limit?: number; offset?: number } = {},
+    signal?: AbortSignal,
+  ): Promise<TenantResourceListResponse> => {
+    const qs = new URLSearchParams();
+    if (params.customerId) qs.set('customer_id', params.customerId);
+    if (params.resourceMode) qs.set('resource_mode', params.resourceMode);
+    if (params.q) qs.set('q', params.q);
+    if (params.limit != null) qs.set('limit', String(params.limit));
+    if (params.offset != null) qs.set('offset', String(params.offset));
+    const query = qs.toString() ? `?${qs.toString()}` : '';
+    const res = await fetch(`${BACKEND_URL}/api/studio/resources${query}`, {
+      credentials: 'include',
+      headers: getHeaders(),
+      signal,
+    });
+    return handleResponse(res, 'Failed to load Tenant Resources');
+  },
+
+  getStudioResource: async (
+    resourceId: string,
+    customerId?: string,
+    signal?: AbortSignal,
+  ): Promise<TenantResourceDetailResponse> => {
+    const query = customerId ? `?customer_id=${encodeURIComponent(customerId)}` : '';
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/resources/${encodeURIComponent(resourceId)}${query}`,
+      { credentials: 'include', headers: getHeaders(), signal },
+    );
+    return handleResponse(res, 'Failed to load Tenant Resource');
+  },
+
+  createStudioResource: async (
+    payload: CreateTenantResourcePayload,
+  ): Promise<TenantResourceDetailResponse> => {
+    const res = await fetch(`${BACKEND_URL}/api/studio/resources`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: getHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(payload),
+    });
+    return handleResponse(res, 'Failed to create Tenant Resource');
+  },
+
+  updateStudioResource: async (
+    resourceId: string,
+    payload: UpdateTenantResourcePayload,
+    customerId?: string,
+  ): Promise<TenantResourceDetailResponse> => {
+    const query = customerId ? `?customer_id=${encodeURIComponent(customerId)}` : '';
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/resources/${encodeURIComponent(resourceId)}${query}`,
+      {
+        method: 'PUT',
+        credentials: 'include',
+        headers: getHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(payload),
+      },
+    );
+    return handleResponse(res, 'Failed to update Tenant Resource');
+  },
+
+  deleteStudioResource: async (
+    resourceId: string,
+    force = false,
+    customerId?: string,
+  ): Promise<{ id: string; deleted: boolean }> => {
+    const qs = new URLSearchParams();
+    if (force) qs.set('force', 'true');
+    if (customerId) qs.set('customer_id', customerId);
+    const query = qs.toString() ? `?${qs.toString()}` : '';
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/resources/${encodeURIComponent(resourceId)}${query}`,
+      { method: 'DELETE', credentials: 'include', headers: getHeaders() },
+    );
+    return handleResponse(res, 'Failed to delete Tenant Resource');
+  },
+
+  listStudioV2Tools: async (
+    params: { customerId?: string; categoryId?: string; lifecycleStatus?: string; q?: string; limit?: number; offset?: number } = {},
+    signal?: AbortSignal,
+  ): Promise<TenantToolListResponse> => {
+    const qs = new URLSearchParams();
+    if (params.customerId) qs.set('customer_id', params.customerId);
+    if (params.categoryId) qs.set('category_id', params.categoryId);
+    if (params.lifecycleStatus) qs.set('lifecycle_status', params.lifecycleStatus);
+    if (params.q) qs.set('q', params.q);
+    if (params.limit != null) qs.set('limit', String(params.limit));
+    if (params.offset != null) qs.set('offset', String(params.offset));
+    const query = qs.toString() ? `?${qs.toString()}` : '';
+    const res = await fetch(`${BACKEND_URL}/api/studio/v2/tools${query}`, {
+      credentials: 'include',
+      headers: getHeaders(),
+      signal,
+    });
+    return handleResponse(res, 'Failed to load Tools');
+  },
+
+  getStudioV2Tool: async (
+    toolId: string,
+    customerId?: string,
+    signal?: AbortSignal,
+  ): Promise<TenantToolDetailResponse> => {
+    const query = customerId ? `?customer_id=${encodeURIComponent(customerId)}` : '';
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/v2/tools/${encodeURIComponent(toolId)}${query}`,
+      { credentials: 'include', headers: getHeaders(), signal },
+    );
+    return handleResponse(res, 'Failed to load Tool details');
+  },
+
+  createStudioV2Tool: async (
+    payload: CreateV2ToolPayload,
+    customerId?: string,
+  ): Promise<TenantToolDetailResponse> => {
+    const query = customerId ? `?customer_id=${encodeURIComponent(customerId)}` : '';
+    const res = await fetch(`${BACKEND_URL}/api/studio/v2/tools${query}`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: getHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(payload),
+    });
+    return handleResponse(res, 'Failed to create Tool');
+  },
+
+  updateStudioV2Tool: async (
+    toolId: string,
+    payload: UpdateV2ToolPayload,
+    customerId?: string,
+  ): Promise<TenantToolDetailResponse> => {
+    const query = customerId ? `?customer_id=${encodeURIComponent(customerId)}` : '';
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/v2/tools/${encodeURIComponent(toolId)}${query}`,
+      {
+        method: 'PUT',
+        credentials: 'include',
+        headers: getHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(payload),
+      },
+    );
+    return handleResponse(res, 'Failed to update Tool');
+  },
+
+  deleteStudioV2Tool: async (
+    toolId: string,
+    customerId?: string,
+  ): Promise<{ id: string; deleted: boolean }> => {
+    const query = customerId ? `?customer_id=${encodeURIComponent(customerId)}` : '';
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/v2/tools/${encodeURIComponent(toolId)}${query}`,
+      { method: 'DELETE', credentials: 'include', headers: getHeaders() },
+    );
+    return handleResponse(res, 'Failed to delete Tool');
+  },
+
+  executeStudioV2Tool: async (
+    toolId: string,
+    runtimeInputs: Record<string, any>,
+    customerId?: string,
+    versionNumber?: number,
+  ): Promise<{
+    tool_id: string;
+    tool_slug: string;
+    version_number: number;
+    base_node_name: string;
+    status: string;
+    output?: any;
+    error?: string | null;
+    latency_ms: number;
+    pending_action_id?: string | null;
+    pending_action_short_code?: string | null;
+    sla_seconds?: number | null;
+  }> => {
+    const query = customerId ? `?customer_id=${encodeURIComponent(customerId)}` : '';
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/v2/tools/${encodeURIComponent(toolId)}/execute${query}`,
+      {
+        method: 'POST',
+        credentials: 'include',
+        headers: getHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({
+          runtime_inputs: runtimeInputs,
+          ...(versionNumber !== undefined ? { version_number: versionNumber } : {}),
+        }),
+      },
+    );
+    return handleResponse(res, 'Failed to execute Tool');
+  },
+
+  /* ============================================================================
+     EPIC-RESOURCE-001 (Phase B): Dedicated No-Graph Agent Builder APIs
+     ============================================================================ */
+
+  createStudioAgent: async (payload: CreateAgentPayload): Promise<AgentConfigResponse> => {
+    const res = await fetch(`${BACKEND_URL}/api/studio/agents`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: getHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(payload),
+    });
+    return handleResponse(res, 'Failed to create Agent');
+  },
+
+  getStudioAgent: async (
+    agentId: string,
+    customerId?: string,
+    signal?: AbortSignal,
+  ): Promise<AgentConfigResponse> => {
+    const query = customerId ? `?customer_id=${encodeURIComponent(customerId)}` : '';
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/agents/${encodeURIComponent(agentId)}${query}`,
+      { credentials: 'include', headers: getHeaders(), signal },
+    );
+    return handleResponse(res, 'Failed to load Agent configuration');
+  },
+
+  updateStudioAgent: async (
+    agentId: string,
+    payload: UpdateAgentPayload,
+    customerId?: string,
+  ): Promise<AgentConfigResponse> => {
+    const query = customerId ? `?customer_id=${encodeURIComponent(customerId)}` : '';
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/agents/${encodeURIComponent(agentId)}${query}`,
+      {
+        method: 'PUT',
+        credentials: 'include',
+        headers: getHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(payload),
+      },
+    );
+    return handleResponse(res, 'Failed to update Agent');
+  },
+
+  testStudioAgent: async (
+    agentId: string,
+    payload: { message: string; session_id?: string; session_context?: Record<string, any> },
+    customerId?: string,
+  ): Promise<AgentTestResponse> => {
+    const query = customerId ? `?customer_id=${encodeURIComponent(customerId)}` : '';
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/agents/${encodeURIComponent(agentId)}/test${query}`,
+      {
+        method: 'POST',
+        credentials: 'include',
+        headers: getHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(payload),
+      },
+    );
+    return handleResponse(res, 'Failed to run Agent test');
+  },
+
+  /* ============================================================================
+     EPIC-RESOURCE-001 (Phase C): Unified HITL & Tool Publish Approvals APIs
+     ============================================================================ */
+
+  getStudioApprovals: async (
+    params: { status?: string; customerId?: string; limit?: number; offset?: number } = {},
+    signal?: AbortSignal,
+  ): Promise<ApprovalsDashboardResponse> => {
+    const qs = new URLSearchParams();
+    if (params.status) qs.set('status', params.status);
+    if (params.customerId) qs.set('customer_id', params.customerId);
+    if (params.limit != null) qs.set('limit', String(params.limit));
+    if (params.offset != null) qs.set('offset', String(params.offset));
+    const query = qs.toString() ? `?${qs.toString()}` : '';
+    const res = await fetch(`${BACKEND_URL}/api/studio/approvals${query}`, {
+      credentials: 'include',
+      headers: getHeaders(),
+      signal,
+    });
+    return handleResponse(res, 'Failed to load Pending Actions');
+  },
+
+  decideStudioApproval: async (
+    actionId: string,
+    payload: DecidePendingActionPayload,
+    customerId?: string,
+  ): Promise<PendingActionSummary> => {
+    const query = customerId ? `?customer_id=${encodeURIComponent(customerId)}` : '';
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/approvals/${encodeURIComponent(actionId)}/decide${query}`,
+      {
+        method: 'POST',
+        credentials: 'include',
+        headers: getHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(payload),
+      },
+    );
+    return handleResponse(res, 'Failed to submit decision');
   },
 };

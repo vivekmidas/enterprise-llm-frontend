@@ -102,6 +102,8 @@ export interface AgentNode {
   output_contract: Record<string, any> | string;
   is_enabled?: boolean;
   show_in_palette?: boolean;
+  available_for_end_user?: boolean;
+  is_protected?: boolean;
   allow_node_testing?: boolean;
   customer_id?: number | null;
 }

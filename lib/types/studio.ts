@@ -111,6 +111,15 @@ export interface StudioAssetProfileResponse {
   traces_degraded: boolean;
 }
 
+export interface StudioCategoryOption {
+  id: string;
+  group?: string | null;
+  label: string;
+  icon?: string | null;
+  color?: string | null;
+  description?: string | null;
+}
+
 export interface StudioBaseToolSummary {
   name: string;
   label: string;
@@ -118,11 +127,15 @@ export interface StudioBaseToolSummary {
   node_type: string;
   taxonomy: 'triggers' | 'models' | 'tools' | 'agents';
   category?: string | null;
+  category_label?: string | null;
+  category_color?: string | null;
   group?: string | null;
   icon?: string | null;
   color?: string | null;
   version?: string | null;
   is_enabled: boolean;
+  can_create_tool?: boolean;
+  allow_node_testing?: boolean;
   usage_count: number;
   input_contract: Record<string, any>;
   output_contract: Record<string, any>;
@@ -131,13 +144,135 @@ export interface StudioBaseToolSummary {
 
 export interface StudioConfiguredToolSummary {
   id: string;
+  node_name?: string;
   name: string;
   slug: string;
   parent_base_tool: string;
+  parent_base_label?: string;
+  parent_enabled?: boolean;
   description: string;
+  category: string;
+  category_label?: string;
+  category_color?: string | null;
+  icon?: string | null;
+  color?: string | null;
+  scope?: 'tenant' | 'system';
+  customer_id?: string | null;
+  created_by?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
   dynamic_inputs_count: number;
+  locked_inputs_count?: number;
   usage_count: number;
   is_enabled: boolean;
+  is_mcp_exposed?: boolean;
+  can_edit?: boolean;
+  can_test?: boolean;
+  can_expose_mcp?: boolean;
+  mcp_tool_spec?: Record<string, any>;
+}
+
+export interface ToolPropertyField {
+  key: string;
+  label: string;
+  type: string;
+  description: string;
+  value: any;
+  default: any;
+  options: string[];
+  multiple: boolean;
+  is_secret: boolean;
+  is_editable: boolean;
+}
+
+export interface ToolParameterBinding {
+  field_name: string;
+  field_type: string;
+  mode: 'locked' | 'dynamic';
+  locked_value?: any;
+  description: string;
+  required: boolean;
+  default_value?: any;
+  allowed_values: any[];
+}
+
+export interface BaseToolBlueprintResponse {
+  base_node_name: string;
+  base_node_label: string;
+  base_description: string;
+  node_type: string;
+  default_category: string;
+  icon?: string | null;
+  color?: string | null;
+  allow_node_testing: boolean;
+  can_test: boolean;
+  can_publish_system: boolean;
+  properties: ToolPropertyField[];
+  parameter_bindings: ToolParameterBinding[];
+  output_contract: Record<string, any>;
+  categories: StudioCategoryOption[];
+}
+
+export interface CreateConfiguredToolPayload {
+  base_node_name: string;
+  name: string;
+  tool_slug: string;
+  description: string;
+  category: string;
+  scope?: 'tenant' | 'system';
+  customer_id?: string | null;
+  properties: Record<string, any>;
+  parameter_bindings: ToolParameterBinding[];
+  is_mcp_exposed?: boolean;
+}
+
+export interface UpdateConfiguredToolPayload {
+  name?: string;
+  description?: string;
+  category?: string;
+  properties?: Record<string, any>;
+  parameter_bindings?: ToolParameterBinding[];
+  is_enabled?: boolean;
+  is_mcp_exposed?: boolean;
+  customer_id?: string | null;
+}
+
+export interface ConfiguredToolDetailResponse {
+  tool: StudioConfiguredToolSummary;
+  properties: ToolPropertyField[];
+  parameter_bindings: ToolParameterBinding[];
+  input_contract: Record<string, any>;
+  output_contract: Record<string, any>;
+  sample_input: Record<string, any>;
+  mcp_tool_spec: Record<string, any>;
+  llm_tool_spec: Record<string, any>;
+  mcp_endpoint_path: string;
+  categories: StudioCategoryOption[];
+}
+
+export interface TestConfiguredToolPayload {
+  tool_id?: string | null;
+  base_node_name?: string | null;
+  properties?: Record<string, any>;
+  parameter_bindings?: ToolParameterBinding[];
+  input_data: Record<string, any>;
+  customer_id?: string | null;
+}
+
+export interface TestConfiguredToolResponse {
+  status: 'completed' | 'failed';
+  latency_ms: number;
+  tool_name: string;
+  effective_dynamic_input: Record<string, any>;
+  output: any;
+  error?: string | null;
+  violations: string[];
+}
+
+export interface DeleteConfiguredToolResponse {
+  id: string;
+  deleted: boolean;
+  affected_workflows: number;
 }
 
 export interface StudioMcpServerSummary {
@@ -153,9 +288,12 @@ export interface StudioToolsCatalogResponse {
   base_tools: StudioBaseToolSummary[];
   base_tools_total: number;
   configured_tools: StudioConfiguredToolSummary[];
+  configured_tools_total?: number;
   configured_tools_feature_ready: boolean;
+  categories?: StudioCategoryOption[];
   mcp_servers: StudioMcpServerSummary[];
   mcp_servers_feature_ready: boolean;
+  mcp_endpoint_path?: string;
   limit: number;
   offset: number;
 }
@@ -199,4 +337,332 @@ export interface DuplicateWorkflowResponse {
   version: number;
   customer_id?: string | null;
   source_workflow_id: string;
+}
+
+/* ==============================================================================
+   EPIC-RESOURCE-001 (Phase A): Tier-1 Tenant Resources & Tier-2 Versioned Tools
+   ============================================================================== */
+
+export type TenantResourceMode = 'BASE_ONLY' | 'RUNNABLE';
+export type ToolVisibility = 'PRIVATE' | 'TENANT_SHARED';
+export type ToolLifecycleStatus = 'DRAFT' | 'PENDING_APPROVAL' | 'PUBLISHED' | 'DEPRECATED';
+export type ToolRiskLevel = 'READ_ONLY' | 'MUTATING';
+export type ToolHitlPolicy = 'OPTIONAL' | 'ADMIN_REQUIRED';
+
+export interface TenantResourceSummary {
+  id: string;
+  customer_id: string;
+  base_node_name: string;
+  base_node_label?: string | null;
+  category_id?: string | null;
+  category_label?: string | null;
+  slug: string;
+  name: string;
+  description?: string | null;
+  resource_mode: TenantResourceMode;
+  is_enabled: boolean;
+  child_tool_count: number;
+  created_by?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface TenantResourceDetailResponse extends TenantResourceSummary {
+  system_properties: Record<string, any>;
+  default_properties: Record<string, any>;
+  secrets_masked: boolean;
+  manifest_input_contract?: Record<string, any> | null;
+  manifest_output_contract?: Record<string, any> | null;
+}
+
+export interface TenantResourceListResponse {
+  items: TenantResourceSummary[];
+  total: number;
+}
+
+export interface CreateTenantResourcePayload {
+  base_node_name: string;
+  name: string;
+  slug: string;
+  description?: string | null;
+  category_id?: string | null;
+  resource_mode?: TenantResourceMode;
+  system_properties?: Record<string, any>;
+  default_properties?: Record<string, any>;
+  customer_id?: string | null;
+}
+
+export interface UpdateTenantResourcePayload {
+  name?: string;
+  description?: string | null;
+  category_id?: string | null;
+  resource_mode?: TenantResourceMode;
+  system_properties?: Record<string, any>;
+  default_properties?: Record<string, any>;
+  is_enabled?: boolean;
+}
+
+export interface ExposedParamSpec {
+  name: string;
+  type: 'string' | 'integer' | 'number' | 'boolean' | 'object' | 'array' | 'json';
+  required: boolean;
+  description?: string | null;
+  default?: any;
+}
+
+export interface ToolVersionSummary {
+  id: string;
+  version_number: number;
+  locked_functional_config: Record<string, any>;
+  exposed_input_schema: Record<string, any>;
+  output_schema?: Record<string, any> | null;
+  is_breaking_change: boolean;
+  changelog?: string | null;
+  published_by?: string | null;
+  published_at?: string | null;
+}
+
+export interface TenantToolSummary {
+  id: string;
+  customer_id: string;
+  parent_resource_id: string;
+  parent_resource_slug?: string | null;
+  parent_resource_name?: string | null;
+  base_node_name?: string | null;
+  category_id?: string | null;
+  category_label?: string | null;
+  slug: string;
+  name: string;
+  description?: string | null;
+  author_id?: string | null;
+  author_name?: string | null;
+  visibility: ToolVisibility;
+  lifecycle_status: ToolLifecycleStatus;
+  active_version_number: number;
+  risk_level: ToolRiskLevel;
+  hitl_policy: ToolHitlPolicy;
+  default_sla_seconds?: number | null;
+  is_mcp_exposed: boolean;
+  is_enabled: boolean;
+  exposed_param_names: string[];
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface TenantToolDetailResponse extends TenantToolSummary {
+  active_version?: ToolVersionSummary | null;
+  versions: ToolVersionSummary[];
+  mcp_tool_spec: Record<string, any>;
+}
+
+export interface TenantToolListResponse {
+  items: TenantToolSummary[];
+  total: number;
+}
+
+export interface CreateV2ToolPayload {
+  parent_resource_id: string;
+  name: string;
+  slug: string;
+  description?: string | null;
+  category_id?: string | null;
+  visibility?: ToolVisibility;
+  lifecycle_status?: ToolLifecycleStatus;
+  risk_level?: ToolRiskLevel;
+  hitl_policy?: ToolHitlPolicy;
+  default_sla_seconds?: number | null;
+  is_mcp_exposed?: boolean;
+  locked_functional_config?: Record<string, any>;
+  exposed_params?: ExposedParamSpec[];
+  changelog?: string | null;
+}
+
+export interface UpdateV2ToolPayload {
+  name?: string;
+  description?: string | null;
+  category_id?: string | null;
+  visibility?: ToolVisibility;
+  lifecycle_status?: ToolLifecycleStatus;
+  risk_level?: ToolRiskLevel;
+  hitl_policy?: ToolHitlPolicy;
+  default_sla_seconds?: number | null;
+  is_mcp_exposed?: boolean;
+  is_enabled?: boolean;
+  locked_functional_config?: Record<string, any>;
+  exposed_params?: ExposedParamSpec[];
+  changelog?: string | null;
+}
+
+/* ==============================================================================
+   EPIC-RESOURCE-001 (Phase B): Dedicated No-Graph Agent Builder & Tool Bindings
+   ============================================================================== */
+
+export type BindingTargetType = 'TENANT_TOOL' | 'TENANT_RESOURCE' | 'WORKFLOW_AS_TOOL' | 'MCP_TOOL';
+export type ReasoningStrategy = 'function_calling' | 'react';
+
+export interface AgentToolBindingInput {
+  target_type: BindingTargetType;
+  target_id: string;
+  pinned_version_number?: number | null;
+  pin_strategy?: 'EXACT_VERSION' | 'LATEST_COMPATIBLE';
+  agent_locked_inputs?: Record<string, any>;
+  require_hitl?: boolean;
+  sla_seconds_override?: number | null;
+  usage_instructions_override?: string | null;
+  is_enabled?: boolean;
+}
+
+export interface AgentToolBindingDetail {
+  id: string;
+  target_type: BindingTargetType;
+  target_id: string;
+  target_name: string;
+  target_slug: string;
+  target_description?: string | null;
+  category_label?: string | null;
+  author_name?: string | null;
+  pinned_version_number?: number | null;
+  latest_version_number?: number | null;
+  has_newer_version: boolean;
+  pin_strategy: 'EXACT_VERSION' | 'LATEST_COMPATIBLE';
+  risk_level: string;
+  tool_hitl_policy: string;
+  require_hitl: boolean;
+  effective_hitl_required: boolean;
+  sla_seconds_override?: number | null;
+  effective_sla_seconds?: number | null;
+  agent_locked_inputs: Record<string, any>;
+  exposed_param_names: string[];
+  llm_visible_param_names: string[];
+  usage_instructions_override?: string | null;
+  is_enabled: boolean;
+  is_available: boolean;
+}
+
+export interface AgentConfigResponse {
+  id: string;
+  customer_id: string;
+  name: string;
+  description?: string | null;
+  category?: string | null;
+  tags: string[];
+  version: number;
+  is_enabled: boolean;
+  model_profile_id?: string | null;
+  instructions: string;
+  reasoning_strategy: ReasoningStrategy;
+  max_iterations: number;
+  memory_enabled: boolean;
+  memory_window_turns: number;
+  tool_bindings: AgentToolBindingDetail[];
+  llm_tool_specs: Record<string, any>[];
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface CreateAgentPayload {
+  name: string;
+  description?: string | null;
+  category?: string | null;
+  tags?: string[];
+  model_profile_id?: string | null;
+  instructions?: string;
+  reasoning_strategy?: ReasoningStrategy;
+  max_iterations?: number;
+  memory_enabled?: boolean;
+  memory_window_turns?: number;
+  tool_bindings?: AgentToolBindingInput[];
+  customer_id?: string | null;
+}
+
+export interface UpdateAgentPayload {
+  name?: string;
+  description?: string | null;
+  category?: string | null;
+  tags?: string[];
+  is_enabled?: boolean;
+  model_profile_id?: string | null;
+  instructions?: string;
+  reasoning_strategy?: ReasoningStrategy;
+  max_iterations?: number;
+  memory_enabled?: boolean;
+  memory_window_turns?: number;
+  tool_bindings?: AgentToolBindingInput[];
+}
+
+export interface AgentReasoningStep {
+  iteration: number;
+  thought: string;
+  tool_slug?: string | null;
+  tool_name?: string | null;
+  proposed_inputs: Record<string, any>;
+  status: 'COMPLETED' | 'PAUSED_HITL' | 'SKIPPED' | 'ERROR';
+  sla_seconds?: number | null;
+  observation: string;
+}
+
+export interface AgentTestResponse {
+  agent_id: string;
+  session_id: string;
+  status: 'COMPLETED' | 'PAUSED_HITL';
+  steps: AgentReasoningStep[];
+  final_answer: string;
+  active_tool_count: number;
+}
+
+/* ==============================================================================
+   EPIC-RESOURCE-001 (Phase C): Unified HITL & Tool Publish Pending Actions
+   ============================================================================== */
+
+export type ApprovalActionType = 'RUNTIME_EXECUTION' | 'TOOL_PUBLISH';
+export type ApprovalStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'EXPIRED';
+
+export interface PendingActionSummary {
+  id: string;
+  short_code: string;
+  customer_id: string;
+  action_type: ApprovalActionType;
+  status: ApprovalStatus;
+  workflow_id?: string | null;
+  workflow_name?: string | null;
+  run_id?: string | null;
+  tool_id?: string | null;
+  tool_slug?: string | null;
+  tool_version_number?: number | null;
+  requested_by?: string | null;
+  requester_name?: string | null;
+  assigned_approver_role: string;
+  summary: string;
+  proposed_payload: Record<string, any>;
+  modified_payload?: Record<string, any> | null;
+  sla_seconds: number;
+  sla_deadline_at: string;
+  seconds_remaining: number;
+  is_expiring_soon: boolean;
+  decided_by?: string | null;
+  decided_at?: string | null;
+  decision_comment?: string | null;
+  mttr_seconds?: number | null;
+  created_at: string;
+}
+
+export interface ApprovalsKpiSummary {
+  pending_count: number;
+  expiring_soon_count: number;
+  avg_mttr_seconds?: number | null;
+  sla_compliance_pct?: number | null;
+}
+
+export interface ApprovalsDashboardResponse {
+  kpis: ApprovalsKpiSummary;
+  runtime_actions: PendingActionSummary[];
+  publish_requests: PendingActionSummary[];
+  total_runtime: number;
+  total_publish: number;
+}
+
+export interface DecidePendingActionPayload {
+  decision: 'APPROVED' | 'REJECTED';
+  decision_comment?: string | null;
+  modified_payload?: Record<string, any> | null;
 }

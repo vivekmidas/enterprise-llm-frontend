@@ -3893,7 +3893,11 @@ export default function PropertiesPanel({
             )}
             {isSaving ? 'Saving...' : entries.length > 0 ? 'Save' : 'Save'}
           </button>
-          {userRole !== 'user' && onDeleteNode && selectedNode && (
+          {userRole !== 'user' &&
+            onDeleteNode &&
+            selectedNode &&
+            !(selectedNode.data as any)?.is_protected &&
+            (selectedNode.data as any)?.name !== 'base_node' && (
             <button
               onClick={() => {
                 const nodeName =

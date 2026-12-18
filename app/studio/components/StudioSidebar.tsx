@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
 import {
   Activity,
   Bot,
@@ -11,12 +12,14 @@ import {
   Key,
   LayoutDashboard,
   Shield,
+  ShieldCheck,
   Sliders,
   Users,
   Workflow,
   Wrench,
   X,
 } from 'lucide-react';
+import { studioQueries } from '@/lib/queries';
 import { hasPermissionScope } from '@/lib/config/route_permissions';
 import { useStudio } from '../context/StudioContext';
 
@@ -38,6 +41,11 @@ export default function StudioSidebar({
   const pathname = usePathname() || '/studio';
   const { userPermissions, isSystemAdmin, isTenantAdmin, selectedCustomerId } = useStudio();
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const approvalsBadgeQuery = useQuery({
+    ...studioQueries.approvals({ status: 'PENDING', customerId: selectedCustomerId }),
+    staleTime: 30_000,
+  });
+  const pendingApprovalsCount = approvalsBadgeQuery.data?.kpis.pending_count ?? 0;
 
   const cidQuery =
     isSystemAdmin && selectedCustomerId && selectedCustomerId !== 'all'
@@ -84,6 +92,14 @@ export default function StudioSidebar({
       match: (p: string) => p.startsWith('/studio/runs') || p.startsWith('/studio/profile'),
       icon: Activity,
       badge: undefined,
+    },
+    {
+      id: 'approvals',
+      label: 'Approvals',
+      href: `/studio/approvals${cidQuery}`,
+      match: (p: string) => p.startsWith('/studio/approvals'),
+      icon: ShieldCheck,
+      badge: pendingApprovalsCount > 0 ? pendingApprovalsCount : undefined,
     },
   ];
 

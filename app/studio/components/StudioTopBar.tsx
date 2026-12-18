@@ -283,7 +283,7 @@ export default function StudioTopBar({ onOpenMobileGovernance }: StudioTopBarPro
                   {searchData!.tools.length > 0 && (
                     <div className="p-2">
                       <div className="px-2 py-1 text-xs font-semibold text-muted-foreground">
-                        Base Tools
+                        Tools
                       </div>
                       {searchData!.tools.map((item) => (
                         <button
@@ -291,8 +291,10 @@ export default function StudioTopBar({ onOpenMobileGovernance }: StudioTopBarPro
                           type="button"
                           onClick={() => {
                             setSearchOpen(false);
+                            const targetTab =
+                              item.subtitle === 'Configured Tool' ? 'configured' : 'base-mcp';
                             router.push(
-                              `/studio/tools?subtab=base-mcp&q=${encodeURIComponent(item.name)}`,
+                              `/studio/tools?subtab=${targetTab}&q=${encodeURIComponent(item.name)}`,
                             );
                           }}
                           className="w-full text-left flex items-center gap-2.5 px-2.5 py-2 rounded-field hover:bg-primary/5 transition-colors cursor-pointer"
@@ -343,9 +345,7 @@ export default function StudioTopBar({ onOpenMobileGovernance }: StudioTopBarPro
                 <button
                   type="button"
                   role="menuitem"
-                  onClick={() =>
-                    handleCreateNavigate(`/workflow-builder?mode=new&type=agent${cidParam}`)
-                  }
+                  onClick={() => handleCreateNavigate('/studio/agents/new')}
                   className="w-full text-left px-3.5 py-2.5 hover:bg-primary/5 flex items-start gap-3 transition-colors cursor-pointer"
                 >
                   <div className="p-1.5 rounded-field bg-primary/10 text-primary mt-0.5">
@@ -354,7 +354,7 @@ export default function StudioTopBar({ onOpenMobileGovernance }: StudioTopBarPro
                   <div>
                     <div className="text-sm font-semibold text-popover-foreground">New Agent</div>
                     <div className="text-xs text-muted-foreground">
-                      Create an autonomous agent canvas
+                      Configure model, instructions &amp; tools
                     </div>
                   </div>
                 </button>
@@ -386,7 +386,7 @@ export default function StudioTopBar({ onOpenMobileGovernance }: StudioTopBarPro
                   type="button"
                   role="menuitem"
                   onClick={() =>
-                    handleCreateNavigate('/studio/tools?subtab=configured&action=create')
+                    handleCreateNavigate('/studio/tools?subtab=tools&action=create')
                   }
                   className="w-full text-left px-3.5 py-2.5 hover:bg-surface-container flex items-start gap-3 transition-colors cursor-pointer"
                 >
@@ -394,14 +394,11 @@ export default function StudioTopBar({ onOpenMobileGovernance }: StudioTopBarPro
                     <Wrench className="h-4 w-4" aria-hidden="true" />
                   </div>
                   <div>
-                    <div className="text-sm font-semibold text-popover-foreground flex items-center gap-1.5">
-                      Configure New Tool
-                      <span className="text-xs font-medium px-1.5 py-0.5 rounded bg-surface-container text-muted-foreground">
-                        Next
-                      </span>
+                    <div className="text-sm font-semibold text-popover-foreground">
+                      Create New Tool
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      Single-purpose tool from Base Tool
+                      Versioned tool from a Tier-1 Resource
                     </div>
                   </div>
                 </button>

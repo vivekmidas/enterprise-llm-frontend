@@ -127,10 +127,10 @@ export default function Header() {
                 <Link
                   href="/studio"
                   className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-button border text-xs font-semibold transition-colors bg-card hover:bg-primary/5 border-border text-card-foreground hover:border-primary/40 hover:text-primary shadow-2xs"
-                  title="Return to Studio Control Panel (/studio)"
+                  title="Return to Agent Studio (/studio)"
                 >
                   <LayoutDashboard className="h-3.5 w-3.5 text-primary shrink-0" aria-hidden="true" />
-                  <span className="hidden sm:inline">Studio</span>
+                  <span className="hidden sm:inline">Agent Studio</span>
                 </Link>
               )}
 
@@ -140,7 +140,7 @@ export default function Header() {
                   onClick={handleToggleRole}
                   title={
                     isAdminPath
-                      ? 'Switch to Studio Control Panel (/studio)'
+                      ? 'Switch to Agent Studio (/studio)'
                       : 'Switch to Admin Console (/admin)'
                   }
                   className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-button border text-xs font-semibold transition-colors cursor-pointer bg-card hover:bg-surface-container border-border text-card-foreground hover:border-primary/40 hover:text-primary shadow-2xs"
@@ -148,7 +148,7 @@ export default function Header() {
                   {isAdminPath ? (
                     <>
                       <LayoutDashboard className="h-3.5 w-3.5 text-primary shrink-0" aria-hidden="true" />
-                      <span className="hidden sm:inline">Studio</span>
+                      <span className="hidden sm:inline">Agent Studio</span>
                       <ArrowLeftRight className="h-3 w-3 text-muted-foreground shrink-0" aria-hidden="true" />
                     </>
                   ) : (

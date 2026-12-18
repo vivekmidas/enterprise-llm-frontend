@@ -1,7 +1,7 @@
 import { type NodeProps, type Node, Handle, Position } from '@xyflow/react';
 import { CustomNodeData } from './CustomNodeData';
-import { IconMap } from '@/lib/icons';
-import { Bot, Loader2, CheckCircle2, XCircle, Zap, Share2 } from 'lucide-react';
+import { renderNodeIcon } from '@/lib/icons';
+import { Loader2, CheckCircle2, XCircle, Zap, Share2 } from 'lucide-react';
 import { getCategory, resolveThemeColor } from '../component-categoriees';
 
 export const CustomNode = ({ data, selected }: NodeProps<Node<CustomNodeData>>) => {
@@ -26,24 +26,6 @@ export const CustomNode = ({ data, selected }: NodeProps<Node<CustomNodeData>>) 
     outputContractRules.some((r: any) => r && (r.stateable || r.state_required));
 
   const handleStyle = readOnly ? { opacity: 0, pointerEvents: 'none' as const } : undefined;
-
-  /* ============================================================================
-     BLOCK COMMENT: THEME COLOR ICON & CONTAINER STYLING
-     Applies themeColor directly to the node icon and uses a light-tinted
-     container background so the icon color remains visible alongside the
-     themeColor left border.
-     ============================================================================ */
-  const renderIcon = (themeColor: string) => {
-    if (!icon) return <Bot size={20}  style={{ color: themeColor }} />;
-
-    // Handle emoji icons (some built-in nodes use emojis)
-    if (typeof icon === 'string' && icon.length <= 2 && /\p{Emoji}/u.test(icon)) {
-      return <span className="text-sm text-gray-500">{icon}</span>;
-    }
-
-    const IconComponent = typeof icon === 'string' ? IconMap[icon.toLowerCase()] || Bot : Bot;
-    return <IconComponent size={20}  style={{ color: themeColor }} />;
-  };
 
   const isConditionNode =
     node_type?.toLowerCase() === 'condition' ||
@@ -181,7 +163,7 @@ export const CustomNode = ({ data, selected }: NodeProps<Node<CustomNodeData>>) 
             color: themeColor,
           }}
         >
-          {renderIcon(themeColor)}
+          {renderNodeIcon(icon, themeColor)}
 
           {/* If it's a trigger node_type, show a tiny zap badge overlay in the bottom right corner */}
           {isTrigger && (

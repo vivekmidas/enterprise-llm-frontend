@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { api, getHeaders } from '@/lib/api';
-import { IconMap } from '@/lib/icons';
+import { IconMap, renderNodeIcon } from '@/lib/icons';
 import { AgentNode, NodeCategory } from '@components/component-categoriees';
 import JsonSchemaGeneratorModal from '@components/JsonSchemaGeneratorModal';
 import ChoiceCheckboxList, { toSelectedList } from '@components/ChoiceCheckboxList';
@@ -1284,7 +1284,15 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
     workflows: [],
   });
 
+  const isProtectedNode = (agent: Pick<AgentNode, 'name' | 'is_protected' | 'available_for_end_user'>) =>
+    Boolean(agent.is_protected || agent.name === 'base_node' || agent.available_for_end_user === false);
+
   const handleDeleteNode = async (nodeName: string, force: boolean = false) => {
+    const targetNode = agents.find((a) => a.name === nodeName);
+    if (targetNode && isProtectedNode(targetNode)) {
+      alert(`Node "${nodeName}" is protected and cannot be deleted.`);
+      return;
+    }
     if (
       !force &&
       !confirm(
@@ -1574,6 +1582,14 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                     Tenant Admin
                   </th>
                 )}
+                {userRole === 'system_admin' && (
+                  <th
+                    className="px-4 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider text-center"
+                    title="Global flag: whether this node is available to designers in Workflow Builder and Studio Tools"
+                  >
+                    End User
+                  </th>
+                )}
                 <th className="px-4 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider text-center">
                   User
                 </th>
@@ -1588,8 +1604,6 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
             <tbody className="divide-y divide-gray-200">
               {filteredAgents.map((agent, idx) => {
                 const agentKey = agent.id?.toString() || agent.name;
-                const AgentIcon =
-                  (agent.icon && IconMap[agent.icon.toLowerCase()]) || IconMap.box || IconMap.bot;
 
                 return (
                   <tr
@@ -1612,13 +1626,25 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                             color: agent.color || '#6b7280',
                           }}
                         >
-                          <AgentIcon className="h-4 w-4" />
+                          {renderNodeIcon(agent.icon, agent.color || '#6b7280', {
+                            className: 'h-4 w-4',
+                            fallbackIcon: IconMap.box || IconMap.bot,
+                          })}
                         </div>
                         <div className="flex flex-col text-xs">
                           <div className="flex items-center gap-2">
                             <span className="font-bold text-black">
                               {agent.label || agent.name}
                             </span>
+                            {isProtectedNode(agent) && (
+                              <span
+                                className="inline-flex items-center gap-1 rounded-full bg-surface-container px-2 py-0.5 text-[10px] font-semibold text-on-surface-variant border border-outline-variant"
+                                title="Protected from deletion"
+                              >
+                                <Lock className="h-2.5 w-2.5" aria-hidden="true" />
+                                Protected
+                              </span>
+                            )}
                           </div>
                           {agent.sub_label && (
                             <span className="text-xs text-primary font-medium mt-0.5">
@@ -1700,6 +1726,31 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                           }}
                           className="rounded border-gray-300 text-blue-600 h-4 w-4 cursor-pointer"
                           title="Visible / Allowed for Tenant Admin"
+                        />
+                      </td>
+                    )}
+                    {/* STORY-NODE-VISIBILITY-001: System Admin global end-user/designer availability toggle */}
+                    {userRole === 'system_admin' && (
+                      <td className="px-4 py-3 text-center">
+                        <input
+                          type="checkbox"
+                          aria-label={`Available for end users: ${agent.label || agent.name}`}
+                          checked={agent.available_for_end_user !== false}
+                          onChange={async (e) => {
+                            try {
+                              const nextVal = e.target.checked;
+                              await api.configureCustomerNode(
+                                agent.name,
+                                { fieldname: 'available_for_end_user', value: nextVal },
+                                customerId || undefined,
+                              );
+                              fetchData();
+                            } catch (err: any) {
+                              alert('Failed to update End User availability: ' + err.message);
+                            }
+                          }}
+                          className="rounded border-gray-300 text-primary h-4 w-4 cursor-pointer"
+                          title="Available for end users / designers in Workflow Builder and Studio Tools"
                         />
                       </td>
                     )}
@@ -1810,7 +1861,10 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
               })}
               {filteredAgents.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-sm text-gray-500">
+                  <td
+                    colSpan={userRole === 'system_admin' ? 9 : 7}
+                    className="px-4 py-8 text-center text-sm text-gray-500"
+                  >
                     No nodes found matching search filter.
                   </td>
                 </tr>
