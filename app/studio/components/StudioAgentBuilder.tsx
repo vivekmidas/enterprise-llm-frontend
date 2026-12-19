@@ -11,18 +11,23 @@ import {
   Loader2,
   Lock,
   PauseCircle,
+  Pencil,
   Pin,
   Plus,
   Save,
   Send,
   ShieldAlert,
+  Sparkles,
   Trash2,
+  Undo2,
   Wrench,
   X,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { studioQueries } from '@/lib/queries';
 import { useStudio } from '../context/StudioContext';
+import StudioResourceDrawer from './StudioResourceDrawer';
+import StudioV2ToolDrawer from './StudioV2ToolDrawer';
 import type {
   AgentReasoningStep,
   AgentToolBindingInput,
@@ -51,7 +56,8 @@ interface ChatTurn {
 export default function StudioAgentBuilder({ agentId }: { agentId?: string | null }) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { selectedCustomerId } = useStudio();
+  const { selectedCustomerId, isTenantAdmin, isSystemAdmin } = useStudio();
+  const isAdmin = isTenantAdmin || isSystemAdmin;
   const isEdit = Boolean(agentId);
 
   const [name, setName] = useState('');
@@ -67,6 +73,12 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
   const [pinModalIdx, setPinModalIdx] = useState<number | null>(null);
   const [pinParamName, setPinParamName] = useState('');
   const [pinParamVal, setPinParamVal] = useState('');
+  const [editingToolId, setEditingToolId] = useState<string | null>(null);
+  const [editingResourceId, setEditingResourceId] = useState<string | null>(null);
+  const [aiDraftOpen, setAiDraftOpen] = useState(false);
+  const [aiGoalPrompt, setAiGoalPrompt] = useState('');
+  const [previousInstructions, setPreviousInstructions] = useState<string | null>(null);
+  const [aiDraftNotice, setAiDraftNotice] = useState<string | null>(null);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -80,6 +92,22 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
   const runnableResQuery = useQuery(
     studioQueries.resources({ customerId: selectedCustomerId, resourceMode: 'RUNNABLE' }),
   );
+  // Lazily load drawer metadata only when popping out the Edit Tool / Resource slide-over
+  const editDrawerOpen = Boolean(editingToolId || editingResourceId);
+  const drawerToolsMetaQuery = useQuery({
+    ...studioQueries.tools({
+      tab: 'all',
+      taxonomy: 'all',
+      customerId: selectedCustomerId,
+      limit: 100,
+      offset: 0,
+    }),
+    enabled: editDrawerOpen,
+  });
+  const allResourcesQuery = useQuery({
+    ...studioQueries.resources({ customerId: selectedCustomerId }),
+    enabled: editDrawerOpen,
+  });
   const profilesQuery = useQuery({
     queryKey: ['llm-profiles', selectedCustomerId ?? 'default'],
     queryFn: () => api.getLlmProfiles(selectedCustomerId ?? undefined),
@@ -219,6 +247,40 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
     onError: (err: any) => setErrorMsg(err?.message || 'Test run failed'),
   });
 
+  const draftInstructionsMutation = useMutation({
+    mutationFn: async () => {
+      setErrorMsg(null);
+      setAiDraftNotice(null);
+      return api.draftStudioAgentInstructions({
+        name: name.trim() || null,
+        description: description.trim() || null,
+        goal: aiGoalPrompt.trim() || null,
+        current_instructions: instructions.trim() || null,
+        model_profile_id: modelProfileId || null,
+        reasoning_strategy: reasoningStrategy,
+        tools: bindings.map((b) => ({
+          name: b.display_name,
+          slug: b.display_slug,
+          description: b.description || null,
+          exposed_params: b.exposed_param_names || [],
+          require_hitl: Boolean(b.require_hitl || b.tool_hitl_policy === 'ADMIN_REQUIRED'),
+        })),
+        customer_id: selectedCustomerId ?? undefined,
+      });
+    },
+    onSuccess: (res) => {
+      setPreviousInstructions(instructions);
+      setInstructions(res.instructions);
+      setAiDraftNotice(
+        res.llm_mode === 'llm'
+          ? 'Drafted using selected Model Profile'
+          : 'Drafted with structured template (select a Model Profile for LLM refinement)',
+      );
+      setAiGoalPrompt('');
+    },
+    onError: (err: any) => setErrorMsg(err?.message || 'Failed to draft instructions'),
+  });
+
   const attachedKeys = useMemo(
     () => new Set(bindings.map((b) => `${b.target_type}:${b.target_id}`)),
     [bindings],
@@ -324,8 +386,79 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
             />
           </div>
 
-          <div className="space-y-1">
-            <label className="text-xs font-semibold text-foreground">Goal &amp; System Instructions</label>
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="text-xs font-semibold text-foreground">Goal &amp; System Instructions</label>
+              <div className="flex items-center gap-2">
+                {previousInstructions !== null && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setInstructions(previousInstructions);
+                      setPreviousInstructions(null);
+                      setAiDraftNotice(null);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-[11px] font-medium text-muted-foreground hover:text-foreground cursor-pointer"
+                  >
+                    <Undo2 className="h-3 w-3" /> Undo AI Draft
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setAiDraftOpen((prev) => !prev)}
+                  className="inline-flex items-center gap-1 rounded-md border border-primary/40 bg-primary/5 px-2.5 py-1 text-[11px] font-semibold text-primary hover:bg-primary/10 cursor-pointer"
+                >
+                  <Sparkles className="h-3 w-3" />
+                  {instructions.trim() ? 'Refine with AI' : 'Draft with AI'}
+                </button>
+              </div>
+            </div>
+
+            {aiDraftOpen && (
+              <div className="rounded-xl border border-primary/30 bg-primary/5 p-2.5 space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    value={aiGoalPrompt}
+                    onChange={(e) => setAiGoalPrompt(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !draftInstructionsMutation.isPending) {
+                        e.preventDefault();
+                        draftInstructionsMutation.mutate();
+                      }
+                    }}
+                    placeholder={
+                      instructions.trim()
+                        ? "Optional refinement (e.g. 'be stricter about verifying tickets before emailing')…"
+                        : "Optional goal (e.g. 'triage support tickets and escalate P1s to Slack')…"
+                    }
+                    className="flex-1 min-w-[200px] rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs text-foreground"
+                  />
+                  <button
+                    type="button"
+                    disabled={draftInstructionsMutation.isPending}
+                    onClick={() => draftInstructionsMutation.mutate()}
+                    className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 cursor-pointer"
+                  >
+                    {draftInstructionsMutation.isPending ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Sparkles className="h-3.5 w-3.5" />
+                    )}
+                    {instructions.trim() ? 'Refine' : 'Generate'}
+                  </button>
+                </div>
+                <p className="text-[11px] text-muted-foreground">
+                  Uses the selected Model Profile and your {bindings.length} attached tool{bindings.length === 1 ? '' : 's'} to write tailored instructions.
+                </p>
+              </div>
+            )}
+
+            {aiDraftNotice && (
+              <div className="text-[11px] text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                <CheckCircle2 className="h-3 w-3" /> {aiDraftNotice}
+              </div>
+            )}
+
             <textarea
               rows={4}
               value={instructions}
@@ -421,14 +554,32 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                             </span>
                           )}
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => setBindings(bindings.filter((_, i) => i !== idx))}
-                          className="text-muted-foreground hover:text-destructive cursor-pointer"
-                          aria-label="Remove tool"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                        <div className="flex items-center gap-1.5">
+                          {(b.target_type === 'TENANT_TOOL' || isAdmin) && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (b.target_type === 'TENANT_TOOL') {
+                                  setEditingToolId(b.target_id);
+                                } else {
+                                  setEditingResourceId(b.target_id);
+                                }
+                              }}
+                              className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-[11px] font-medium text-foreground hover:bg-muted cursor-pointer"
+                              aria-label={`Edit ${b.display_name}`}
+                            >
+                              <Pencil className="h-3 w-3" /> Edit
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setBindings(bindings.filter((_, i) => i !== idx))}
+                            className="p-1 text-muted-foreground hover:text-destructive cursor-pointer"
+                            aria-label="Remove tool"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
                       </div>
 
                       {b.description && <p className="text-muted-foreground">{b.description}</p>}
@@ -576,10 +727,36 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                                 ) : (
                                   <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-500 mt-0.5" />
                                 )}
-                                <div>
-                                  <span className="font-semibold">
-                                    Step {st.iteration} · {st.tool_slug || 'reason'}
-                                  </span>
+                                <div className="flex-1 min-w-0">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="font-semibold">
+                                      Step {st.iteration} · {st.tool_slug || 'reason'}
+                                    </span>
+                                    {st.tool_slug &&
+                                      (() => {
+                                        const matched = bindings.find(
+                                          (b) =>
+                                            b.display_slug === st.tool_slug &&
+                                            (b.target_type === 'TENANT_TOOL' || isAdmin),
+                                        );
+                                        if (!matched) return null;
+                                        return (
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              if (matched.target_type === 'TENANT_TOOL') {
+                                                setEditingToolId(matched.target_id);
+                                              } else {
+                                                setEditingResourceId(matched.target_id);
+                                              }
+                                            }}
+                                            className="inline-flex items-center gap-1 font-sans text-[11px] font-medium text-primary hover:underline cursor-pointer shrink-0"
+                                          >
+                                            <Pencil className="h-2.5 w-2.5" /> Edit tool
+                                          </button>
+                                        );
+                                      })()}
+                                  </div>
                                   <div className="text-muted-foreground">{st.observation}</div>
                                 </div>
                               </div>
@@ -816,6 +993,32 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
           </div>
         </div>
       )}
+      {/* Popout Edit Drawers for Attached Tools & Resources (no page switch during testing) */}
+      <StudioV2ToolDrawer
+        open={Boolean(editingToolId)}
+        onClose={() => {
+          setEditingToolId(null);
+          queryClient.invalidateQueries({ queryKey: [...studioQueries.all(), 'v2-tools'] });
+          queryClient.invalidateQueries({ queryKey: [...studioQueries.all(), 'agent-detail'] });
+        }}
+        toolId={editingToolId}
+        resources={allResourcesQuery.data?.items ?? runnableResQuery.data?.items ?? []}
+        categories={drawerToolsMetaQuery.data?.categories ?? []}
+        isAdmin={isAdmin}
+        customerId={selectedCustomerId}
+      />
+      <StudioResourceDrawer
+        open={Boolean(editingResourceId)}
+        onClose={() => {
+          setEditingResourceId(null);
+          queryClient.invalidateQueries({ queryKey: [...studioQueries.all(), 'resources'] });
+          queryClient.invalidateQueries({ queryKey: [...studioQueries.all(), 'agent-detail'] });
+        }}
+        resourceId={editingResourceId}
+        baseTools={drawerToolsMetaQuery.data?.base_tools ?? []}
+        categories={drawerToolsMetaQuery.data?.categories ?? []}
+        customerId={selectedCustomerId}
+      />
     </div>
   );
 }

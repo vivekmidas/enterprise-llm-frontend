@@ -28,6 +28,8 @@ import type {
   CreateAgentPayload,
   UpdateAgentPayload,
   AgentTestResponse,
+  DraftAgentInstructionsPayload,
+  DraftAgentInstructionsResponse,
   ApprovalsDashboardResponse,
   DecidePendingActionPayload,
   PendingActionSummary,
@@ -2563,6 +2565,18 @@ export const api = {
       },
     );
     return handleResponse(res, 'Failed to run Agent test');
+  },
+
+  draftStudioAgentInstructions: async (
+    payload: DraftAgentInstructionsPayload,
+  ): Promise<DraftAgentInstructionsResponse> => {
+    const res = await fetch(`${BACKEND_URL}/api/studio/agents/draft-instructions`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: getHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(payload),
+    });
+    return handleResponse(res, 'Failed to draft Agent instructions');
   },
 
   /* ============================================================================

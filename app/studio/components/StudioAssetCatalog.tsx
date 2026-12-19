@@ -71,7 +71,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
   const [modelProfileId, setModelProfileId] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
+  const [viewMode, setViewMode] = useState<'grid' | 'table'>('table');
   const [page, setPage] = useState(0);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [expandedToolsId, setExpandedToolsId] = useState<string | null>(null);

@@ -666,3 +666,27 @@ export interface DecidePendingActionPayload {
   decision_comment?: string | null;
   modified_payload?: Record<string, any> | null;
 }
+
+export interface DraftToolSummary {
+  name: string;
+  slug: string;
+  description?: string | null;
+  exposed_params: string[];
+  require_hitl: boolean;
+}
+
+export interface DraftAgentInstructionsPayload {
+  name?: string | null;
+  description?: string | null;
+  goal?: string | null;
+  current_instructions?: string | null;
+  model_profile_id?: string | null;
+  reasoning_strategy?: ReasoningStrategy;
+  tools: DraftToolSummary[];
+  customer_id?: string | null;
+}
+
+export interface DraftAgentInstructionsResponse {
+  instructions: string;
+  llm_mode: 'llm' | 'deterministic_fallback';
+}
