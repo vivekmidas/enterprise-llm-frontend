@@ -497,8 +497,108 @@ export interface UpdateV2ToolPayload {
    EPIC-RESOURCE-001 (Phase B): Dedicated No-Graph Agent Builder & Tool Bindings
    ============================================================================== */
 
-export type BindingTargetType = 'TENANT_TOOL' | 'TENANT_RESOURCE' | 'WORKFLOW_AS_TOOL' | 'MCP_TOOL';
+export type BindingTargetType = 'TENANT_TOOL' | 'WORKFLOW_AS_TOOL' | 'MCP_TOOL';
+export type ContextResourceSourceType = 'STATIC_DOC' | 'KNOWLEDGE_BASE';
+export type ContextResourceMimeType = 'text/markdown' | 'text/plain' | 'application/json';
+export type ResourceAttachMode = 'ALWAYS_ATTACH' | 'ON_DEMAND';
 export type ReasoningStrategy = 'function_calling' | 'react';
+
+export interface ContextResourceSummary {
+  id: string;
+  customer_id: string;
+  category_id?: string | null;
+  category_label?: string | null;
+  slug: string;
+  name: string;
+  description?: string | null;
+  uri: string;
+  source_type: ContextResourceSourceType;
+  mime_type: ContextResourceMimeType;
+  knowledge_base_id?: string | null;
+  knowledge_base_name?: string | null;
+  visibility: 'PRIVATE' | 'TENANT_SHARED';
+  is_mcp_exposed: boolean;
+  is_enabled: boolean;
+  author_id?: string | null;
+  author_name?: string | null;
+  content_length: number;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface ContextResourceDetailResponse extends ContextResourceSummary {
+  content?: string | null;
+  source_ref: Record<string, any>;
+  mcp_resource_spec: Record<string, any>;
+}
+
+export interface ContextResourceListResponse {
+  items: ContextResourceSummary[];
+  total: number;
+}
+
+export interface CreateContextResourcePayload {
+  name: string;
+  slug: string;
+  description?: string | null;
+  category_id?: string | null;
+  uri?: string | null;
+  source_type: ContextResourceSourceType;
+  mime_type?: ContextResourceMimeType;
+  content?: string | null;
+  knowledge_base_id?: string | null;
+  visibility?: 'PRIVATE' | 'TENANT_SHARED';
+  is_mcp_exposed?: boolean;
+  is_enabled?: boolean;
+  customer_id?: string | null;
+}
+
+export interface UpdateContextResourcePayload {
+  name?: string;
+  description?: string | null;
+  category_id?: string | null;
+  uri?: string | null;
+  mime_type?: ContextResourceMimeType;
+  content?: string | null;
+  knowledge_base_id?: string | null;
+  visibility?: 'PRIVATE' | 'TENANT_SHARED';
+  is_mcp_exposed?: boolean;
+  is_enabled?: boolean;
+}
+
+export interface KnowledgeBaseOption {
+  id: string;
+  name: string;
+  description?: string | null;
+  scope: string;
+  is_system: boolean;
+}
+
+export interface KnowledgeBaseOptionListResponse {
+  items: KnowledgeBaseOption[];
+  total: number;
+}
+
+export interface AgentResourceBindingInput {
+  resource_id: string;
+  attach_mode?: ResourceAttachMode;
+  is_enabled?: boolean;
+}
+
+export interface AgentResourceBindingDetail {
+  id: string;
+  resource_id: string;
+  uri: string;
+  name: string;
+  slug: string;
+  description?: string | null;
+  source_type: ContextResourceSourceType;
+  mime_type: string;
+  attach_mode: ResourceAttachMode;
+  is_mcp_exposed: boolean;
+  is_enabled: boolean;
+  is_available: boolean;
+}
 
 export interface AgentToolBindingInput {
   target_type: BindingTargetType;
@@ -555,6 +655,7 @@ export interface AgentConfigResponse {
   memory_enabled: boolean;
   memory_window_turns: number;
   tool_bindings: AgentToolBindingDetail[];
+  resource_bindings?: AgentResourceBindingDetail[];
   llm_tool_specs: Record<string, any>[];
   created_at?: string | null;
   updated_at?: string | null;
@@ -572,6 +673,7 @@ export interface CreateAgentPayload {
   memory_enabled?: boolean;
   memory_window_turns?: number;
   tool_bindings?: AgentToolBindingInput[];
+  resource_bindings?: AgentResourceBindingInput[];
   customer_id?: string | null;
 }
 
@@ -588,6 +690,27 @@ export interface UpdateAgentPayload {
   memory_enabled?: boolean;
   memory_window_turns?: number;
   tool_bindings?: AgentToolBindingInput[];
+  resource_bindings?: AgentResourceBindingInput[];
+}
+
+export interface AgentTraceEvent {
+  seq: number;
+  iteration: number;
+  kind: 'llm_call' | 'tool_call' | 'hitl_pause' | 'tool_skipped' | 'fallback';
+  name: string;
+  status: 'COMPLETED' | 'PAUSED_HITL' | 'SKIPPED' | 'ERROR';
+  latency_ms: number;
+  input?: any;
+  output?: any;
+  error?: string | null;
+  reasoning?: string | null;
+  reasoning_source?: 'native_thinking' | 'prompted_rationale' | 'runtime_note' | null;
+  tokens?: {
+    prompt_tokens?: number | null;
+    completion_tokens?: number | null;
+    total_tokens?: number | null;
+  } | null;
+  metadata?: Record<string, any>;
 }
 
 export interface AgentReasoningStep {
@@ -599,15 +722,40 @@ export interface AgentReasoningStep {
   status: 'COMPLETED' | 'PAUSED_HITL' | 'SKIPPED' | 'ERROR';
   sla_seconds?: number | null;
   observation: string;
+  output?: any;
+  pending_action_id?: string | null;
+  latency_ms?: number | null;
+  error?: string | null;
 }
 
 export interface AgentTestResponse {
   agent_id: string;
   session_id: string;
-  status: 'COMPLETED' | 'PAUSED_HITL';
+  trace_id?: string | null;
+  status: 'COMPLETED' | 'PAUSED_HITL' | 'ERROR';
   steps: AgentReasoningStep[];
   final_answer: string;
   active_tool_count: number;
+  available_tools?: string[];
+  tools_used?: string[];
+  pending_action_id?: string | null;
+  pending_action_short_code?: string | null;
+  llm_mode?: 'llm' | 'deterministic_fallback';
+  llm_model?: string | null;
+  llm_provider?: string | null;
+  llm_fallback_reason?: string | null;
+  total_latency_ms?: number;
+  llm_latency_ms?: number;
+  tool_latency_ms?: number;
+  token_usage?: {
+    prompt_tokens: number;
+    completion_tokens: number;
+    total_tokens: number;
+  } | null;
+  trace?: AgentTraceEvent[];
+  debug_trace_enabled?: boolean;
+  reasoning_enabled?: boolean;
+  trace_mode?: 'test' | 'prod_off' | 'prod_on';
 }
 
 /* ==============================================================================
@@ -688,5 +836,26 @@ export interface DraftAgentInstructionsPayload {
 
 export interface DraftAgentInstructionsResponse {
   instructions: string;
+  llm_mode: 'llm' | 'deterministic_fallback';
+}
+
+export interface DraftToolDescriptionPayload {
+  name?: string | null;
+  slug?: string | null;
+  description?: string | null;
+  risk_level?: string | null;
+  locked_config?: Record<string, any>;
+  exposed_params?: Array<{
+    name: string;
+    type?: string;
+    required?: boolean;
+    description?: string | null;
+  }>;
+  model_profile_id?: string | null;
+  customer_id?: string | null;
+}
+
+export interface DraftToolDescriptionResponse {
+  description: string;
   llm_mode: 'llm' | 'deterministic_fallback';
 }

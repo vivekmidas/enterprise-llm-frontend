@@ -6,11 +6,12 @@ import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
+  BookOpen,
   Bot,
   CheckCircle2,
+  HelpCircle,
   Loader2,
   Lock,
-  PauseCircle,
   Pencil,
   Pin,
   Plus,
@@ -28,11 +29,27 @@ import { studioQueries } from '@/lib/queries';
 import { useStudio } from '../context/StudioContext';
 import StudioResourceDrawer from './StudioResourceDrawer';
 import StudioV2ToolDrawer from './StudioV2ToolDrawer';
+import StudioContextResourceDrawer from './StudioContextResourceDrawer';
+import AgentTracePanel from './AgentTracePanel';
+import RunVisualizerModal, { type AgentTraceModalPayload } from '@/app/components/RunVisualizerModal';
 import type {
   AgentReasoningStep,
+  AgentResourceBindingInput,
+  AgentTestResponse,
   AgentToolBindingInput,
+  AgentTraceEvent,
   ReasoningStrategy,
+  ResourceAttachMode,
 } from '@/lib/types/studio';
+
+interface LocalResourceBinding {
+  resource_id: string;
+  uri: string;
+  name: string;
+  source_type: 'STATIC_DOC' | 'KNOWLEDGE_BASE';
+  attach_mode: ResourceAttachMode;
+  is_enabled: boolean;
+}
 
 interface LocalBinding extends AgentToolBindingInput {
   display_name: string;
@@ -49,8 +66,20 @@ interface LocalBinding extends AgentToolBindingInput {
 interface ChatTurn {
   role: 'user' | 'assistant';
   text: string;
+  userMessage?: string;
   steps?: AgentReasoningStep[];
-  status?: 'COMPLETED' | 'PAUSED_HITL';
+  status?: AgentTestResponse['status'];
+  trace?: AgentTraceEvent[];
+  traceId?: string | null;
+  traceMode?: AgentTestResponse['trace_mode'];
+  llmMode?: AgentTestResponse['llm_mode'];
+  llmModel?: string | null;
+  llmFallbackReason?: string | null;
+  totalLatencyMs?: number;
+  llmLatencyMs?: number;
+  toolLatencyMs?: number;
+  availableTools?: string[];
+  tokenUsage?: AgentTestResponse['token_usage'];
 }
 
 export default function StudioAgentBuilder({ agentId }: { agentId?: string | null }) {
@@ -69,8 +98,16 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
   const [memoryEnabled, setMemoryEnabled] = useState(true);
   const [memoryWindowTurns, setMemoryWindowTurns] = useState(10);
   const [bindings, setBindings] = useState<LocalBinding[]>([]);
+  const [resourceBindings, setResourceBindings] = useState<LocalResourceBinding[]>([]);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [resourcePickerOpen, setResourcePickerOpen] = useState(false);
+  const [createToolOpen, setCreateToolOpen] = useState(false);
+  const [contextResDrawer, setContextResDrawer] = useState<{ open: boolean; editId: string | null }>({
+    open: false,
+    editId: null,
+  });
   const [pinModalIdx, setPinModalIdx] = useState<number | null>(null);
+  const [pinHelpIdx, setPinHelpIdx] = useState<number | null>(null);
   const [pinParamName, setPinParamName] = useState('');
   const [pinParamVal, setPinParamVal] = useState('');
   const [editingToolId, setEditingToolId] = useState<string | null>(null);
@@ -86,14 +123,42 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
   const [testInput, setTestInput] = useState('');
   const [sessionId, setSessionId] = useState<string | undefined>(undefined);
   const [turns, setTurns] = useState<ChatTurn[]>([]);
+  const [activeGraphTrace, setActiveGraphTrace] = useState<AgentTraceModalPayload | null>(null);
+
+  const openAgentTraceModal = (turn: ChatTurn) => {
+    setActiveGraphTrace({
+      agent_id: agentId ?? undefined,
+      agent_name: name || 'Agent',
+      trace_id: turn.traceId,
+      status: turn.status || 'COMPLETED',
+      user_message: turn.userMessage || '',
+      final_answer: turn.text,
+      llm_model: turn.llmModel,
+      llm_mode: turn.llmMode,
+      total_latency_ms: turn.totalLatencyMs,
+      llm_latency_ms: turn.llmLatencyMs,
+      tool_latency_ms: turn.toolLatencyMs,
+      token_usage: turn.tokenUsage,
+      trace_mode: turn.traceMode || 'test',
+      events: turn.trace || [],
+    });
+  };
+
+  const latestTraceTurn = useMemo(
+    () => [...turns].reverse().find((t) => t.role === 'assistant' && (t.trace?.length || 0) > 0) ?? null,
+    [turns],
+  );
 
   const agentQuery = useQuery(studioQueries.agentDetail(agentId, selectedCustomerId));
   const v2ToolsQuery = useQuery(studioQueries.v2Tools({ customerId: selectedCustomerId }));
   const runnableResQuery = useQuery(
     studioQueries.resources({ customerId: selectedCustomerId, resourceMode: 'RUNNABLE' }),
   );
-  // Lazily load drawer metadata only when popping out the Edit Tool / Resource slide-over
-  const editDrawerOpen = Boolean(editingToolId || editingResourceId);
+  const contextResourcesQuery = useQuery(
+    studioQueries.contextResources({ customerId: selectedCustomerId }),
+  );
+  // Lazily load drawer metadata only when popping out the Create/Edit Tool / Node Config slide-over
+  const editDrawerOpen = Boolean(editingToolId || editingResourceId || createToolOpen);
   const drawerToolsMetaQuery = useQuery({
     ...studioQueries.tools({
       tab: 'all',
@@ -159,7 +224,24 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
         };
       }),
     );
+    setResourceBindings(
+      (d.resource_bindings || []).map((rb) => ({
+        resource_id: rb.resource_id,
+        uri: rb.uri,
+        name: rb.name,
+        source_type: rb.source_type,
+        attach_mode: rb.attach_mode || 'ALWAYS_ATTACH',
+        is_enabled: rb.is_enabled,
+      })),
+    );
   }, [isEdit, agentQuery.data]);
+
+  const toApiResourceBindings = (): AgentResourceBindingInput[] =>
+    resourceBindings.map((rb) => ({
+      resource_id: rb.resource_id,
+      attach_mode: rb.attach_mode,
+      is_enabled: rb.is_enabled,
+    }));
 
   const toApiBindings = (): AgentToolBindingInput[] =>
     bindings.map((b) => {
@@ -202,6 +284,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
             memory_enabled: memoryEnabled,
             memory_window_turns: memoryWindowTurns,
             tool_bindings: toApiBindings(),
+            resource_bindings: toApiResourceBindings(),
           },
           selectedCustomerId ?? undefined,
         );
@@ -216,6 +299,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
         memory_enabled: memoryEnabled,
         memory_window_turns: memoryWindowTurns,
         tool_bindings: toApiBindings(),
+        resource_bindings: toApiResourceBindings(),
         customer_id: selectedCustomerId ?? undefined,
       });
     },
@@ -240,11 +324,57 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
       setTurns((prev) => [
         ...prev,
         { role: 'user', text: message },
-        { role: 'assistant', text: res.final_answer, steps: res.steps, status: res.status },
+        {
+          role: 'assistant',
+          text: res.final_answer,
+          userMessage: message,
+          steps: res.steps,
+          status: res.status,
+          trace: res.trace,
+          traceId: res.trace_id,
+          traceMode: res.trace_mode,
+          llmMode: res.llm_mode,
+          llmModel: res.llm_model,
+          llmFallbackReason: res.llm_fallback_reason,
+          totalLatencyMs: res.total_latency_ms,
+          llmLatencyMs: res.llm_latency_ms,
+          toolLatencyMs: res.tool_latency_ms,
+          availableTools: res.available_tools,
+          tokenUsage: res.token_usage,
+        },
       ]);
       setTestInput('');
     },
-    onError: (err: any) => setErrorMsg(err?.message || 'Test run failed'),
+    onError: (err: any, message) => {
+      const errText = err?.message || 'Test run failed';
+      setErrorMsg(errText);
+      // Record failed test turn with a synthetic ERROR trace event so users can inspect it in the graph modal
+      setTurns((prev) => [
+        ...prev,
+        { role: 'user', text: message },
+        {
+          role: 'assistant',
+          text: errText,
+          userMessage: message,
+          status: 'ERROR',
+          traceMode: 'test',
+          trace: [
+            {
+              seq: 1,
+              iteration: 0,
+              kind: 'llm_call',
+              name: name || 'agent_test',
+              status: 'ERROR',
+              latency_ms: 0,
+              input: { message },
+              error: errText,
+              reasoning: `Request failed before completing agent execution: ${errText}`,
+              reasoning_source: 'runtime_note',
+            },
+          ],
+        },
+      ]);
+    },
   });
 
   const draftInstructionsMutation = useMutation({
@@ -296,59 +426,63 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
     : (profilesQuery.data as any)?.profiles || (profilesQuery.data as any)?.items || [];
 
   return (
-    <div className="space-y-4">
-      {/* Top Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
-        <div className="flex items-center gap-3">
-          <Link
-            href="/studio/agents"
-            className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" /> Agents
-          </Link>
-          <div className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <Bot className="h-4 w-4" />
-            </span>
-            <div>
-              <h1 className="text-base font-semibold text-foreground">
-                {isEdit ? name || 'Edit Agent' : 'New Standalone Agent'}
-              </h1>
-              <p className="text-xs text-muted-foreground">
-                Dedicated Agent Builder — configure Model, Instructions, and Tools without a DAG graph.
-              </p>
+    <>
+      <div className="flex flex-col lg:flex-row gap-5 lg:h-[calc(100dvh-13.25rem)] lg:min-h-[480px]">
+        {/* Agent Definition (Header + Scrollable Details) */}
+        <section
+          aria-label="Agent definition"
+          className="flex-1 min-w-0 flex flex-col gap-4 lg:min-h-0"
+        >
+          {/* Top Bar */}
+          <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+            <div className="flex items-center gap-3">
+              <Link
+                href="/studio/agents"
+                className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" /> Agents
+              </Link>
+              <div className="flex items-center gap-2">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <Bot className="h-4 w-4" />
+                </span>
+                <div>
+                  <h1 className="text-base font-semibold text-foreground">
+                    {isEdit ? name || 'Edit Agent' : 'New Standalone Agent'}
+                  </h1>
+                  <p className="text-xs text-muted-foreground">
+                    Dedicated Agent Builder — configure Model, Instructions, and Tools without a DAG graph.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {saveNotice && (
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                  <CheckCircle2 className="h-3.5 w-3.5" /> {saveNotice}
+                </span>
+              )}
+              <button
+                type="button"
+                disabled={!name.trim() || saveMutation.isPending}
+                onClick={() => saveMutation.mutate()}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 cursor-pointer"
+              >
+                {saveMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+                Save Agent
+              </button>
             </div>
           </div>
-        </div>
 
-        <div className="flex items-center gap-2">
-          {saveNotice && (
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
-              <CheckCircle2 className="h-3.5 w-3.5" /> {saveNotice}
-            </span>
+          {errorMsg && (
+            <div className="shrink-0 rounded-xl border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-xs text-destructive">
+              {errorMsg}
+            </div>
           )}
-          <button
-            type="button"
-            disabled={!name.trim() || saveMutation.isPending}
-            onClick={() => saveMutation.mutate()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 cursor-pointer"
-          >
-            {saveMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
-            Save Agent
-          </button>
-        </div>
-      </div>
 
-      {errorMsg && (
-        <div className="rounded-xl border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-xs text-destructive">
-          {errorMsg}
-        </div>
-      )}
-
-      {/* Split Screen: Left Config / Right Live Test Runner */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* LEFT PANEL: Agent Configuration */}
-        <div className="lg:col-span-7 space-y-5 rounded-2xl border border-border bg-card p-5">
+          {/* Details Section: full remaining height, scrolls internally when needed */}
+          <div className="flex-1 min-h-0 lg:overflow-y-auto space-y-5 rounded-2xl border border-border bg-card p-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">Agent Name *</label>
@@ -505,29 +639,122 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
             </div>
           </div>
 
-          {/* Attached Tools & Resources */}
+          {/* Context Resources (Read-Only, Host-Attached — separate from Tools) */}
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-xs font-semibold text-foreground">
-                  Attached Tools &amp; Runnable Resources ({bindings.length})
+                <h2 className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                  <BookOpen className="h-3.5 w-3.5 text-primary" />
+                  Context Resources ({resourceBindings.length})
                 </h2>
                 <p className="text-[11px] text-muted-foreground">
-                  The model autonomously chooses from these tools and extracts exposed parameters at runtime.
+                  Read-only docs &amp; Knowledge Bases attached by host before the LLM runs (never callable as tools).
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setPickerOpen(true)}
-                className="inline-flex items-center gap-1 rounded-lg border border-primary/50 bg-primary/5 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10 cursor-pointer"
-              >
-                <Plus className="h-3.5 w-3.5" /> Add Tool / Resource
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setContextResDrawer({ open: true, editId: null })}
+                  className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-secondary cursor-pointer"
+                >
+                  <Plus className="h-3 w-3" /> Create New
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setResourcePickerOpen(true)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-primary/50 bg-primary/5 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10 cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Attach Resource
+                </button>
+              </div>
+            </div>
+
+            {resourceBindings.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
+                No context resources attached. Attach Static Docs or Knowledge Bases to ground this Agent.
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {resourceBindings.map((rb, idx) => (
+                  <div
+                    key={rb.resource_id}
+                    className="rounded-xl border border-border bg-background px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-semibold text-foreground flex items-center gap-1.5">
+                        <BookOpen className="h-3.5 w-3.5 text-primary shrink-0" />
+                        <span className="truncate">{rb.name}</span>
+                      </div>
+                      <div className="font-mono text-[11px] text-primary truncate">{rb.uri}</div>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <select
+                        value={rb.attach_mode}
+                        onChange={(e) => {
+                          const mode = e.target.value as ResourceAttachMode;
+                          setResourceBindings((prev) =>
+                            prev.map((x, i) => (i === idx ? { ...x, attach_mode: mode } : x)),
+                          );
+                        }}
+                        className="rounded-md border border-border bg-card px-2 py-1 text-[11px]"
+                      >
+                        <option value="ALWAYS_ATTACH">Always Attach</option>
+                        <option value="ON_DEMAND">On Demand</option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => setContextResDrawer({ open: true, editId: rb.resource_id })}
+                        className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-[11px] hover:bg-secondary cursor-pointer"
+                      >
+                        <Pencil className="h-3 w-3" /> Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setResourceBindings((prev) => prev.filter((_, i) => i !== idx))}
+                        className="p-1 text-muted-foreground hover:text-destructive cursor-pointer"
+                        aria-label={`Remove ${rb.name}`}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Attached Tools (Executable Actions Only) */}
+          <div className="space-y-3 pt-2 border-t border-border">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-xs font-semibold text-foreground">
+                  Tools ({bindings.length})
+                </h2>
+                <p className="text-[11px] text-muted-foreground">
+                  Executable actions the LLM can call. Node Configs &amp; Context Resources are kept separate.
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setCreateToolOpen(true)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-secondary cursor-pointer"
+                >
+                  <Plus className="h-3 w-3" /> Create New
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPickerOpen(true)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-primary/50 bg-primary/5 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10 cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Attach Tool
+                </button>
+              </div>
             </div>
 
             {bindings.length === 0 ? (
               <div className="rounded-xl border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
-                No tools attached yet. Click <strong>+ Add Tool / Resource</strong> to equip this Agent.
+                No tools attached yet. Click <strong>+ Attach Tool</strong> or <strong>+ Create New</strong> to equip this Agent.
               </div>
             ) : (
               <div className="space-y-2.5">
@@ -615,6 +842,43 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                           >
                             Pin param…
                           </button>
+                          <button
+                            type="button"
+                            onClick={() => setPinHelpIdx(pinHelpIdx === idx ? null : idx)}
+                            className="inline-flex items-center text-muted-foreground hover:text-primary cursor-pointer"
+                            aria-label="What is Pin param?"
+                            aria-expanded={pinHelpIdx === idx}
+                            title="Lock a tool parameter to a fixed or session value so the LLM cannot see or override it."
+                          >
+                            <HelpCircle className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      )}
+
+                      {pinHelpIdx === idx && (
+                        <div className="rounded-lg border border-border bg-card p-2.5 text-[11px] text-muted-foreground space-y-1">
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="font-semibold text-foreground">What is Pin param?</span>
+                            <button
+                              type="button"
+                              onClick={() => setPinHelpIdx(null)}
+                              className="text-muted-foreground hover:text-foreground cursor-pointer"
+                              aria-label="Close Pin param help"
+                            >
+                              <X className="h-3 w-3" />
+                            </button>
+                          </div>
+                          <p>
+                            Locks a parameter to a fixed value (e.g. <code className="font-mono">prod</code>) or a
+                            runtime session variable (e.g. <code className="font-mono">{'{{ session.customer_id }}'}</code>).
+                          </p>
+                          <p>
+                            Pinned parameters are hidden from the LLM and always overwrite LLM arguments — useful for
+                            tenant/user security scoping, reusing one tool across agents, and preventing bad guesses.
+                          </p>
+                          <p>
+                            Leave unpinned if the LLM should extract the value from the user&apos;s message.
+                          </p>
                         </div>
                       )}
 
@@ -678,18 +942,31 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
               </div>
             )}
           </div>
-        </div>
+          </div>
+        </section>
 
-        {/* RIGHT PANEL: Live Interactive Agent Test Runner */}
-        <div className="lg:col-span-5 flex flex-col justify-between rounded-2xl border border-border bg-card p-5 min-h-[520px]">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <div>
-                <h2 className="text-sm font-semibold text-foreground">Live Agent Test Runner</h2>
-                <p className="text-[11px] text-muted-foreground">
-                  {isEdit ? 'Test autonomous tool selection & HITL pauses' : 'Save Agent to enable live testing'}
-                </p>
-              </div>
+        {/* Live Interactive Agent Test Runner (outside Agent definition, bounded to page height) */}
+        <aside
+          aria-label="Live Agent Test Runner"
+          className="w-full lg:w-[380px] xl:w-[440px] shrink-0 flex flex-col min-h-[480px] lg:min-h-0 lg:h-full rounded-2xl border border-border bg-card p-5"
+        >
+          <div className="shrink-0 flex items-center justify-between border-b border-border pb-3">
+            <div>
+              <h2 className="text-sm font-semibold text-foreground">Live Agent Test Runner</h2>
+              <p className="text-[11px] text-muted-foreground">
+                {isEdit ? 'Test autonomous tool selection & HITL pauses' : 'Save Agent to enable live testing'}
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              {latestTraceTurn && (
+                <button
+                  type="button"
+                  onClick={() => openAgentTraceModal(latestTraceTurn)}
+                  className="rounded-lg border border-primary/30 bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary hover:bg-primary/20 cursor-pointer"
+                >
+                  View full trace
+                </button>
+              )}
               {turns.length > 0 && (
                 <button
                   type="button"
@@ -703,8 +980,9 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                 </button>
               )}
             </div>
+          </div>
 
-            <div className="space-y-3 max-h-[380px] overflow-y-auto pr-1">
+          <div className="flex-1 min-h-0 space-y-3 max-h-[380px] lg:max-h-none overflow-y-auto py-3 pr-1">
               {turns.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
                   Send a test prompt below to inspect the Agent&apos;s reasoning steps, tool calls, and HITL pause triggers.
@@ -717,52 +995,41 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                         {turn.text}
                       </div>
                     ) : (
-                      <div className="mr-4 space-y-2">
-                        {turn.steps && turn.steps.length > 0 && (
-                          <div className="rounded-xl border border-border bg-muted/30 p-2.5 space-y-1.5 font-mono text-[11px]">
-                            {turn.steps.map((st) => (
-                              <div key={st.iteration} className="flex items-start gap-1.5">
-                                {st.status === 'PAUSED_HITL' ? (
-                                  <PauseCircle className="h-3.5 w-3.5 shrink-0 text-amber-500 mt-0.5" />
-                                ) : (
-                                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-500 mt-0.5" />
-                                )}
-                                <div className="flex-1 min-w-0">
-                                  <div className="flex items-center justify-between gap-2">
-                                    <span className="font-semibold">
-                                      Step {st.iteration} · {st.tool_slug || 'reason'}
-                                    </span>
-                                    {st.tool_slug &&
-                                      (() => {
-                                        const matched = bindings.find(
-                                          (b) =>
-                                            b.display_slug === st.tool_slug &&
-                                            (b.target_type === 'TENANT_TOOL' || isAdmin),
-                                        );
-                                        if (!matched) return null;
-                                        return (
-                                          <button
-                                            type="button"
-                                            onClick={() => {
-                                              if (matched.target_type === 'TENANT_TOOL') {
-                                                setEditingToolId(matched.target_id);
-                                              } else {
-                                                setEditingResourceId(matched.target_id);
-                                              }
-                                            }}
-                                            className="inline-flex items-center gap-1 font-sans text-[11px] font-medium text-primary hover:underline cursor-pointer shrink-0"
-                                          >
-                                            <Pencil className="h-2.5 w-2.5" /> Edit tool
-                                          </button>
-                                        );
-                                      })()}
-                                  </div>
-                                  <div className="text-muted-foreground">{st.observation}</div>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
+                      <div className="mr-2 space-y-2">
+                        <AgentTracePanel
+                          trace={turn.trace}
+                          steps={turn.steps}
+                          llmMode={turn.llmMode}
+                          llmModel={turn.llmModel}
+                          llmFallbackReason={turn.llmFallbackReason}
+                          totalLatencyMs={turn.totalLatencyMs}
+                          llmLatencyMs={turn.llmLatencyMs}
+                          toolLatencyMs={turn.toolLatencyMs}
+                          availableTools={turn.availableTools}
+                          tokenUsage={turn.tokenUsage}
+                          traceId={turn.traceId}
+                          onOpenGraph={() => openAgentTraceModal(turn)}
+                          canEditTool={(slug) =>
+                            bindings.some(
+                              (b) =>
+                                b.display_slug === slug &&
+                                (b.target_type === 'TENANT_TOOL' || isAdmin),
+                            )
+                          }
+                          onEditTool={(slug) => {
+                            const matched = bindings.find(
+                              (b) =>
+                                b.display_slug === slug &&
+                                (b.target_type === 'TENANT_TOOL' || isAdmin),
+                            );
+                            if (!matched) return;
+                            if (matched.target_type === 'TENANT_TOOL') {
+                              setEditingToolId(matched.target_id);
+                            } else {
+                              setEditingResourceId(matched.target_id);
+                            }
+                          }}
+                        />
                         <div className="rounded-xl border border-border bg-background px-3 py-2 text-foreground">
                           {turn.text}
                         </div>
@@ -771,11 +1038,10 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                   </div>
                 ))
               )}
-            </div>
           </div>
 
           <form
-            className="mt-4 flex gap-2 border-t border-border pt-3"
+            className="shrink-0 mt-1 flex gap-2 border-t border-border pt-3"
             onSubmit={(e) => {
               e.preventDefault();
               if (!testInput.trim() || !isEdit || testMutation.isPending) return;
@@ -797,7 +1063,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
               {testMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
             </button>
           </form>
-        </div>
+        </aside>
       </div>
 
       {/* Tool & Runnable Resource Picker Drawer */}
@@ -886,45 +1152,62 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
               )}
             </div>
 
-            <div className="space-y-2 pt-2">
-              <div className="text-xs font-semibold text-muted-foreground uppercase">Runnable Resources (Tier 1)</div>
-              {availableResources.length === 0 ? (
-                <p className="text-xs text-muted-foreground">No unattached Runnable Resources available.</p>
-              ) : (
-                availableResources.map((r) => (
+          </div>
+        </div>
+      )}
+
+      {/* Separate Context Resource Picker Modal */}
+      {resourcePickerOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setResourcePickerOpen(false);
+          }}
+        >
+          <div className="w-full max-w-lg rounded-2xl border border-border bg-card p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-semibold text-foreground">Attach Context Resource</h3>
+                <p className="text-xs text-muted-foreground">Read-only docs &amp; Knowledge Bases (never callable as tools).</p>
+              </div>
+              <button type="button" onClick={() => setResourcePickerOpen(false)} className="p-1 text-muted-foreground hover:text-foreground">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="space-y-2">
+              {(contextResourcesQuery.data?.items ?? [])
+                .filter((r) => !resourceBindings.some((rb) => rb.resource_id === r.id))
+                .map((r) => (
                   <div key={r.id} className="rounded-xl border border-border bg-background p-3 flex items-start justify-between gap-3 text-xs">
-                    <div className="space-y-1">
-                      <div className="font-semibold text-foreground">{r.name}</div>
+                    <div className="space-y-0.5 min-w-0">
+                      <div className="font-semibold text-foreground truncate">{r.name}</div>
+                      <div className="font-mono text-[11px] text-primary truncate">{r.uri}</div>
                       {r.description && <p className="text-muted-foreground">{r.description}</p>}
                     </div>
                     <button
                       type="button"
                       onClick={() => {
-                        setBindings((prev) => [
+                        setResourceBindings((prev) => [
                           ...prev,
                           {
-                            target_type: 'TENANT_RESOURCE',
-                            target_id: r.id,
-                            agent_locked_inputs: {},
-                            require_hitl: false,
+                            resource_id: r.id,
+                            uri: r.uri,
+                            name: r.name,
+                            source_type: r.source_type,
+                            attach_mode: 'ALWAYS_ATTACH',
                             is_enabled: true,
-                            display_name: r.name,
-                            display_slug: r.slug,
-                            description: r.description,
-                            category_label: r.category_label,
-                            tool_hitl_policy: 'OPTIONAL',
-                            exposed_param_names: [],
-                            sla_unit: 'min',
-                            sla_display: '30',
                           },
                         ]);
+                        setResourcePickerOpen(false);
                       }}
                       className="shrink-0 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground cursor-pointer"
                     >
                       Attach
                     </button>
                   </div>
-                ))
+                ))}
+              {(contextResourcesQuery.data?.items ?? []).filter((r) => !resourceBindings.some((rb) => rb.resource_id === r.id)).length === 0 && (
+                <p className="text-xs text-muted-foreground py-4 text-center">No unattached context resources available.</p>
               )}
             </div>
           </div>
@@ -993,11 +1276,12 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
           </div>
         </div>
       )}
-      {/* Popout Edit Drawers for Attached Tools & Resources (no page switch during testing) */}
+      {/* Popout Create/Edit Drawers for Tools, Node Configs & Context Resources (no page switch) */}
       <StudioV2ToolDrawer
-        open={Boolean(editingToolId)}
+        open={Boolean(editingToolId) || createToolOpen}
         onClose={() => {
           setEditingToolId(null);
+          setCreateToolOpen(false);
           queryClient.invalidateQueries({ queryKey: [...studioQueries.all(), 'v2-tools'] });
           queryClient.invalidateQueries({ queryKey: [...studioQueries.all(), 'agent-detail'] });
         }}
@@ -1006,6 +1290,35 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
         categories={drawerToolsMetaQuery.data?.categories ?? []}
         isAdmin={isAdmin}
         customerId={selectedCustomerId}
+      />
+      <StudioContextResourceDrawer
+        open={contextResDrawer.open}
+        onClose={() => {
+          setContextResDrawer({ open: false, editId: null });
+          queryClient.invalidateQueries({ queryKey: [...studioQueries.all(), 'agent-detail'] });
+        }}
+        customerId={selectedCustomerId}
+        editResourceId={contextResDrawer.editId}
+        onSaved={(saved) => {
+          setResourceBindings((prev) => {
+            if (prev.some((x) => x.resource_id === saved.id)) {
+              return prev.map((x) =>
+                x.resource_id === saved.id ? { ...x, name: saved.name, uri: saved.uri } : x,
+              );
+            }
+            return [
+              ...prev,
+              {
+                resource_id: saved.id,
+                uri: saved.uri,
+                name: saved.name,
+                source_type: saved.source_type,
+                attach_mode: 'ALWAYS_ATTACH',
+                is_enabled: true,
+              },
+            ];
+          });
+        }}
       />
       <StudioResourceDrawer
         open={Boolean(editingResourceId)}
@@ -1019,6 +1332,13 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
         categories={drawerToolsMetaQuery.data?.categories ?? []}
         customerId={selectedCustomerId}
       />
-    </div>
+      {activeGraphTrace && (
+        <RunVisualizerModal
+          agentTrace={activeGraphTrace}
+          isOpen
+          onClose={() => setActiveGraphTrace(null)}
+        />
+      )}
+    </>
   );
 }

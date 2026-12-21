@@ -16,6 +16,11 @@ import type {
   TestConfiguredToolPayload,
   TestConfiguredToolResponse,
   UpdateConfiguredToolPayload,
+  ContextResourceDetailResponse,
+  ContextResourceListResponse,
+  CreateContextResourcePayload,
+  KnowledgeBaseOptionListResponse,
+  UpdateContextResourcePayload,
   CreateTenantResourcePayload,
   UpdateTenantResourcePayload,
   TenantResourceDetailResponse,
@@ -30,6 +35,8 @@ import type {
   AgentTestResponse,
   DraftAgentInstructionsPayload,
   DraftAgentInstructionsResponse,
+  DraftToolDescriptionPayload,
+  DraftToolDescriptionResponse,
   ApprovalsDashboardResponse,
   DecidePendingActionPayload,
   PendingActionSummary,
@@ -45,14 +52,33 @@ import { CategoryItem, AgentPayload } from '@/app/components/component-categorie
 export class ApiError extends Error {
   status: number;
   url: string;
+  code?: string;
 
-  constructor(message: string, status: number, url = '') {
+  constructor(message: string, status: number, url = '', code?: string) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.url = url;
+    this.code = code;
   }
 }
+
+/**
+ * Converts unknown thrown errors (ApiError, network TypeError, etc.) into a
+ * clear, user-facing message instead of raw browser messages like "Failed to fetch".
+ */
+export const formatApiError = (err: unknown, fallback = 'Request failed'): string => {
+  if (err instanceof ApiError) {
+    return err.message || fallback;
+  }
+  if (err instanceof Error) {
+    if (/failed to fetch|load failed|networkerror/i.test(err.message)) {
+      return 'Unable to reach the server. Please check your connection or try again.';
+    }
+    return err.message || fallback;
+  }
+  return fallback;
+};
 
 let inMemoryToken: string | null = null;
 
@@ -116,18 +142,55 @@ export const apiFetch = async (url: string, init: RequestInit = {}): Promise<Res
 };
 
 export const handleResponse = async (res: Response, defaultMessage = 'Request failed') => {
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok || data.status === 'error') {
-    let errorDetail = data.detail ?? data.details ?? data.message ?? defaultMessage;
+  let data: any = {};
+  let rawText = '';
+  const contentType = res.headers.get('content-type') || '';
+
+  if (contentType.includes('application/json')) {
+    data = await res.json().catch(() => ({}));
+  } else {
+    rawText = await res.text().catch(() => '');
+    try {
+      data = rawText ? JSON.parse(rawText) : {};
+    } catch {
+      data = {};
+    }
+  }
+
+  if (!res.ok || data?.status === 'error') {
+    let errorDetail = data?.detail ?? data?.details ?? data?.message;
     if (typeof errorDetail === 'object' && errorDetail !== null) {
       if (Array.isArray(errorDetail)) {
-        errorDetail = errorDetail.map((d: any) => d.msg || JSON.stringify(d)).join('; ');
+        errorDetail = errorDetail
+          .map((d: any) => {
+            if (typeof d === 'string') return d;
+            const field = Array.isArray(d?.loc)
+              ? d.loc.filter((part: any) => part !== 'body' && part !== 'query').join('.')
+              : '';
+            const msg = d?.msg || JSON.stringify(d);
+            return field ? `${field}: ${msg}` : msg;
+          })
+          .join('; ');
       } else {
         errorDetail = errorDetail.message || JSON.stringify(errorDetail);
       }
     }
+
+    if (!errorDetail) {
+      // Avoid dumping raw HTML error pages into the UI
+      const cleanText = rawText.trim();
+      if (cleanText && !cleanText.startsWith('<')) {
+        errorDetail = cleanText.slice(0, 240);
+      } else {
+        errorDetail = res.status >= 500
+          ? `${defaultMessage} (Server error ${res.status})`
+          : defaultMessage;
+      }
+    }
+
+    const errorCode = typeof data?.error_code === 'string' ? data.error_code : undefined;
     console.error(`[API Error ${res.status || ''}] ${res.url}:`, errorDetail);
-    throw new ApiError(String(errorDetail), res.status || 500, res.url || '');
+    throw new ApiError(String(errorDetail), res.status || 500, res.url || '', errorCode);
   }
   return data;
 };
@@ -2326,12 +2389,12 @@ export const api = {
     if (params.limit != null) qs.set('limit', String(params.limit));
     if (params.offset != null) qs.set('offset', String(params.offset));
     const query = qs.toString() ? `?${qs.toString()}` : '';
-    const res = await fetch(`${BACKEND_URL}/api/studio/resources${query}`, {
+    const res = await fetch(`${BACKEND_URL}/api/studio/node-configs${query}`, {
       credentials: 'include',
       headers: getHeaders(),
       signal,
     });
-    return handleResponse(res, 'Failed to load Tenant Resources');
+    return handleResponse(res, 'Failed to load Node Configs');
   },
 
   getStudioResource: async (
@@ -2341,22 +2404,22 @@ export const api = {
   ): Promise<TenantResourceDetailResponse> => {
     const query = customerId ? `?customer_id=${encodeURIComponent(customerId)}` : '';
     const res = await fetch(
-      `${BACKEND_URL}/api/studio/resources/${encodeURIComponent(resourceId)}${query}`,
+      `${BACKEND_URL}/api/studio/node-configs/${encodeURIComponent(resourceId)}${query}`,
       { credentials: 'include', headers: getHeaders(), signal },
     );
-    return handleResponse(res, 'Failed to load Tenant Resource');
+    return handleResponse(res, 'Failed to load Node Config');
   },
 
   createStudioResource: async (
     payload: CreateTenantResourcePayload,
   ): Promise<TenantResourceDetailResponse> => {
-    const res = await fetch(`${BACKEND_URL}/api/studio/resources`, {
+    const res = await fetch(`${BACKEND_URL}/api/studio/node-configs`, {
       method: 'POST',
       credentials: 'include',
       headers: getHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(payload),
     });
-    return handleResponse(res, 'Failed to create Tenant Resource');
+    return handleResponse(res, 'Failed to create Node Config');
   },
 
   updateStudioResource: async (
@@ -2366,7 +2429,7 @@ export const api = {
   ): Promise<TenantResourceDetailResponse> => {
     const query = customerId ? `?customer_id=${encodeURIComponent(customerId)}` : '';
     const res = await fetch(
-      `${BACKEND_URL}/api/studio/resources/${encodeURIComponent(resourceId)}${query}`,
+      `${BACKEND_URL}/api/studio/node-configs/${encodeURIComponent(resourceId)}${query}`,
       {
         method: 'PUT',
         credentials: 'include',
@@ -2374,7 +2437,7 @@ export const api = {
         body: JSON.stringify(payload),
       },
     );
-    return handleResponse(res, 'Failed to update Tenant Resource');
+    return handleResponse(res, 'Failed to update Node Config');
   },
 
   deleteStudioResource: async (
@@ -2387,18 +2450,109 @@ export const api = {
     if (customerId) qs.set('customer_id', customerId);
     const query = qs.toString() ? `?${qs.toString()}` : '';
     const res = await fetch(
+      `${BACKEND_URL}/api/studio/node-configs/${encodeURIComponent(resourceId)}${query}`,
+      { method: 'DELETE', credentials: 'include', headers: getHeaders() },
+    );
+    return handleResponse(res, 'Failed to delete Node Config');
+  },
+
+  /* Anthropic/MCP Read-Only Context Resources (/api/studio/resources) */
+  listContextResources: async (
+    params: { customerId?: string; sourceType?: string; categoryId?: string; mcpOnly?: boolean; q?: string; limit?: number; offset?: number } = {},
+    signal?: AbortSignal,
+  ): Promise<ContextResourceListResponse> => {
+    const qs = new URLSearchParams();
+    if (params.customerId) qs.set('customer_id', params.customerId);
+    if (params.sourceType && params.sourceType !== 'all') qs.set('source_type', params.sourceType);
+    if (params.categoryId) qs.set('category_id', params.categoryId);
+    if (params.mcpOnly) qs.set('mcp_only', 'true');
+    if (params.q) qs.set('q', params.q);
+    if (params.limit != null) qs.set('limit', String(params.limit));
+    if (params.offset != null) qs.set('offset', String(params.offset));
+    const query = qs.toString() ? `?${qs.toString()}` : '';
+    const res = await fetch(`${BACKEND_URL}/api/studio/resources${query}`, {
+      credentials: 'include',
+      headers: getHeaders(),
+      signal,
+    });
+    return handleResponse(res, 'Failed to load Resources');
+  },
+
+  getContextResource: async (
+    resourceId: string,
+    customerId?: string,
+    signal?: AbortSignal,
+  ): Promise<ContextResourceDetailResponse> => {
+    const query = customerId ? `?customer_id=${encodeURIComponent(customerId)}` : '';
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/resources/${encodeURIComponent(resourceId)}${query}`,
+      { credentials: 'include', headers: getHeaders(), signal },
+    );
+    return handleResponse(res, 'Failed to load Resource');
+  },
+
+  createContextResource: async (
+    payload: CreateContextResourcePayload,
+  ): Promise<ContextResourceDetailResponse> => {
+    const res = await fetch(`${BACKEND_URL}/api/studio/resources`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: getHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(payload),
+    });
+    return handleResponse(res, 'Failed to create Resource');
+  },
+
+  updateContextResource: async (
+    resourceId: string,
+    payload: UpdateContextResourcePayload,
+    customerId?: string,
+  ): Promise<ContextResourceDetailResponse> => {
+    const query = customerId ? `?customer_id=${encodeURIComponent(customerId)}` : '';
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/resources/${encodeURIComponent(resourceId)}${query}`,
+      {
+        method: 'PUT',
+        credentials: 'include',
+        headers: getHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(payload),
+      },
+    );
+    return handleResponse(res, 'Failed to update Resource');
+  },
+
+  deleteContextResource: async (
+    resourceId: string,
+    customerId?: string,
+  ): Promise<{ id: string; deleted: boolean }> => {
+    const query = customerId ? `?customer_id=${encodeURIComponent(customerId)}` : '';
+    const res = await fetch(
       `${BACKEND_URL}/api/studio/resources/${encodeURIComponent(resourceId)}${query}`,
       { method: 'DELETE', credentials: 'include', headers: getHeaders() },
     );
-    return handleResponse(res, 'Failed to delete Tenant Resource');
+    return handleResponse(res, 'Failed to delete Resource');
+  },
+
+  listResourceKnowledgeBases: async (
+    customerId?: string,
+    signal?: AbortSignal,
+  ): Promise<KnowledgeBaseOptionListResponse> => {
+    const query = customerId ? `?customer_id=${encodeURIComponent(customerId)}` : '';
+    const res = await fetch(`${BACKEND_URL}/api/studio/resources/knowledge-bases${query}`, {
+      credentials: 'include',
+      headers: getHeaders(),
+      signal,
+    });
+    return handleResponse(res, 'Failed to load Knowledge Bases');
   },
 
   listStudioV2Tools: async (
-    params: { customerId?: string; categoryId?: string; lifecycleStatus?: string; q?: string; limit?: number; offset?: number } = {},
+    params: { customerId?: string; parentResourceId?: string; categoryId?: string; lifecycleStatus?: string; q?: string; limit?: number; offset?: number } = {},
     signal?: AbortSignal,
   ): Promise<TenantToolListResponse> => {
     const qs = new URLSearchParams();
     if (params.customerId) qs.set('customer_id', params.customerId);
+    if (params.parentResourceId) qs.set('parent_resource_id', params.parentResourceId);
     if (params.categoryId) qs.set('category_id', params.categoryId);
     if (params.lifecycleStatus) qs.set('lifecycle_status', params.lifecycleStatus);
     if (params.q) qs.set('q', params.q);
@@ -2577,6 +2731,18 @@ export const api = {
       body: JSON.stringify(payload),
     });
     return handleResponse(res, 'Failed to draft Agent instructions');
+  },
+
+  draftStudioToolDescription: async (
+    payload: DraftToolDescriptionPayload,
+  ): Promise<DraftToolDescriptionResponse> => {
+    const res = await fetch(`${BACKEND_URL}/api/studio/v2/tools/draft-description`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: getHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(payload),
+    });
+    return handleResponse(res, 'Failed to draft Tool description');
   },
 
   /* ============================================================================

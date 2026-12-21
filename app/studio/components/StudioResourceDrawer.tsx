@@ -2,9 +2,10 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Database, Loader2, Lock, Plus, Trash2, X } from 'lucide-react';
-import { api } from '@/lib/api';
+import { AlertCircle, Database, Loader2, Lock, Plus, Trash2, X } from 'lucide-react';
+import { api, formatApiError } from '@/lib/api';
 import { studioQueries } from '@/lib/queries';
+import { slugify as baseSlugify } from '@/lib/utils';
 import type {
   StudioBaseToolSummary,
   StudioCategoryOption,
@@ -20,15 +21,12 @@ interface StudioResourceDrawerProps {
   baseTools: StudioBaseToolSummary[];
   categories: StudioCategoryOption[];
   customerId?: string | null;
+  zIndexClass?: string;
+  backdropClassName?: string;
 }
 
 const slugify = (text: string) =>
-  text
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9_]+/g, '_')
-    .replace(/^_+|_+$/g, '')
-    .slice(0, 64);
+  baseSlugify(text, { allowHyphen: false, requireLeadingLetter: false, trimUnderscores: true });
 
 export function ContractFieldBadges({
   title,
@@ -107,6 +105,8 @@ export default function StudioResourceDrawer({
   baseTools,
   categories,
   customerId,
+  zIndexClass = 'z-50',
+  backdropClassName = 'bg-black/40 backdrop-blur-[1px]',
 }: StudioResourceDrawerProps) {
   const queryClient = useQueryClient();
   const isEdit = Boolean(resourceId);
@@ -275,12 +275,15 @@ export default function StudioResourceDrawer({
         customer_id: customerId ?? undefined,
       });
     },
+    onMutate: () => {
+      setErrorMsg(null);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [...studioQueries.all(), 'resources'] });
       onClose();
     },
-    onError: (err: any) => {
-      setErrorMsg(err?.message || 'Failed to save Tenant Resource');
+    onError: (err: unknown) => {
+      setErrorMsg(formatApiError(err, 'Failed to save Node Config'));
     },
   });
 
@@ -296,7 +299,7 @@ export default function StudioResourceDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[1px]"
+      className={`fixed inset-0 ${zIndexClass} flex justify-end ${backdropClassName}`}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -310,7 +313,7 @@ export default function StudioResourceDrawer({
             </span>
             <div>
               <h2 className="text-sm font-semibold text-foreground">
-                {isEdit ? 'Edit Tier-1 Resource' : 'Create Tier-1 Resource'}
+                {isEdit ? 'Edit Tier-1 Config' : 'Create Tier-1 Config'}
               </h2>
               <p className="text-xs text-muted-foreground">
                 Tenant Admin owns locked <code className="font-mono">system_properties</code> — child Tools inherit live.
@@ -329,12 +332,6 @@ export default function StudioResourceDrawer({
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
-          {errorMsg && (
-            <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-              {errorMsg}
-            </div>
-          )}
-
           {/* 1. Node Category Filter & Platform Base Node Picker */}
           <div className="space-y-1.5">
             <div className="text-xs font-semibold text-foreground">1. Platform Base Node</div>
@@ -548,7 +545,16 @@ export default function StudioResourceDrawer({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-3.5">
+        {errorMsg && (
+          <div
+            role="alert"
+            className="mx-5 mt-3 flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+          >
+            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+            <span className="break-words">{errorMsg}</span>
+          </div>
+        )}
+        <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-3.5 mt-2">
           <button
             type="button"
             onClick={onClose}
@@ -563,7 +569,7 @@ export default function StudioResourceDrawer({
             className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
           >
             {saveMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-            {isEdit ? 'Save Resource' : 'Create Resource'}
+            {isEdit ? 'Save Config' : 'Create Config'}
           </button>
         </div>
       </div>

@@ -66,6 +66,50 @@ export function toIdCase(str: string, delimiter: '_' | '-' = '_'): string {
     .replace(new RegExp(`^\\${delimiter}+|\\${delimiter}+$`, 'g'), '');
 }
 
+export interface SlugifyOptions {
+  /** Allow hyphens (`-`) alongside letters, digits, and underscores. Default: true. */
+  allowHyphen?: boolean;
+  /** Strip leading non-letter chars so result starts with `[a-z]`. Default: true. */
+  requireLeadingLetter?: boolean;
+  /** Trim leading and trailing underscores. Default: false. */
+  trimUnderscores?: boolean;
+  /** Fallback prefix when a non-empty slug doesn't start with `[a-z]`. */
+  fallbackPrefix?: string;
+  /** Max output length. Default: 64. */
+  maxLength?: number;
+}
+
+/** Normalize a display name into a snake/kebab identifier (default: starts with `[a-z]`, max 64 chars). */
+export function slugify(val: string, options: SlugifyOptions = {}): string {
+  const {
+    allowHyphen = true,
+    requireLeadingLetter = true,
+    trimUnderscores = false,
+    fallbackPrefix,
+    maxLength = 64,
+  } = options;
+
+  let result = val
+    .toLowerCase()
+    .trim()
+    .replace(allowHyphen ? /[^a-z0-9_-]+/g : /[^a-z0-9_]+/g, '_');
+
+  if (trimUnderscores) {
+    result = result.replace(/^_+|_+$/g, '');
+  }
+
+  if (fallbackPrefix) {
+    if (!result) return '';
+    return (/^[a-z]/.test(result) ? result : `${fallbackPrefix}${result}`).slice(0, maxLength);
+  }
+
+  if (requireLeadingLetter) {
+    result = result.replace(/^[^a-z]+/, '');
+  }
+
+  return result.slice(0, maxLength);
+}
+
 export function toTagCase(tag: string): string {
   return (tag || '').trim().toUpperCase();
 }

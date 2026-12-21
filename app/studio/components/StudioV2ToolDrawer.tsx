@@ -2,9 +2,10 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2, Lock, Plus, ShieldAlert, Trash2, Wrench, X } from 'lucide-react';
-import { api } from '@/lib/api';
+import { AlertCircle, Loader2, Lock, Plus, ShieldAlert, Sparkles, Trash2, Undo2, Wrench, X } from 'lucide-react';
+import { api, formatApiError } from '@/lib/api';
 import { studioQueries } from '@/lib/queries';
+import { slugify as baseSlugify } from '@/lib/utils';
 import type {
   ExposedParamSpec,
   StudioCategoryOption,
@@ -24,15 +25,13 @@ interface StudioV2ToolDrawerProps {
   categories: StudioCategoryOption[];
   isAdmin: boolean;
   customerId?: string | null;
+  zIndexClass?: string;
+  backdropClassName?: string;
+  onOpenParentResource?: (resourceId: string) => void;
 }
 
 const slugify = (text: string) =>
-  text
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9_]+/g, '_')
-    .replace(/^_+|_+$/g, '')
-    .slice(0, 64);
+  baseSlugify(text, { allowHyphen: false, requireLeadingLetter: false, trimUnderscores: true });
 
 const extractPlaceholders = (entries: Array<{ key: string; value: string }>): string[] => {
   const found = new Set<string>();
@@ -56,6 +55,9 @@ export default function StudioV2ToolDrawer({
   categories,
   isAdmin,
   customerId,
+  zIndexClass = 'z-50',
+  backdropClassName = 'bg-black/40 backdrop-blur-[1px]',
+  onOpenParentResource,
 }: StudioV2ToolDrawerProps) {
   const queryClient = useQueryClient();
   const isEdit = Boolean(toolId);
@@ -78,6 +80,8 @@ export default function StudioV2ToolDrawer({
     Array<{ key: string; value: string; isCustom?: boolean }>
   >([]);
   const [paramSpecs, setParamSpecs] = useState<Record<string, ExposedParamSpec>>({});
+  const [previousDescription, setPreviousDescription] = useState<string | null>(null);
+  const [descNotice, setDescNotice] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const detailQuery = useQuery({
@@ -249,6 +253,36 @@ export default function StudioV2ToolDrawer({
     return Array.from(map.values());
   }, [detectedPlaceholders, paramSpecs]);
 
+  const rephraseDescriptionMutation = useMutation({
+    mutationFn: async () => {
+      const lockedConfig: Record<string, any> = {};
+      lockedEntries.forEach((e) => {
+        const k = e.key.trim();
+        if (k) lockedConfig[k] = e.value;
+      });
+      return api.draftStudioToolDescription({
+        name: name.trim() || undefined,
+        slug: slug.trim() || undefined,
+        description: description.trim() || undefined,
+        risk_level: riskLevel,
+        locked_config: lockedConfig,
+        exposed_params: effectiveParams,
+        customer_id: customerId || undefined,
+      });
+    },
+    onSuccess: (res) => {
+      setErrorMsg(null);
+      setPreviousDescription(description);
+      setDescription(res.description);
+      setDescNotice(
+        res.llm_mode === 'llm'
+          ? 'Rephrased with AI for clearer tool invocation.'
+          : 'Drafted from template (no reachable LLM profile).',
+      );
+    },
+    onError: (err: any) => setErrorMsg(formatApiError(err, 'Failed to rephrase description')),
+  });
+
   const saveMutation = useMutation({
     mutationFn: async () => {
       const lockedConfig: Record<string, any> = {};
@@ -302,13 +336,16 @@ export default function StudioV2ToolDrawer({
         customerId ?? undefined,
       );
     },
+    onMutate: () => {
+      setErrorMsg(null);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [...studioQueries.all(), 'v2-tools'] });
       queryClient.invalidateQueries({ queryKey: [...studioQueries.all(), 'resources'] });
       onClose();
     },
-    onError: (err: any) => {
-      setErrorMsg(err?.message || 'Failed to save Tool');
+    onError: (err: unknown) => {
+      setErrorMsg(formatApiError(err, 'Failed to save Tool'));
     },
   });
 
@@ -316,7 +353,7 @@ export default function StudioV2ToolDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[1px]"
+      className={`fixed inset-0 ${zIndexClass} flex justify-end ${backdropClassName}`}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -351,12 +388,6 @@ export default function StudioV2ToolDrawer({
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
-          {errorMsg && (
-            <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-              {errorMsg}
-            </div>
-          )}
-
           {/* 1. Parent Resource */}
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-foreground">1. Parent Tier-1 Resource</label>
@@ -377,7 +408,18 @@ export default function StudioV2ToolDrawer({
                 <Lock className="h-3 w-3 shrink-0" />
                 <span>
                   Inheriting locked <code className="font-mono">system_properties</code> live from{' '}
-                  <strong className="text-foreground">{parentResource.slug}</strong> (secrets hidden).
+                  {onOpenParentResource ? (
+                    <button
+                      type="button"
+                      onClick={() => onOpenParentResource(parentResource.id)}
+                      className="font-semibold font-mono text-primary hover:underline cursor-pointer"
+                    >
+                      {parentResource.slug}
+                    </button>
+                  ) : (
+                    <strong className="text-foreground">{parentResource.slug}</strong>
+                  )}{' '}
+                  (secrets hidden).
                 </span>
               </div>
             )}
@@ -434,16 +476,52 @@ export default function StudioV2ToolDrawer({
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-foreground">
-              Description (Read by Agents to decide when to invoke)
-            </label>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="text-xs font-semibold text-foreground">
+                Description (Read by Agents to decide when to invoke)
+              </label>
+              <div className="flex items-center gap-1.5">
+                {previousDescription !== null && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDescription(previousDescription);
+                      setPreviousDescription(null);
+                      setDescNotice(null);
+                    }}
+                    className="inline-flex items-center gap-1 rounded border border-border bg-card px-2 py-0.5 text-[11px] font-medium text-foreground hover:bg-muted cursor-pointer"
+                  >
+                    <Undo2 className="h-3 w-3" /> Undo
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={rephraseDescriptionMutation.isPending}
+                  onClick={() => rephraseDescriptionMutation.mutate()}
+                  className="inline-flex items-center gap-1 rounded border border-primary/40 bg-primary/5 px-2 py-0.5 text-[11px] font-semibold text-primary hover:bg-primary/10 disabled:opacity-50 cursor-pointer"
+                >
+                  {rephraseDescriptionMutation.isPending ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <Sparkles className="h-3 w-3" />
+                  )}
+                  Rephrase with AI
+                </button>
+              </div>
+            </div>
             <textarea
-              rows={2}
+              rows={3}
               value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              onChange={(e) => {
+                setDescription(e.target.value);
+                if (descNotice) setDescNotice(null);
+              }}
               placeholder="Fetch open support tickets for a given customer ID and priority..."
               className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground"
             />
+            {descNotice && (
+              <p className="text-[11px] text-muted-foreground">{descNotice}</p>
+            )}
           </div>
 
           {/* 3. Locked Functional Config + Auto-Detected Parameters */}
@@ -669,7 +747,16 @@ export default function StudioV2ToolDrawer({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-3.5">
+        {errorMsg && (
+          <div
+            role="alert"
+            className="mx-5 mt-3 flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+          >
+            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+            <span className="break-words">{errorMsg}</span>
+          </div>
+        )}
+        <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-3.5 mt-2">
           <button
             type="button"
             onClick={onClose}

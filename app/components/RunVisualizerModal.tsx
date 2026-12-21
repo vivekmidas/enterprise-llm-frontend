@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ReactFlow,
@@ -10,13 +10,443 @@ import {
   type Edge,
   useNodesState,
   useEdgesState,
+  useReactFlow,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { CustomNode } from './reactflow/CustomNode';
 import { JsonTreeView } from './JsonTreeView';
 import { api } from '@/lib/api';
 import { traceQueries, workflowQueries } from '@/lib/queries';
+import type { AgentTraceEvent } from '@/lib/types/studio';
 import { X, Play, Square, RefreshCw, Clock, Activity, AlertCircle } from 'lucide-react';
+
+export interface AgentTraceModalPayload {
+  agent_id?: string;
+  agent_name: string;
+  trace_id?: string | null;
+  status: string;
+  user_message: string;
+  final_answer?: string;
+  llm_model?: string | null;
+  llm_mode?: 'llm' | 'deterministic_fallback';
+  total_latency_ms?: number;
+  llm_latency_ms?: number;
+  tool_latency_ms?: number;
+  token_usage?: { prompt_tokens: number; completion_tokens: number; total_tokens: number } | null;
+  trace_mode?: 'test' | 'prod_off' | 'prod_on';
+  events: AgentTraceEvent[];
+}
+
+function fmtMs(ms?: number | null): string {
+  if (ms == null || Number.isNaN(ms)) return '0ms';
+  if (ms >= 1000) return `${(ms / 1000).toFixed(2)}s`;
+  return `${Math.round(ms)}ms`;
+}
+
+function AgentGraphAutoFit({
+  nodeCount,
+  panelOpen,
+  containerRef,
+}: {
+  nodeCount: number;
+  panelOpen: boolean;
+  containerRef: React.RefObject<HTMLDivElement | null>;
+}) {
+  const { fitView } = useReactFlow();
+
+  useEffect(() => {
+    if (nodeCount === 0) return;
+    let rafId: number | null = null;
+    const scheduleFit = () => {
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        fitView({ padding: 0.12, maxZoom: 1, duration: 0 });
+      });
+    };
+
+    // Fit immediately, again once modal/drawer 200ms CSS transitions settle, and on any container resize.
+    scheduleFit();
+    const timer = window.setTimeout(scheduleFit, 220);
+
+    const el = containerRef.current;
+    let observer: ResizeObserver | null = null;
+    if (el && typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver((entries) => {
+        const rect = entries[0]?.contentRect;
+        if (rect && rect.width > 0 && rect.height > 0) {
+          scheduleFit();
+        }
+      });
+      observer.observe(el);
+    }
+
+    return () => {
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      window.clearTimeout(timer);
+      observer?.disconnect();
+    };
+  }, [fitView, nodeCount, panelOpen, containerRef]);
+
+  return null;
+}
+
+function buildAgentTraceGraph(payload: AgentTraceModalPayload): {
+  nodes: Node[];
+  edges: Edge[];
+  nodeMap: Record<string, any>;
+  defaultNodeId: string | null;
+} {
+  const nodes: Node[] = [];
+  const edges: Edge[] = [];
+  const nodeMap: Record<string, any> = {};
+  const centerX = 24;
+  let y = 20;
+  let prevNodeId: string | null = null;
+  let defaultNodeId: string | null = null;
+
+  const pushEdge = (source: string, target: string) => {
+    edges.push({
+      id: `e-${source}-${target}`,
+      source,
+      target,
+      type: 'smoothstep',
+      style: { stroke: 'var(--border)', strokeWidth: 1.5 },
+    });
+  };
+
+  // 1. User Input node
+  const inputId = 'agent-input';
+  nodes.push({
+    id: inputId,
+    type: 'default',
+    position: { x: centerX + 20, y },
+    style: {
+      width: 320,
+      borderRadius: 12,
+      border: '1px solid var(--border)',
+      background: 'var(--card)',
+      color: 'var(--foreground)',
+      padding: 10,
+      textAlign: 'left',
+      fontSize: 12,
+    },
+    data: {
+      label: (
+        <div className="space-y-1 text-left">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+              USER INPUT
+            </span>
+            <span className="font-mono text-[11px] text-muted-foreground">t+0ms</span>
+          </div>
+          <div className="text-xs font-semibold truncate">&ldquo;{payload.user_message}&rdquo;</div>
+        </div>
+      ),
+    },
+  });
+  nodeMap[inputId] = {
+    id: inputId,
+    kind: 'input',
+    title: 'USER INPUT',
+    subtitle: `seq 0 · t+0ms · mode: ${payload.trace_mode || 'test'}`,
+    status: 'OK',
+    latency_ms: 0,
+    detailsLabel: 'Incoming Message',
+    detailsContent: { message: payload.user_message },
+    event: null,
+  };
+  prevNodeId = inputId;
+  y += 96;
+
+  // 2. Group consecutive tool events by iteration into dashed Sequential Execution frames
+  const events = payload.events || [];
+  let i = 0;
+  let llmCount = 0;
+
+  while (i < events.length) {
+    const ev = events[i];
+    const isToolKind =
+      ev.kind === 'tool_call' || ev.kind === 'hitl_pause' || ev.kind === 'tool_skipped';
+
+    if (isToolKind) {
+      const iter = ev.iteration;
+      const batch: AgentTraceEvent[] = [];
+      while (
+        i < events.length &&
+        events[i].iteration === iter &&
+        (events[i].kind === 'tool_call' ||
+          events[i].kind === 'hitl_pause' ||
+          events[i].kind === 'tool_skipped')
+      ) {
+        batch.push(events[i]);
+        i += 1;
+      }
+
+      const groupId = `iter-seq-${iter}-${batch[0].seq}`;
+      const groupHeight = 44 + batch.length * 76 + (batch.length - 1) * 20;
+      nodes.push({
+        id: groupId,
+        type: 'group',
+        position: { x: centerX - 10, y },
+        selectable: false,
+        draggable: false,
+        style: {
+          width: 380,
+          height: groupHeight,
+          borderRadius: 12,
+          border: '1px dashed var(--border)',
+          background: 'rgba(148, 163, 184, 0.06)',
+          padding: 0,
+        },
+        data: { label: '' },
+      });
+
+      const headerId = `${groupId}-header`;
+      nodes.push({
+        id: headerId,
+        type: 'default',
+        parentId: groupId,
+        extent: 'parent',
+        position: { x: 12, y: 8 },
+        selectable: false,
+        draggable: false,
+        style: {
+          width: 356,
+          background: 'transparent',
+          border: 'none',
+          padding: 0,
+          boxShadow: 'none',
+          fontSize: 11,
+        },
+        data: {
+          label: (
+            <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+              <span className="font-semibold">Iteration {iter} · Sequential Execution</span>
+              <span className="font-mono">{batch.length} {batch.length === 1 ? 'call' : 'calls'}</span>
+            </div>
+          ),
+        },
+      });
+
+      let innerY = 34;
+      for (const tev of batch) {
+        const nid = `ev-${tev.seq}`;
+        const isWarn = tev.status === 'PAUSED_HITL' || tev.status === 'SKIPPED';
+        const isErr = tev.status === 'ERROR';
+        const accent = isErr
+          ? 'text-rose-600 dark:text-rose-400'
+          : isWarn
+            ? 'text-amber-600 dark:text-amber-400'
+            : 'text-emerald-600 dark:text-emerald-400';
+        const borderColor = isErr
+          ? 'rgba(244,63,94,0.6)'
+          : isWarn
+            ? 'rgba(245,158,11,0.6)'
+            : 'rgba(16,185,129,0.55)';
+        const statusLabel = tev.status === 'COMPLETED' ? 'OK' : tev.status === 'PAUSED_HITL' ? 'HITL' : tev.status;
+        const pinnedKeys = tev.metadata?.pinned_params
+          ? Object.keys(tev.metadata.pinned_params).length
+          : 0;
+        const versionTag = tev.metadata?.version ? `v${tev.metadata.version}` : tev.kind.toUpperCase();
+
+        nodes.push({
+          id: nid,
+          type: 'default',
+          parentId: groupId,
+          extent: 'parent',
+          position: { x: 12, y: innerY },
+          style: {
+            width: 356,
+            borderRadius: 12,
+            border: `1.5px solid ${borderColor}`,
+            background: 'var(--card)',
+            color: 'var(--foreground)',
+            padding: 10,
+            textAlign: 'left',
+            fontSize: 12,
+          },
+          data: {
+            label: (
+              <div className="space-y-1 text-left">
+                <div className="flex items-center justify-between gap-2">
+                  <span className={`text-xs font-bold truncate ${accent}`}>
+                    #{tev.seq} · {tev.kind === 'hitl_pause' ? 'HITL' : tev.kind === 'tool_skipped' ? 'SKIPPED' : 'TOOL'} · {tev.name}
+                  </span>
+                  <span className={`text-[11px] font-bold shrink-0 ${accent}`}>{statusLabel}</span>
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-muted-foreground font-mono">
+                  <span>{versionTag}{pinnedKeys > 0 ? ` · ${pinnedKeys} pinned` : ''}</span>
+                  <span>{fmtMs(tev.latency_ms)}</span>
+                </div>
+              </div>
+            ),
+          },
+        });
+        nodeMap[nid] = {
+          id: nid,
+          kind: 'tool',
+          title: `${tev.kind === 'hitl_pause' ? 'HITL' : tev.kind === 'tool_skipped' ? 'SKIPPED' : 'TOOL'} · ${tev.name}`,
+          subtitle: `seq ${tev.seq} · iteration ${tev.iteration}${tev.metadata?.version ? ` · v${tev.metadata.version}` : ''} · ${fmtMs(tev.latency_ms)}`,
+          status: statusLabel,
+          latency_ms: tev.latency_ms,
+          error: tev.error,
+          event: tev,
+        };
+        if (prevNodeId) pushEdge(prevNodeId, nid);
+        prevNodeId = nid;
+        innerY += 96;
+      }
+
+      y += groupHeight + 34;
+      continue;
+    }
+
+    // LLM call or Fallback node
+    i += 1;
+    const nid = `ev-${ev.seq}`;
+    const isLlm = ev.kind === 'llm_call';
+    if (isLlm) llmCount += 1;
+    if (isLlm && !defaultNodeId) defaultNodeId = nid;
+
+    const isErr = ev.status === 'ERROR';
+    const isFallback = ev.kind === 'fallback';
+    const borderColor = isErr
+      ? 'rgba(244,63,94,0.6)'
+      : isFallback
+        ? 'rgba(245,158,11,0.6)'
+        : 'rgba(59,130,246,0.55)';
+    const accent = isErr
+      ? 'text-rose-600 dark:text-rose-400'
+      : isFallback
+        ? 'text-amber-600 dark:text-amber-400'
+        : 'text-primary';
+    const emittedCalls = Array.isArray(ev.output?.tool_calls) ? ev.output.tool_calls : [];
+    const totalTok = ev.tokens?.total_tokens;
+    const statusLabel = ev.status === 'COMPLETED' ? 'OK' : ev.status;
+
+    nodes.push({
+      id: nid,
+      type: 'default',
+      position: { x: centerX, y },
+      style: {
+        width: 360,
+        borderRadius: 12,
+        border: `1.5px solid ${borderColor}`,
+        background: 'var(--card)',
+        color: 'var(--foreground)',
+        padding: 10,
+        textAlign: 'left',
+        fontSize: 12,
+      },
+      data: {
+        label: (
+          <div className="space-y-1.5 text-left">
+            <div className="flex items-center justify-between gap-2">
+              <span className={`text-xs font-bold truncate ${accent}`}>
+                {isLlm ? `● LLM CALL #${llmCount} · ${ev.name}` : `⚠ FALLBACK · ${ev.name}`}
+              </span>
+              <span className="font-mono text-[11px] text-muted-foreground shrink-0">
+                {fmtMs(ev.latency_ms)}{totalTok ? ` · ${totalTok} tok` : ''}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-1 text-[11px]">
+              {isLlm && (
+                <span className="px-1.5 py-0.5 rounded border border-primary/30 bg-primary/10 text-primary font-medium">
+                  {ev.reasoning ? 'Reasoning captured' : payload.trace_mode === 'prod_off' ? 'Prompt hidden' : 'No reasoning'}
+                </span>
+              )}
+              {emittedCalls.slice(0, 3).map((tc: any, idx: number) => (
+                <span
+                  key={idx}
+                  className="px-1.5 py-0.5 rounded border border-border bg-muted/60 font-mono text-[10px]"
+                >
+                  → {tc.name}
+                </span>
+              ))}
+              {emittedCalls.length > 3 && (
+                <span className="text-[10px] text-muted-foreground">+{emittedCalls.length - 3} more</span>
+              )}
+              {!isLlm && ev.error && (
+                <span className="text-amber-600 dark:text-amber-400 truncate max-w-[320px]">{ev.error}</span>
+              )}
+            </div>
+          </div>
+        ),
+      },
+    });
+    nodeMap[nid] = {
+      id: nid,
+      kind: isLlm ? 'llm' : 'fallback',
+      title: isLlm ? `LLM CALL #${llmCount} · ${ev.name}` : `FALLBACK · ${ev.name}`,
+      subtitle: `seq ${ev.seq} · iteration ${ev.iteration} · ${fmtMs(ev.latency_ms)}${ev.tokens?.prompt_tokens != null ? ` · ${ev.tokens.prompt_tokens} in / ${ev.tokens.completion_tokens ?? 0} out tok` : ''}`,
+      status: statusLabel,
+      latency_ms: ev.latency_ms,
+      error: ev.error,
+      event: ev,
+    };
+    if (prevNodeId) pushEdge(prevNodeId, nid);
+    prevNodeId = nid;
+    y += 108;
+  }
+
+  // 3. Final Answer / Failure node
+  const outId = 'agent-output';
+  const isRunError = payload.status === 'ERROR';
+  const isRunHitl = payload.status === 'PAUSED_HITL';
+  const outBorder = isRunError
+    ? 'rgba(244,63,94,0.6)'
+    : isRunHitl
+      ? 'rgba(245,158,11,0.6)'
+      : 'rgba(16,185,129,0.5)';
+  const outText = isRunError
+    ? 'text-rose-600 dark:text-rose-400'
+    : isRunHitl
+      ? 'text-amber-600 dark:text-amber-400'
+      : 'text-emerald-600 dark:text-emerald-400';
+  nodes.push({
+    id: outId,
+    type: 'default',
+    position: { x: centerX + 20, y },
+    style: {
+      width: 320,
+      borderRadius: 12,
+      border: `1.5px solid ${outBorder}`,
+      background: 'var(--card)',
+      color: 'var(--foreground)',
+      padding: 10,
+      textAlign: 'left',
+      fontSize: 12,
+    },
+    data: {
+      label: (
+        <div className="space-y-1 text-left">
+          <div className="flex items-center justify-between gap-2">
+            <span className={`text-[11px] font-bold uppercase tracking-wide ${outText}`}>
+              {isRunError ? 'RUN FAILED' : isRunHitl ? 'PAUSED FOR HITL' : 'FINAL ANSWER'}
+            </span>
+            <span className="font-mono text-[11px] text-muted-foreground">{fmtMs(payload.total_latency_ms)}</span>
+          </div>
+          <div className="text-xs truncate">{payload.final_answer || 'Completed.'}</div>
+        </div>
+      ),
+    },
+  });
+  nodeMap[outId] = {
+    id: outId,
+    kind: 'output',
+    title: isRunError ? 'RUN FAILED' : isRunHitl ? 'PAUSED FOR HITL' : 'FINAL ANSWER',
+    subtitle: `total ${fmtMs(payload.total_latency_ms)} · status: ${payload.status}`,
+    status: payload.status === 'COMPLETED' ? 'OK' : payload.status === 'PAUSED_HITL' ? 'HITL' : payload.status,
+    latency_ms: payload.total_latency_ms || 0,
+    error: isRunError ? payload.final_answer : null,
+    detailsLabel: isRunError ? 'Failure Message' : 'Response Delivered',
+    detailsContent: payload.final_answer || '',
+    event: null,
+  };
+  if (prevNodeId) pushEdge(prevNodeId, outId);
+
+  return { nodes, edges, nodeMap, defaultNodeId: defaultNodeId || inputId };
+}
 
 const nodeTypes = {
   custom: CustomNode,
@@ -56,40 +486,72 @@ const getNodeExecution = (t: any, nodeId: string) => {
 };
 
 interface RunVisualizerModalProps {
-  trace: any;
+  trace?: any;
+  agentTrace?: AgentTraceModalPayload | null;
   isOpen?: boolean;
   onClose: () => void;
 }
 
 export default function RunVisualizerModal({
   trace: initialTrace,
+  agentTrace,
   isOpen,
   onClose,
 }: RunVisualizerModalProps) {
+  const isAgentMode = Boolean(agentTrace);
   const queryClient = useQueryClient();
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const [selectedNode, setSelectedNode] = useState<any | null>(null);
+  const [agentNodeMap, setAgentNodeMap] = useState<Record<string, any>>({});
+  const [inspectorTab, setInspectorTab] = useState<'details' | 'prompt' | 'reasoning' | 'raw'>('details');
+  const canvasRef = useRef<HTMLDivElement | null>(null);
 
-  // Fetch cached workflow graph definition
-  const workflowQuery = useQuery(workflowQueries.detail(initialTrace?.workflow_id));
+  // Fetch cached workflow graph definition (disabled in agent trace mode)
+  const workflowQuery = useQuery({
+    ...workflowQueries.detail(initialTrace?.workflow_id),
+    enabled: !isAgentMode && Boolean(initialTrace?.workflow_id),
+  });
 
   // Poll live trace details via TanStack Query; stops automatically when no longer running
   const traceQuery = useQuery({
     ...traceQueries.detail(initialTrace?.trace_id),
+    enabled: !isAgentMode && Boolean(initialTrace?.trace_id),
     initialData: initialTrace,
     refetchInterval: (query) => (query.state.data?.status === 'running' ? 1500 : false),
     refetchIntervalInBackground: false,
   });
 
   const trace = traceQuery.data ?? initialTrace;
-  const loading = workflowQuery.isPending;
-  const error = workflowQuery.isError
+  const loading = !isAgentMode && workflowQuery.isPending;
+  const error = !isAgentMode && workflowQuery.isError
     ? workflowQuery.error?.message || 'Failed to initialize execution visualizer'
     : null;
 
+  // Build synthetic sequential graph when opened in no-graph Agent Trace mode
+  useEffect(() => {
+    if (!agentTrace) return;
+    const built = buildAgentTraceGraph(agentTrace);
+    setNodes(built.nodes);
+    setEdges(built.edges);
+    setAgentNodeMap(built.nodeMap);
+    // Auto-focus first failure/HITL/skipped node so failure cases jump straight out
+    const firstIssueEvent = (agentTrace.events || []).find(
+      (ev) => ev.status === 'ERROR' || ev.status === 'PAUSED_HITL' || ev.status === 'SKIPPED',
+    );
+    const focusId =
+      firstIssueEvent && built.nodeMap[`ev-${firstIssueEvent.seq}`]
+        ? `ev-${firstIssueEvent.seq}`
+        : built.defaultNodeId;
+    if (focusId && built.nodeMap[focusId]) {
+      setSelectedNode(built.nodeMap[focusId]);
+    }
+    setInspectorTab('details');
+  }, [agentTrace, setNodes, setEdges]);
+
   // Map workflow structure + latest trace execution status onto ReactFlow nodes/edges
   useEffect(() => {
+    if (isAgentMode) return;
     const workflowData = workflowQuery.data;
     if (!workflowData) return;
 
@@ -114,7 +576,7 @@ export default function RunVisualizerModal({
 
     setNodes(mappedNodes);
     setEdges(workflowData.edges || []);
-  }, [workflowQuery.data, trace, setNodes, setEdges]);
+  }, [isAgentMode, workflowQuery.data, trace, setNodes, setEdges]);
 
   // Stop running workflow execution and immediately revalidate trace state
   const stopExecutionMutation = useMutation({
@@ -150,6 +612,11 @@ export default function RunVisualizerModal({
 
   // Node click selection for inspection drawer
   const onNodeClick = (_: any, node: Node) => {
+    if (isAgentMode) {
+      const mapped = agentNodeMap[node.id];
+      if (mapped) setSelectedNode(mapped);
+      return;
+    }
     const nodeEntry = getNodeEntry(trace, node.id) || {};
     const nodeMeta = nodeEntry.metadata || {};
     setSelectedNode({
@@ -165,46 +632,71 @@ export default function RunVisualizerModal({
     });
   };
 
+  const modalTitle = isAgentMode
+    ? agentTrace!.agent_name
+    : trace?.workflow_name || trace?.workflow_id || 'Execution';
+  const modalStatus = isAgentMode ? agentTrace!.status : trace?.status || 'idle';
+  const modalTraceId = isAgentMode ? agentTrace!.trace_id || 'in-memory' : trace?.trace_id;
+  const agentModeBadge =
+    agentTrace?.trace_mode === 'prod_off'
+      ? { label: 'PROD · TRACE OFF', cls: 'border-border bg-card text-muted-foreground' }
+      : agentTrace?.trace_mode === 'prod_on'
+        ? { label: 'PROD · ADMIN OVERRIDE ON', cls: 'border-amber-500/40 bg-amber-500/15 text-amber-600 dark:text-amber-400' }
+        : { label: 'TEST · FULL TRACE', cls: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' };
+
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`Observability Visualizer: ${trace.workflow_name || trace.workflow_id}`}
+      aria-label={`Observability Visualizer: ${modalTitle}`}
       className="fixed inset-0 z-50 flex items-center justify-center bg-inverse-surface/70 backdrop-blur-sm p-3 sm:p-6"
     >
       <div className="relative flex flex-col w-full h-full max-w-6xl bg-card text-card-foreground border border-border rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
         {/* Modal Header */}
-        <div className="flex items-center justify-between border-b border-border px-4 sm:px-6 py-4 bg-surface-container">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-primary/10 text-primary">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 sm:px-6 py-4 bg-surface-container">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="p-2 rounded-lg bg-primary/10 text-primary shrink-0">
               <Activity className="h-5 w-5" aria-hidden="true" />
             </div>
-            <div>
-              <h2 className="text-base font-bold text-card-foreground">
-                Observability Visualizer: {trace.workflow_name || trace.workflow_id}
-              </h2>
-              <p className="text-xs text-muted-foreground font-mono">Trace ID: {trace.trace_id}</p>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-base font-bold text-card-foreground truncate">
+                  Observability Visualizer: {modalTitle}
+                </h2>
+                {isAgentMode && (
+                  <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${agentModeBadge.cls}`}>
+                    {agentModeBadge.label}
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-muted-foreground font-mono truncate">
+                {isAgentMode
+                  ? `trace_id: ${modalTraceId}${agentTrace!.llm_model ? ` · ${agentTrace!.llm_model}` : ''} · Total ${fmtMs(agentTrace!.total_latency_ms)} (LLM ${fmtMs(agentTrace!.llm_latency_ms)} · Tools ${fmtMs(agentTrace!.tool_latency_ms)})${agentTrace!.token_usage?.total_tokens ? ` · ${agentTrace!.token_usage.total_tokens} tok` : ''}`
+                  : `Trace ID: ${modalTraceId}`}
+              </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 shrink-0">
             {/* Status Indicator */}
             <span
               className={`px-3 py-1 rounded-full text-xs font-bold uppercase border ${
-                trace.status === 'running'
+                modalStatus === 'running'
                   ? 'bg-blue-50 text-primary border-blue-200 animate-pulse'
-                  : trace.status === 'stopped'
+                  : modalStatus === 'stopped'
                     ? 'bg-gray-100 text-gray-600 border-gray-300'
-                    : trace.status === 'failure' || trace.status === 'failed'
-                      ? 'bg-rose-50 text-rose-600 border-rose-200'
-                      : 'bg-emerald-50 text-emerald-600 border-emerald-200'
+                    : modalStatus === 'PAUSED_HITL'
+                      ? 'bg-amber-50 text-amber-700 border-amber-200'
+                      : modalStatus === 'failure' || modalStatus === 'failed' || modalStatus === 'ERROR'
+                        ? 'bg-rose-50 text-rose-600 border-rose-200'
+                        : 'bg-emerald-50 text-emerald-600 border-emerald-200'
               }`}
             >
-              {trace.status}
+              {modalStatus}
             </span>
 
             {/* Action buttons */}
-            {trace.status === 'running' && (
+            {!isAgentMode && modalStatus === 'running' && (
               <button
                 onClick={handleStopExecution}
                 disabled={isStopping}
@@ -244,7 +736,7 @@ export default function RunVisualizerModal({
           ) : (
             <div className="flex w-full h-full relative">
               {/* ReactFlow Canvas */}
-              <div className="flex-1 h-full relative">
+              <div ref={canvasRef} className="flex-1 min-w-0 h-full relative overflow-hidden">
                 <ReactFlow
                   nodes={nodes}
                   edges={edges}
@@ -257,16 +749,261 @@ export default function RunVisualizerModal({
                   edgesFocusable={false}
                   elementsSelectable={true}
                   fitView
+                  fitViewOptions={{ padding: 0.12, maxZoom: 1 }}
                   minZoom={0.2}
                   maxZoom={1.5}
                 >
+                  {isAgentMode && (
+                    <AgentGraphAutoFit
+                      nodeCount={nodes.length}
+                      panelOpen={Boolean(selectedNode)}
+                      containerRef={canvasRef}
+                    />
+                  )}
                   <Background color="#cbd5e1" gap={16} size={1} />
                   <Controls className="!bg-white !border-gray-200 !shadow-md" />
                 </ReactFlow>
               </div>
 
               {/* Node Inspector side Drawer */}
-              {selectedNode && (
+              {selectedNode && isAgentMode && (
+                <div className="w-[420px] shrink-0 max-w-full border-l border-border bg-card h-full shadow-2xl flex flex-col animate-in slide-in-from-right duration-200">
+                  <div className="flex items-center justify-between border-b border-border px-4 py-3 bg-surface-container">
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-bold text-foreground truncate">
+                        {selectedNode.title}
+                      </h3>
+                      <span className="text-[11px] text-muted-foreground font-mono block truncate">
+                        {selectedNode.subtitle}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span
+                        className={`px-2 py-0.5 rounded text-[11px] font-bold border ${
+                          selectedNode.status === 'ERROR'
+                            ? 'border-rose-500/40 bg-rose-500/10 text-rose-600 dark:text-rose-400'
+                            : selectedNode.status === 'HITL' ||
+                                selectedNode.status === 'PAUSED_HITL' ||
+                                selectedNode.status === 'SKIPPED'
+                              ? 'border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                              : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                        }`}
+                      >
+                        {selectedNode.status}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedNode(null)}
+                        className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* 4 Inspector Tabs (matches approved mockup) */}
+                  <div className="flex border-b border-border px-3 gap-1 overflow-x-auto whitespace-nowrap bg-muted/20">
+                    {([
+                      ['details', 'Details'],
+                      ['prompt', 'Prompt & Specs'],
+                      ['reasoning', 'Reasoning'],
+                      ['raw', 'Raw JSON'],
+                    ] as const).map(([id, label]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => setInspectorTab(id)}
+                        className={`px-3 py-2 text-xs font-semibold border-b-2 cursor-pointer transition-colors ${
+                          inspectorTab === id
+                            ? 'border-primary text-primary'
+                            : 'border-transparent text-muted-foreground hover:text-foreground'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
+                    {selectedNode.error && (
+                      <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-lg text-xs">
+                        <span className="text-rose-600 dark:text-rose-400 font-bold uppercase tracking-wider block mb-1">
+                          Error Details
+                        </span>
+                        <p className="text-rose-600 dark:text-rose-300 font-mono whitespace-pre-wrap break-words">
+                          {selectedNode.error}
+                        </p>
+                      </div>
+                    )}
+
+                    {inspectorTab === 'details' && (
+                      selectedNode.kind === 'tool' ? (
+                        <>
+                          {selectedNode.event?.metadata?.pinned_params &&
+                            Object.keys(selectedNode.event.metadata.pinned_params).length > 0 && (
+                              <div className="rounded-lg border border-border bg-muted/30 overflow-hidden">
+                                <div className="px-3 py-1.5 border-b border-border font-semibold text-muted-foreground">
+                                  Pinned Inputs (agent_locked_inputs — overrides LLM)
+                                </div>
+                                <div className="p-3 space-y-1 font-mono text-xs">
+                                  {Object.entries(selectedNode.event.metadata.pinned_params).map(([k, v]) => (
+                                    <div key={k} className="break-all">
+                                      <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 font-semibold mr-1.5">
+                                        PINNED
+                                      </span>
+                                      {k}: <span className="text-muted-foreground">{String(v)}</span>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          <div className="rounded-lg border border-border bg-muted/30 overflow-hidden">
+                            <div className="px-3 py-1.5 border-b border-border font-semibold text-muted-foreground">
+                              Resolved Inputs
+                            </div>
+                            <div className="p-3">
+                              <JsonTreeView data={selectedNode.event?.input ?? {}} />
+                            </div>
+                          </div>
+                          <div className="rounded-lg border border-border bg-muted/30 overflow-hidden">
+                            <div className="px-3 py-1.5 border-b border-border font-semibold text-muted-foreground">
+                              Tool Output
+                            </div>
+                            <div className="p-3">
+                              <JsonTreeView data={selectedNode.event?.output ?? {}} />
+                            </div>
+                          </div>
+                        </>
+                      ) : selectedNode.kind === 'llm' ? (
+                        <>
+                          {selectedNode.event?.output?.content && (
+                            <div className="rounded-lg border border-border bg-muted/30 overflow-hidden">
+                              <div className="px-3 py-1.5 border-b border-border font-semibold text-muted-foreground">
+                                Assistant Reply
+                              </div>
+                              <pre className="p-3 font-mono text-xs whitespace-pre-wrap break-words">
+                                {selectedNode.event.output.content}
+                              </pre>
+                            </div>
+                          )}
+                          <div className="rounded-lg border border-border bg-muted/30 overflow-hidden">
+                            <div className="px-3 py-1.5 border-b border-border font-semibold text-muted-foreground">
+                              Tool Calls Emitted
+                            </div>
+                            <div className="p-3">
+                              <JsonTreeView data={selectedNode.event?.output?.tool_calls ?? []} />
+                            </div>
+                          </div>
+                        </>
+                      ) : (
+                        <div className="rounded-lg border border-border bg-muted/30 overflow-hidden">
+                          <div className="px-3 py-1.5 border-b border-border font-semibold text-muted-foreground">
+                            {selectedNode.detailsLabel || 'Details'}
+                          </div>
+                          <div className="p-3">
+                            {typeof selectedNode.detailsContent === 'string' ? (
+                              <pre className="font-mono text-xs whitespace-pre-wrap break-words">
+                                {selectedNode.detailsContent}
+                              </pre>
+                            ) : (
+                              <JsonTreeView data={selectedNode.detailsContent ?? selectedNode.event ?? {}} />
+                            )}
+                          </div>
+                        </div>
+                      )
+                    )}
+
+                    {inspectorTab === 'prompt' && (
+                      agentTrace?.trace_mode === 'prod_off' ? (
+                        <div className="rounded-lg border border-border bg-muted/30 p-3 text-muted-foreground">
+                          Tenant setting <code>prod_trace_enabled</code> is <strong>false</strong>. System prompts and tool specs are never returned for default production runs.
+                        </div>
+                      ) : selectedNode.kind === 'llm' && selectedNode.event?.input?.messages ? (
+                        <>
+                          {selectedNode.event.input.system_prompt && (
+                            <div className="rounded-lg border border-border bg-muted/30 overflow-hidden">
+                              <div className="px-3 py-1.5 border-b border-border font-semibold text-muted-foreground">
+                                System Prompt &amp; Attached Context
+                              </div>
+                              <pre className="p-3 font-mono text-xs whitespace-pre-wrap break-words max-h-56 overflow-auto">
+                                {selectedNode.event.input.system_prompt}
+                              </pre>
+                            </div>
+                          )}
+                          <div className="rounded-lg border border-border bg-muted/30 overflow-hidden">
+                            <div className="px-3 py-1.5 border-b border-border font-semibold text-muted-foreground">
+                              Tool Specs Sent (pinned params stripped)
+                            </div>
+                            <div className="p-3 flex flex-wrap gap-1.5 font-mono text-[11px]">
+                              {(selectedNode.event.input.available_tools || []).map((name: string) => (
+                                <span
+                                  key={name}
+                                  className="px-2 py-0.5 rounded border border-border bg-card"
+                                >
+                                  {name}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                          <div className="rounded-lg border border-border bg-muted/30 overflow-hidden">
+                            <div className="px-3 py-1.5 border-b border-border font-semibold text-muted-foreground">
+                              Full Messages Array
+                            </div>
+                            <div className="p-3">
+                              <JsonTreeView data={selectedNode.event.input.messages} />
+                            </div>
+                          </div>
+                        </>
+                      ) : (
+                        <p className="text-muted-foreground">No LLM prompt attached to this node type.</p>
+                      )
+                    )}
+
+                    {inspectorTab === 'reasoning' && (
+                      agentTrace?.trace_mode === 'prod_off' ? (
+                        <div className="rounded-lg border border-border bg-muted/30 p-3 text-muted-foreground">
+                          Tenant setting <code>prod_reasoning_enabled</code> is <strong>false</strong>. No rationale instruction is injected on production <code>/invoke</code> calls.
+                        </div>
+                      ) : selectedNode.event?.reasoning ? (
+                        <div className="rounded-lg border border-border bg-muted/30 overflow-hidden">
+                          <div className="px-3 py-1.5 border-b border-border font-semibold text-muted-foreground">
+                            {selectedNode.event.reasoning_source === 'native_thinking'
+                              ? 'Model thinking (native field)'
+                              : selectedNode.event.reasoning_source === 'prompted_rationale'
+                                ? 'Model rationale (test prompt)'
+                                : 'Runtime note'}
+                          </div>
+                          <p className="p-3 leading-relaxed whitespace-pre-wrap break-words">
+                            {selectedNode.event.reasoning}
+                          </p>
+                        </div>
+                      ) : (
+                        <p className="text-muted-foreground">No reasoning recorded for this node.</p>
+                      )
+                    )}
+
+                    {inspectorTab === 'raw' && (
+                      <div className="rounded-lg border border-border bg-muted/30 overflow-hidden">
+                        <div className="px-3 py-1.5 border-b border-border font-semibold text-muted-foreground">
+                          Raw Trace Event
+                        </div>
+                        <div className="p-3">
+                          <JsonTreeView
+                            data={
+                              agentTrace?.trace_mode === 'prod_off'
+                                ? { title: selectedNode.title, status: selectedNode.status, redacted: true }
+                                : selectedNode.event ?? selectedNode
+                            }
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Node Inspector side Drawer (Workflow mode) */}
+              {selectedNode && !isAgentMode && (
                 <div className="w-96 border-l border-gray-200 bg-white h-full shadow-2xl flex flex-col animate-in slide-in-from-right duration-200">
                   <div className="flex items-center justify-between border-b border-border px-4 py-3 bg-gray-50">
                     <div>

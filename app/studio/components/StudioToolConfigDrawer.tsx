@@ -12,8 +12,9 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
-import { api } from '@/lib/api';
+import { api, formatApiError } from '@/lib/api';
 import { studioQueries } from '@/lib/queries';
+import { slugify } from '@/lib/utils';
 import type {
   StudioBaseToolSummary,
   StudioCategoryOption,
@@ -37,15 +38,8 @@ interface StudioToolConfigDrawerProps {
   onOpenTestDraft: (target: ToolTestTarget) => void;
 }
 
-const slugifyToolName = (raw: string): string => {
-  const cleaned = raw
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9_]+/g, '_')
-    .replace(/^_+|_+$/g, '');
-  if (!cleaned) return '';
-  return /^[a-z]/.test(cleaned) ? cleaned.slice(0, 64) : `t_${cleaned}`.slice(0, 64);
-};
+const slugifyToolName = (raw: string): string =>
+  slugify(raw, { allowHyphen: false, trimUnderscores: true, fallbackPrefix: 't_' });
 
 export default function StudioToolConfigDrawer({
   isOpen,
@@ -297,8 +291,11 @@ export default function StudioToolConfigDrawer({
       onSaved();
       onClose();
     },
-    onError: (err: any) => {
-      setFormError(err?.message || 'Failed to save Configured Tool.');
+    onMutate: () => {
+      setFormError(null);
+    },
+    onError: (err: unknown) => {
+      setFormError(formatApiError(err, 'Failed to save Configured Tool.'));
     },
   });
 
@@ -373,16 +370,6 @@ export default function StudioToolConfigDrawer({
 
         {/* Scrollable Form */}
         <div className="flex-1 overflow-y-auto p-5 space-y-6 text-xs">
-          {formError && (
-            <div
-              role="alert"
-              className="p-3.5 rounded-xl bg-error-container text-on-error-container border border-border flex items-start gap-2"
-            >
-              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
-              <span>{formError}</span>
-            </div>
-          )}
-
           {/* Section 1: Base Node, Identity, Category & Purpose */}
           <section className="space-y-4 rounded-2xl border border-border p-4 bg-secondary/30">
             <div className="font-bold uppercase tracking-wider text-muted-foreground">
@@ -877,7 +864,16 @@ export default function StudioToolConfigDrawer({
         </div>
 
         {/* Sticky Footer */}
-        <div className="px-5 py-4 border-t border-border bg-card flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+        {formError && (
+          <div
+            role="alert"
+            className="mx-5 mt-3 flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+          >
+            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+            <span className="break-words">{formError}</span>
+          </div>
+        )}
+        <div className="px-5 py-4 border-t border-border bg-card flex flex-wrap items-center justify-between gap-2.5 shrink-0 mt-2">
           <button
             type="button"
             disabled={!baseNodeName}

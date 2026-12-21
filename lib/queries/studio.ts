@@ -210,23 +210,87 @@ export const studioQueries = {
       staleTime: 15 * 1000,
     }),
 
-  v2Tools: (params: { customerId?: string | null; categoryId?: string | null; q?: string } = {}) =>
+  /* EPIC-RESOURCE-001 (v1.1.0): Anthropic/MCP Read-Only Context Resources */
+  contextResources: (params: { customerId?: string | null; sourceType?: string; q?: string; mcpOnly?: boolean } = {}) =>
+    queryOptions({
+      queryKey: [
+        ...studioQueries.all(),
+        'context-resources',
+        {
+          customerId: params.customerId ?? 'default',
+          sourceType: params.sourceType ?? 'all',
+          q: params.q ?? '',
+          mcpOnly: Boolean(params.mcpOnly),
+        },
+      ] as const,
+      queryFn: ({ signal }) =>
+        api.listContextResources(
+          {
+            customerId: params.customerId ?? undefined,
+            sourceType: params.sourceType,
+            q: params.q,
+            mcpOnly: params.mcpOnly,
+          },
+          signal,
+        ),
+      staleTime: 30 * 1000,
+      placeholderData: keepPreviousData,
+    }),
+
+  contextResourceDetail: (resourceId?: string | null, customerId?: string | null) =>
+    queryOptions({
+      queryKey: [
+        ...studioQueries.all(),
+        'context-resource-detail',
+        resourceId ?? 'none',
+        { customerId: customerId ?? 'default' },
+      ] as const,
+      queryFn: resourceId
+        ? ({ signal }) => api.getContextResource(resourceId, customerId ?? undefined, signal)
+        : skipToken,
+      staleTime: 15 * 1000,
+    }),
+
+  resourceKnowledgeBases: (customerId?: string | null) =>
+    queryOptions({
+      queryKey: [
+        ...studioQueries.all(),
+        'resource-kbs',
+        { customerId: customerId ?? 'default' },
+      ] as const,
+      queryFn: ({ signal }) => api.listResourceKnowledgeBases(customerId ?? undefined, signal),
+      staleTime: 60 * 1000,
+    }),
+
+  v2Tools: (
+    params: {
+      customerId?: string | null;
+      parentResourceId?: string | null;
+      categoryId?: string | null;
+      q?: string;
+      limit?: number;
+    } = {},
+  ) =>
     queryOptions({
       queryKey: [
         ...studioQueries.all(),
         'v2-tools',
         {
           customerId: params.customerId ?? 'default',
+          parentResourceId: params.parentResourceId ?? 'all',
           categoryId: params.categoryId ?? 'all',
           q: params.q ?? '',
+          limit: params.limit ?? 50,
         },
       ] as const,
       queryFn: ({ signal }) =>
         api.listStudioV2Tools(
           {
             customerId: params.customerId ?? undefined,
+            parentResourceId: params.parentResourceId ?? undefined,
             categoryId: params.categoryId ?? undefined,
             q: params.q,
+            limit: params.limit,
           },
           signal,
         ),

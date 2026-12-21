@@ -26,9 +26,11 @@ import { Tooltip } from '@/app/components/Tooltip';
 import { getCategory, resolveThemeColor } from '@/app/components/component-categoriees';
 import type {
   StudioBaseToolSummary,
+  TenantResourceSummary,
   TenantToolSummary,
 } from '@/lib/types/studio';
 import { useStudio } from '../context/StudioContext';
+import StudioConfigToolsDrawer from '../components/StudioConfigToolsDrawer';
 import StudioToolMcpModal, { type McpModalTool } from '../components/StudioToolMcpModal';
 import StudioToolTestDrawer, { type ToolTestTarget } from '../components/StudioToolTestDrawer';
 import StudioResourceDrawer from '../components/StudioResourceDrawer';
@@ -98,7 +100,13 @@ export default function StudioToolsPage() {
     open: boolean;
     resourceId?: string | null;
     baseNodeName?: string | null;
+    zIndexClass?: string;
+    backdropClassName?: string;
   }>({ open: false });
+  const [configToolsDrawer, setConfigToolsDrawer] = useState<{
+    open: boolean;
+    resource: TenantResourceSummary | null;
+  }>({ open: false, resource: null });
   const [v2ToolDrawer, setV2ToolDrawer] = useState<{
     open: boolean;
     toolId?: string | null;
@@ -275,10 +283,10 @@ export default function StudioToolsPage() {
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-foreground flex items-center gap-2.5">
             <Wrench className="h-6 w-6 text-success" />
-            <span>Tools &amp; MCP Catalog</span>
+            <span>Tools &amp; Node Configs</span>
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Create single-purpose Tools from entitled Base Tools, test with formatted JSON, and expose to Anthropic MCP.
+            Build bottom-up: <strong>1. Base Nodes</strong> (blueprints) → <strong>2. Node Configs</strong> (credentials &amp; settings) → <strong>3. Tools</strong> (concrete actions).
           </p>
         </div>
 
@@ -309,15 +317,15 @@ export default function StudioToolsPage() {
           <button
             type="button"
             role="tab"
-            aria-selected={subtab === 'tools'}
-            onClick={() => switchSubtab('tools')}
+            aria-selected={subtab === 'base-mcp'}
+            onClick={() => switchSubtab('base-mcp')}
             className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-              subtab === 'tools'
+              subtab === 'base-mcp'
                 ? 'bg-card text-primary shadow-xs'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
-            Tools ({v2Tools.length})
+            1. Base Nodes ({data?.base_tools_total ?? allBaseTools.length})
           </button>
           <button
             type="button"
@@ -330,20 +338,20 @@ export default function StudioToolsPage() {
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
-            Resources ({tenantResources.length})
+            2. Node Configs ({tenantResources.length})
           </button>
           <button
             type="button"
             role="tab"
-            aria-selected={subtab === 'base-mcp'}
-            onClick={() => switchSubtab('base-mcp')}
+            aria-selected={subtab === 'tools'}
+            onClick={() => switchSubtab('tools')}
             className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-              subtab === 'base-mcp'
+              subtab === 'tools'
                 ? 'bg-card text-primary shadow-xs'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
-            Base Nodes &amp; MCP ({data?.base_tools_total ?? allBaseTools.length})
+            3. Tools ({v2Tools.length})
           </button>
         </div>
 
@@ -385,10 +393,10 @@ export default function StudioToolsPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-semibold text-foreground">
-                  Tier-1 Tenant Resources ({tenantResources.length})
+                  Node Configs ({tenantResources.length})
                 </h2>
                 <p className="text-xs text-muted-foreground">
-                  Tenant-owned connections &amp; locked <code className="font-mono">system_properties</code>. Child Tools inherit live without copying credentials.
+                  Tenant settings &amp; locked <code className="font-mono">system_properties</code> (host, port, username, password, API tokens). Inherited live by Tools; hidden from MCP &amp; Agents.
                 </p>
               </div>
               {(isTenantAdmin || isSystemAdmin) && (
@@ -398,7 +406,7 @@ export default function StudioToolsPage() {
                   className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  <span>New Resource</span>
+                  <span>New Node Config</span>
                 </button>
               )}
             </div>
@@ -442,7 +450,19 @@ export default function StudioToolsPage() {
                         )}
                       </div>
                       <p className="text-xs text-muted-foreground">
-                        <code className="font-mono">{r.slug}</code> · {r.child_tool_count} child tool(s) inheriting live
+                        <code className="font-mono">{r.slug}</code> ·{' '}
+                        {r.child_tool_count > 0 ? (
+                          <button
+                            type="button"
+                            onClick={() => setConfigToolsDrawer({ open: true, resource: r })}
+                            className="font-semibold text-primary hover:underline cursor-pointer"
+                          >
+                            {r.child_tool_count} child tool(s)
+                          </button>
+                        ) : (
+                          <span>{r.child_tool_count} child tool(s)</span>
+                        )}{' '}
+                        inheriting live
                         {r.description ? ` · ${r.description}` : ''}
                       </p>
                     </div>
@@ -566,7 +586,23 @@ export default function StudioToolsPage() {
                           </span>
                         )}
                         <span className="text-xs text-muted-foreground">
-                          from <code className="font-mono text-foreground">{t.parent_resource_slug}</code>
+                          from{' '}
+                          {(isTenantAdmin || isSystemAdmin) && t.parent_resource_id ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setResourceDrawer({
+                                  open: true,
+                                  resourceId: t.parent_resource_id,
+                                })
+                              }
+                              className="font-mono font-medium text-primary hover:underline cursor-pointer"
+                            >
+                              {t.parent_resource_slug}
+                            </button>
+                          ) : (
+                            <code className="font-mono text-foreground">{t.parent_resource_slug}</code>
+                          )}
                         </span>
                       </div>
                       {t.description && <p className="text-xs text-muted-foreground">{t.description}</p>}
@@ -823,10 +859,10 @@ export default function StudioToolsPage() {
                                   onClick={() => setResourceDrawer({ open: true, baseNodeName: tool.name })}
                                   title={
                                     isTriggerNode
-                                      ? 'Trigger nodes cannot be converted into Resources'
+                                      ? 'Trigger nodes cannot be converted into Configs'
                                       : !(isSystemAdmin || isTenantAdmin)
-                                        ? 'Only Tenant Admins can create Tier-1 Resources'
-                                        : 'Create a Tier-1 Resource from this Base Node'
+                                        ? 'Only Tenant Admins can create Tier-1 Configs'
+                                        : 'Create a Tier-1 Config from this Base Node'
                                   }
                                   className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold ${
                                     allowCreate && (isSystemAdmin || isTenantAdmin)
@@ -835,7 +871,7 @@ export default function StudioToolsPage() {
                                   }`}
                                 >
                                   <Plus className="h-3.5 w-3.5" />
-                                  Create Resource
+                                  Create Config
                                 </button>
                                 {(isSystemAdmin || isTenantAdmin) && (
                                   <Link
@@ -1111,7 +1147,36 @@ export default function StudioToolsPage() {
       {/* Anthropic MCP JSON & Endpoint Copy Modal */}
       <StudioToolMcpModal tool={mcpModalTool} onClose={() => setMcpModalTool(null)} />
 
-      {/* EPIC-RESOURCE-001 (Phase A): Tier-1 Resource & Tier-2 Versioned Tool Drawers */}
+      {/* EPIC-RESOURCE-001 (Phase A): Tier-1 Resource, Child Tools & Tier-2 Versioned Tool Drawers */}
+      <StudioConfigToolsDrawer
+        open={configToolsDrawer.open}
+        resource={configToolsDrawer.resource}
+        customerId={selectedCustomerId}
+        canCreate={canCreate}
+        canEditResource={isTenantAdmin || isSystemAdmin}
+        onClose={() => setConfigToolsDrawer({ open: false, resource: null })}
+        onSelectTool={(tool) =>
+          setV2ToolDrawer({
+            open: true,
+            toolId: tool.id,
+            parentResourceId: tool.parent_resource_id,
+          })
+        }
+        onCreateTool={(parentResourceId) =>
+          setV2ToolDrawer({
+            open: true,
+            parentResourceId,
+          })
+        }
+        onEditResource={(resourceId) =>
+          setResourceDrawer({
+            open: true,
+            resourceId,
+            zIndexClass: 'z-[60]',
+            backdropClassName: 'bg-black/25',
+          })
+        }
+      />
       <StudioResourceDrawer
         open={resourceDrawer.open}
         onClose={() => setResourceDrawer({ open: false })}
@@ -1120,6 +1185,8 @@ export default function StudioToolsPage() {
         baseTools={allBaseTools}
         categories={categories}
         customerId={selectedCustomerId}
+        zIndexClass={resourceDrawer.zIndexClass}
+        backdropClassName={resourceDrawer.backdropClassName}
       />
       <StudioV2ToolDrawer
         open={v2ToolDrawer.open}
@@ -1130,6 +1197,19 @@ export default function StudioToolsPage() {
         categories={categories}
         isAdmin={isTenantAdmin || isSystemAdmin}
         customerId={selectedCustomerId}
+        zIndexClass={configToolsDrawer.open ? 'z-[60]' : 'z-50'}
+        backdropClassName={configToolsDrawer.open ? 'bg-black/25' : undefined}
+        onOpenParentResource={
+          isTenantAdmin || isSystemAdmin
+            ? (resourceId) =>
+                setResourceDrawer({
+                  open: true,
+                  resourceId,
+                  zIndexClass: configToolsDrawer.open ? 'z-[70]' : 'z-[60]',
+                  backdropClassName: 'bg-black/25',
+                })
+            : undefined
+        }
       />
     </div>
   );

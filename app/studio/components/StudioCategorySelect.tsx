@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Check, Loader2, Plus, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { studioQueries } from '@/lib/queries';
+import { slugify } from '@/lib/utils';
 import type { StudioCategoryOption } from '@/lib/types/studio';
 
 interface StudioCategorySelectProps {
@@ -17,12 +18,12 @@ interface StudioCategorySelectProps {
 }
 
 const slugifyGroup = (text: string) =>
-  text
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9_]+/g, '_')
-    .replace(/^_+|_+$/g, '')
-    .slice(0, 48);
+  slugify(text, {
+    allowHyphen: false,
+    requireLeadingLetter: false,
+    trimUnderscores: true,
+    maxLength: 48,
+  });
 
 /**
  * Functional Category dropdown with inline "+ New" creator for Admins.
