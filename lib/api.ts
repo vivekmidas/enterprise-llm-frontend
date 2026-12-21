@@ -2379,12 +2379,14 @@ export const api = {
      ============================================================================ */
 
   listStudioResources: async (
-    params: { customerId?: string; resourceMode?: string; q?: string; limit?: number; offset?: number } = {},
+    params: { customerId?: string; resourceMode?: string; categoryId?: string; baseNodeName?: string; q?: string; limit?: number; offset?: number } = {},
     signal?: AbortSignal,
   ): Promise<TenantResourceListResponse> => {
     const qs = new URLSearchParams();
     if (params.customerId) qs.set('customer_id', params.customerId);
     if (params.resourceMode) qs.set('resource_mode', params.resourceMode);
+    if (params.categoryId) qs.set('category_id', params.categoryId);
+    if (params.baseNodeName) qs.set('base_node_name', params.baseNodeName);
     if (params.q) qs.set('q', params.q);
     if (params.limit != null) qs.set('limit', String(params.limit));
     if (params.offset != null) qs.set('offset', String(params.offset));
@@ -2547,13 +2549,14 @@ export const api = {
   },
 
   listStudioV2Tools: async (
-    params: { customerId?: string; parentResourceId?: string; categoryId?: string; lifecycleStatus?: string; q?: string; limit?: number; offset?: number } = {},
+    params: { customerId?: string; parentResourceId?: string; categoryId?: string; baseNodeName?: string; lifecycleStatus?: string; q?: string; limit?: number; offset?: number } = {},
     signal?: AbortSignal,
   ): Promise<TenantToolListResponse> => {
     const qs = new URLSearchParams();
     if (params.customerId) qs.set('customer_id', params.customerId);
     if (params.parentResourceId) qs.set('parent_resource_id', params.parentResourceId);
     if (params.categoryId) qs.set('category_id', params.categoryId);
+    if (params.baseNodeName) qs.set('base_node_name', params.baseNodeName);
     if (params.lifecycleStatus) qs.set('lifecycle_status', params.lifecycleStatus);
     if (params.q) qs.set('q', params.q);
     if (params.limit != null) qs.set('limit', String(params.limit));

@@ -172,7 +172,15 @@ export const studioQueries = {
     }),
 
   /* EPIC-RESOURCE-001 (Phase A): Tier-1 Resources & Tier-2 Versioned Tools */
-  resources: (params: { customerId?: string | null; resourceMode?: string; q?: string } = {}) =>
+  resources: (
+    params: {
+      customerId?: string | null;
+      resourceMode?: string;
+      categoryId?: string | null;
+      baseNodeName?: string | null;
+      q?: string;
+    } = {},
+  ) =>
     queryOptions({
       queryKey: [
         ...studioQueries.all(),
@@ -180,6 +188,8 @@ export const studioQueries = {
         {
           customerId: params.customerId ?? 'default',
           resourceMode: params.resourceMode ?? 'all',
+          categoryId: params.categoryId ?? 'all',
+          baseNodeName: params.baseNodeName ?? 'all',
           q: params.q ?? '',
         },
       ] as const,
@@ -188,6 +198,8 @@ export const studioQueries = {
           {
             customerId: params.customerId ?? undefined,
             resourceMode: params.resourceMode,
+            categoryId: params.categoryId ?? undefined,
+            baseNodeName: params.baseNodeName ?? undefined,
             q: params.q,
           },
           signal,
@@ -267,6 +279,7 @@ export const studioQueries = {
       customerId?: string | null;
       parentResourceId?: string | null;
       categoryId?: string | null;
+      baseNodeName?: string | null;
       q?: string;
       limit?: number;
     } = {},
@@ -279,6 +292,7 @@ export const studioQueries = {
           customerId: params.customerId ?? 'default',
           parentResourceId: params.parentResourceId ?? 'all',
           categoryId: params.categoryId ?? 'all',
+          baseNodeName: params.baseNodeName ?? 'all',
           q: params.q ?? '',
           limit: params.limit ?? 50,
         },
@@ -289,6 +303,7 @@ export const studioQueries = {
             customerId: params.customerId ?? undefined,
             parentResourceId: params.parentResourceId ?? undefined,
             categoryId: params.categoryId ?? undefined,
+            baseNodeName: params.baseNodeName ?? undefined,
             q: params.q,
             limit: params.limit,
           },

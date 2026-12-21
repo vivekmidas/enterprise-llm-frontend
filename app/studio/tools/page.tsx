@@ -114,6 +114,7 @@ export default function StudioToolsPage() {
   }>({ open: false });
   const [taxonomy, setTaxonomy] = useState<'all' | 'triggers' | 'models' | 'tools' | 'agents'>('all');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  const [baseNodeFilter, setBaseNodeFilter] = useState<string>('all');
   const [searchInput, setSearchInput] = useState(searchParams?.get('q') || '');
   const [debouncedSearch, setDebouncedSearch] = useState(searchParams?.get('q') || '');
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
@@ -147,12 +148,12 @@ export default function StudioToolsPage() {
     return () => clearTimeout(t);
   }, [searchInput]);
 
-  // Always load unfiltered Base Tools list for the Create Tool drawer dropdown alongside filtered query
+  // Always load unfiltered Base Tools list so dropdown options stay independent of active filters
   const allToolsQuery = useQuery(
     studioQueries.tools({
       tab: 'all',
       taxonomy: 'all',
-      q: debouncedSearch,
+      q: '',
       customerId: selectedCustomerId,
       limit: 100,
       offset: 0,
@@ -161,21 +162,86 @@ export default function StudioToolsPage() {
 
   const data = allToolsQuery.data;
   const allBaseTools = data?.base_tools ?? [];
-  const baseTools = useMemo(
-    () =>
-      allBaseTools.filter((t) => {
-        if (taxonomy !== 'all' && t.taxonomy !== taxonomy) return false;
-        if (categoryFilter !== 'all' && t.category !== categoryFilter) return false;
-        return true;
-      }),
-    [allBaseTools, taxonomy, categoryFilter],
-  );
+  const baseTools = useMemo(() => {
+    const q = debouncedSearch.toLowerCase();
+    return allBaseTools.filter((t) => {
+      if (taxonomy !== 'all' && t.taxonomy !== taxonomy) return false;
+      if (categoryFilter !== 'all' && t.category !== categoryFilter) return false;
+      if (baseNodeFilter !== 'all' && t.name !== baseNodeFilter) return false;
+      if (
+        q &&
+        !(
+          t.name.toLowerCase().includes(q) ||
+          (t.label && t.label.toLowerCase().includes(q)) ||
+          (t.description && t.description.toLowerCase().includes(q))
+        )
+      ) {
+        return false;
+      }
+      return true;
+    });
+  }, [allBaseTools, taxonomy, categoryFilter, baseNodeFilter, debouncedSearch]);
   const categories = data?.categories ?? [];
+  const baseNodeOptions = useMemo(
+    () =>
+      allBaseTools
+        .map((tool) => ({ name: tool.name, label: tool.label || tool.name }))
+        .sort((a, b) => a.label.localeCompare(b.label)),
+    [allBaseTools],
+  );
+  const selectedCategoryLabel =
+    categoryFilter !== 'all'
+      ? categories.find((c) => c.id === categoryFilter)?.label ?? categoryFilter
+      : null;
+  const selectedBaseNodeLabel =
+    baseNodeFilter !== 'all'
+      ? baseNodeOptions.find((n) => n.name === baseNodeFilter)?.label ?? baseNodeFilter
+      : null;
+  const TAXONOMY_LABELS: Record<'triggers' | 'models' | 'tools' | 'agents', string> = {
+    triggers: 'Triggers',
+    models: 'Models / LLMs',
+    tools: 'Tools',
+    agents: 'Agents & Guardrails',
+  };
+  const activeFilterChips: Array<{ key: string; label: string; onRemove: () => void }> = [];
+  if (categoryFilter !== 'all' && selectedCategoryLabel) {
+    activeFilterChips.push({
+      key: 'category',
+      label: `Category: ${selectedCategoryLabel}`,
+      onRemove: () => setCategoryFilter('all'),
+    });
+  }
+  if (baseNodeFilter !== 'all' && selectedBaseNodeLabel) {
+    activeFilterChips.push({
+      key: 'base-node',
+      label: `Base Node: ${selectedBaseNodeLabel}`,
+      onRemove: () => setBaseNodeFilter('all'),
+    });
+  }
+  if (subtab === 'base-mcp' && taxonomy !== 'all') {
+    activeFilterChips.push({
+      key: 'taxonomy',
+      label: `Taxonomy: ${TAXONOMY_LABELS[taxonomy]}`,
+      onRemove: () => setTaxonomy('all'),
+    });
+  }
+  if (debouncedSearch) {
+    activeFilterChips.push({
+      key: 'search',
+      label: `Search: "${debouncedSearch}"`,
+      onRemove: () => {
+        setSearchInput('');
+        setDebouncedSearch('');
+      },
+    });
+  }
   const mcpServers = data?.mcp_servers ?? [];
 
   const resourcesQuery = useQuery(
     studioQueries.resources({
       customerId: selectedCustomerId,
+      categoryId: categoryFilter !== 'all' ? categoryFilter : null,
+      baseNodeName: baseNodeFilter !== 'all' ? baseNodeFilter : null,
       q: debouncedSearch,
     }),
   );
@@ -183,6 +249,7 @@ export default function StudioToolsPage() {
     studioQueries.v2Tools({
       customerId: selectedCustomerId,
       categoryId: categoryFilter !== 'all' ? categoryFilter : null,
+      baseNodeName: baseNodeFilter !== 'all' ? baseNodeFilter : null,
       q: debouncedSearch,
     }),
   );
@@ -372,6 +439,22 @@ export default function StudioToolsPage() {
             </select>
           )}
 
+          {baseNodeOptions.length > 0 && (
+            <select
+              aria-label="Filter tools by base node"
+              value={baseNodeFilter}
+              onChange={(e) => setBaseNodeFilter(e.target.value)}
+              className="px-3 py-1.5 rounded-xl border border-border bg-card text-xs font-medium text-foreground outline-none focus:border-primary cursor-pointer max-w-52"
+            >
+              <option value="all">All Base Nodes</option>
+              {baseNodeOptions.map((node) => (
+                <option key={node.name} value={node.name}>
+                  {node.label}
+                </option>
+              ))}
+            </select>
+          )}
+
           <div className="relative flex-1 sm:w-60">
             <Search className="h-3.5 w-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -385,6 +468,49 @@ export default function StudioToolsPage() {
           </div>
         </div>
       </div>
+
+      {/* Removable Active Filter Chips (each filter can be removed independently) */}
+      {activeFilterChips.length > 0 && (
+        <div
+          className="flex flex-wrap items-center gap-2"
+          aria-label="Active filters"
+        >
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Filters:
+          </span>
+          {activeFilterChips.map((chip) => (
+            <span
+              key={chip.key}
+              className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary"
+            >
+              <span>{chip.label}</span>
+              <button
+                type="button"
+                onClick={chip.onRemove}
+                aria-label={`Remove ${chip.label} filter`}
+                className="rounded-full p-0.5 hover:bg-primary/20 cursor-pointer"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </span>
+          ))}
+          {activeFilterChips.length > 1 && (
+            <button
+              type="button"
+              onClick={() => {
+                setCategoryFilter('all');
+                setBaseNodeFilter('all');
+                setTaxonomy('all');
+                setSearchInput('');
+                setDebouncedSearch('');
+              }}
+              className="text-xs font-medium text-muted-foreground hover:text-foreground underline underline-offset-2 cursor-pointer ml-1"
+            >
+              Clear all
+            </button>
+          )}
+        </div>
+      )}
 
       {subtab === 'resources' ? (
         /* Sub-Tab 2: Tier-1 Tenant Resources ONLY (EPIC-RESOURCE-001) */
