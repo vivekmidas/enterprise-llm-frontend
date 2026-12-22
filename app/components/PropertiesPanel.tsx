@@ -24,14 +24,13 @@ import {
   Upload,
   FileText,
   XCircle,
-  PanelRightClose,
-  PanelRightOpen,
 } from 'lucide-react';
 import { api, getHeaders } from '@/lib/api';
 import { NodePropertyDefinition, PropertyValue, resolveSchemaEntryValue } from './component-categoriees';
 import JsonSchemaGeneratorModal from './JsonSchemaGeneratorModal';
 import ChoiceCheckboxList, { toSelectedList } from './ChoiceCheckboxList';
 import {
+  buildNodeScopedPath,
   formatNodeRefExpression,
   type UpstreamAncestorNode,
 } from '../workflow-builder/utils/upstreamAncestors';
@@ -375,6 +374,7 @@ interface JsonObjectPropertyFieldProps {
   label: string;
   fieldKey: string;
   value: any;
+  defaultValue?: any;
   isDisabled?: boolean;
   description?: string;
   handlePropertyChange: (key: string, value: any) => void;
@@ -384,10 +384,12 @@ const JsonObjectPropertyField = ({
   label,
   fieldKey,
   value,
+  defaultValue,
   isDisabled,
   description,
   handlePropertyChange,
 }: JsonObjectPropertyFieldProps) => {
+  const isArrayField = Array.isArray(value) || Array.isArray(defaultValue);
   const [jsonText, setJsonText] = useState(() => {
     if (value === undefined || value === null) return '';
     if (typeof value === 'string') return value;
@@ -418,7 +420,7 @@ const JsonObjectPropertyField = ({
     setJsonText(text);
     if (!text.trim()) {
       setError(null);
-      handlePropertyChange(fieldKey, {});
+      handlePropertyChange(fieldKey, isArrayField ? [] : {});
       return;
     }
     try {
@@ -445,14 +447,14 @@ const JsonObjectPropertyField = ({
           )}
         </label>
         <span className="text-[9px] font-mono px-1.5 py-0.5 bg-slate-100 text-slate-500 rounded border border-slate-200">
-          JSON Object
+          {isArrayField ? 'JSON Array' : 'JSON Object'}
         </span>
       </div>
       <textarea
         value={jsonText}
         disabled={isDisabled}
         onChange={handleChange}
-        placeholder="{}"
+        placeholder={isArrayField ? '[]' : '{}'}
         rows={4}
         className={`w-full border rounded-xl px-3 py-2 text-xs font-mono bg-white text-slate-900 outline-none focus:ring-2 transition-all resize-y min-h-20 disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-slate-100 ${
           error
@@ -1384,6 +1386,8 @@ export default function PropertiesPanel({
   const [isGeneratorModalOpen, setIsGeneratorModalOpen] = useState(false);
   const [generatorModalType, setGeneratorModalType] = useState<'input' | 'output'>('input');
   const [activeOutputPickerField, setActiveOutputPickerField] = useState<string | null>(null);
+  const [activeApprovalRulePickerIdx, setActiveApprovalRulePickerIdx] = useState<number | null>(null);
+  const [activeSetVarPickerIdx, setActiveSetVarPickerIdx] = useState<number | null>(null);
   const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({
     inputContractParams: false,
     parameters: false,
@@ -1412,6 +1416,22 @@ export default function PropertiesPanel({
     setSelectedProfileParams({});
     setFetchedPropertySchema(null);
   }, [selectedNode?.id]);
+
+  // Close the modal with Escape unless the nested JSON schema generator is open
+  useEffect(() => {
+    if (isMinimized || (!selectedNode && !selectedEdge) || isGeneratorModalOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        if (onToggleMinimize) {
+          onToggleMinimize();
+        } else {
+          onClose();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isMinimized, selectedNode, selectedEdge, isGeneratorModalOpen, onToggleMinimize, onClose]);
 
   useEffect(() => {
     if (!selectedNode) return;
@@ -1761,35 +1781,46 @@ export default function PropertiesPanel({
 
     // Load node properties if selected
     if (selectedNode) {
+      let cancelled = false;
       const localData = selectedNode.data as NodeData;
+      const localProps = (localData.properties || {}) as NodeProperties;
+      const localInContract = (localData.input_contract || localData.inputContract || {}) as Record<string, any>;
+      const localOutContract = (localData.output_contract || localData.outputContract || {}) as Record<string, any>;
 
-      setInputContract(
-        (localData.input_contract || localData.inputContract || {}) as Record<string, any>,
-      );
-      setOutputContract(
-        (localData.output_contract || localData.outputContract || {}) as Record<string, any>,
-      );
-      setProperties((localData.properties || {}) as NodeProperties);
+      setInputContract(localInContract);
+      setOutputContract(localOutContract);
+      setProperties(localProps);
       setSystemProperties(
         parseSystemProperties(localData.system_properties || localData.systemProperties),
       );
 
-      api
-        .getAgentNodeProperties(workflowId || '', selectedNode.id)
-        .then((res) => {
-          if (!res) return;
-          setInputContract(res?.input_contract || res?.inputContract || {});
-          setOutputContract(res?.output_contract || res?.outputContract || {});
-          setProperties(res?.properties || {});
-          setSystemProperties(
-            parseSystemProperties(res?.system_level_properties || res?.system_properties || {}),
-          );
-          const apiSchema = res?.property_schema || res?.propertySchema;
-          if (Array.isArray(apiSchema)) {
-            setFetchedPropertySchema(apiSchema);
-          }
-        })
-        .catch((err) => console.error('Failed to fetch node contracts', err));
+      if (workflowId) {
+        api
+          .getAgentNodeProperties(workflowId, selectedNode.id)
+          .then((res) => {
+            if (cancelled || !res) return;
+            const apiIn = res?.input_contract || res?.inputContract || {};
+            const apiOut = res?.output_contract || res?.outputContract || {};
+            const apiProps = (res?.properties || {}) as NodeProperties;
+
+            // Preserve unsaved local edits over stale DB snapshot when re-clicking a node.
+            setInputContract(Object.keys(localInContract).length > 0 ? localInContract : apiIn);
+            setOutputContract(Object.keys(localOutContract).length > 0 ? localOutContract : apiOut);
+            setProperties({ ...apiProps, ...localProps });
+            setSystemProperties(
+              parseSystemProperties(res?.system_level_properties || res?.system_properties || {}),
+            );
+            const apiSchema = res?.property_schema || res?.propertySchema;
+            if (Array.isArray(apiSchema)) {
+              setFetchedPropertySchema(apiSchema);
+            }
+          })
+          .catch((err) => console.error('Failed to fetch node contracts', err));
+      }
+
+      return () => {
+        cancelled = true;
+      };
     }
 
     // Load edge properties if selected
@@ -1801,13 +1832,22 @@ export default function PropertiesPanel({
           setSourceOutputPreview(
             res?.output_example || res?.output_contract || res?.outputContract || null,
           );
+          const isApprovalSource =
+            String(res?.name || '').toLowerCase() === 'approval_gate' ||
+            String(res?.group || '').toLowerCase() === 'governance';
           const declared = (
             (res?.properties?.conditions ||
               res?.user_properties?.conditions ||
               res?.userProperties?.conditions ||
               []) as string[]
           ).filter((c) => c !== 'default');
-          setAllowedConditions(declared.length ? declared : ['success', 'failure']);
+          setAllowedConditions(
+            isApprovalSource
+              ? ['approved', 'auto_approved', 'rejected', 'hold', 'escalated', 'expired']
+              : declared.length
+                ? declared
+                : ['success', 'failure'],
+          );
 
           const edgeData = (selectedEdge as any).data || {};
           let currentCondition =
@@ -2137,9 +2177,12 @@ export default function PropertiesPanel({
       // Refresh the panel's data from the backend to ensure consistency and resolve defaults
       const res = await api.getAgentNodeProperties(workflowId || '', selectedNode.id);
       if (res) {
-        setInputContract(res?.input_contract || res?.inputContract || {});
-        setOutputContract(res?.output_contract || res?.outputContract || {});
-        setProperties(res?.properties || {});
+        const mergedProps = { ...sanitizedProps, ...(res?.properties || {}) };
+        const mergedIn = res?.input_contract || res?.inputContract || inputContract;
+        const mergedOut = res?.output_contract || res?.outputContract || outputContract;
+        setInputContract(mergedIn);
+        setOutputContract(mergedOut);
+        setProperties(mergedProps);
         setSystemProperties(
           parseSystemProperties(res?.system_level_properties || res?.system_properties || {}),
         );
@@ -2148,9 +2191,9 @@ export default function PropertiesPanel({
         const nodeData = selectedNode.data as NodeData;
         const newData = {
           ...nodeData,
-          properties: res?.properties || {},
-          input_contract: res?.input_contract || res?.inputContract || {},
-          output_contract: res?.output_contract || res?.outputContract || {},
+          properties: mergedProps,
+          input_contract: mergedIn,
+          output_contract: mergedOut,
           property_schema:
             res?.property_schema || res?.propertySchema || nodeData.property_schema || [],
           propertySchema:
@@ -2526,13 +2569,13 @@ export default function PropertiesPanel({
   };
 
   /* ============================================================================
-     BLOCK COMMENT: MINIMIZE / EXPAND PROPERTIES SIDEBAR HANDLER & RENDER
-     Reference: EPIC-PROPS-SIDEBAR-001 / STORY-PROPS-MINIMIZE-001
+     BLOCK COMMENT: WIDE MODAL NODE / EDGE INSPECTOR
      Description:
-       Replaces the Close (X) button with a Minimize (PanelRightClose) action.
-       When minimized (isMinimized === true), hides the 340px pane completely so
-       the WorkflowCanvas (flex-1) extends to maximum available width, rendering
-       only a compact relative flex toggle bar on the right edge to restore.
+       When minimized or nothing is selected, returns null so the right-hand
+       panel completely disappears and the WorkflowCanvas spans 100% width.
+       When open, renders a spacious centered 2-column modal (left: config /
+       parameters, right: data contracts / upstream template reference) so
+       designers have ample room without constraining the canvas.
      ============================================================================ */
   const handleMinimize = () => {
     if (onToggleMinimize) {
@@ -2542,373 +2585,355 @@ export default function PropertiesPanel({
     }
   };
 
-  if (isMinimized) {
-    return (
-      <div className="shrink-0 border-l border-properties-border bg-properties-bg text-properties-fg flex flex-col items-center py-3 px-1.5 h-full">
-        <button
-          type="button"
-          onClick={handleMinimize}
-          title="Expand Properties Sidebar"
-          aria-label="Expand Properties Sidebar"
-          className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-500 hover:text-primary transition-colors cursor-pointer"
-        >
-          <PanelRightOpen className="w-4 h-4" />
-        </button>
-      </div>
-    );
+  if (isMinimized || (!selectedNode && !selectedEdge)) {
+    return null;
   }
 
-  // Placeholder state when no node is selected
-  if (!selectedNode && !selectedEdge) {
-    return (
-      <div className="w-[340px] shrink-0 border-l border-properties-border bg-properties-bg text-properties-fg flex flex-col h-full overflow-hidden">
-        <div className="p-4 border-b border-slate-100 flex items-center justify-between shrink-0">
-          <div className="font-bold text-xs text-slate-700 flex items-center gap-2 uppercase tracking-wider">
-            <Settings className="w-4 h-4 text-primary" />
-            Properties
-          </div>
-          <button
-            type="button"
-            onClick={handleMinimize}
-            title="Minimize Properties"
-            aria-label="Minimize Properties"
-            className="p-1 hover:bg-slate-50 rounded-lg text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
-          >
-            <PanelRightClose className="w-4 h-4" />
-          </button>
-        </div>
-        <div className="p-6 flex-1 flex flex-col items-center justify-center">
-          <div className="text-center text-slate-400 max-w-[200px]">
-            <div className="w-12 h-12 bg-slate-50 border border-border rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-sm">
-              <Settings className="w-5 h-5 text-slate-500 animate-[spin_6s_linear_infinite]" />
-            </div>
-            <h3 className="font-semibold text-slate-700 text-sm mb-1">Properties</h3>
-            <p className="text-xs text-slate-400 leading-normal">
-              Select a canvas node or connection line to configure settings.
-            </p>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // If an edge is selected, render the Edge Editor
+  // If an edge is selected, render the wide 2-column Edge Editor modal
   if (selectedEdge) {
     return (
-      <div className="w-[340px] shrink-0 border-l border-properties-border bg-properties-bg text-properties-fg flex flex-col h-full overflow-hidden">
-        <div className="p-4 border-b border-slate-100 flex items-center justify-between shrink-0">
-          <div className="font-bold text-xs text-slate-700 flex items-center gap-2 uppercase tracking-wider">
-            <ArrowRightLeft className="w-4 h-4 text-primary" />
-            Connection Settings
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 backdrop-blur-[2px] p-4 sm:p-6"
+        onMouseDown={(e) => {
+          if (e.target === e.currentTarget) handleMinimize();
+        }}
+      >
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Connection Settings"
+          className="w-full max-w-4xl max-h-[88vh] rounded-2xl border border-properties-border bg-properties-bg text-properties-fg shadow-2xl flex flex-col overflow-hidden"
+        >
+          <div className="px-6 py-4 border-b border-border flex items-center justify-between shrink-0 bg-card">
+            <div className="font-bold text-sm text-foreground flex items-center gap-2.5">
+              <div className="p-2 rounded-xl bg-primary/10 text-primary">
+                <ArrowRightLeft className="w-4 h-4" />
+              </div>
+              <div>
+                <div className="leading-tight">Connection Settings</div>
+                <div className="text-[11px] font-normal text-muted-foreground">
+                  Configure branch condition and expression for this edge
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleMinimize}
+              title="Close Properties"
+              aria-label="Close Properties"
+              className="p-2 hover:bg-surface-container rounded-xl text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={handleMinimize}
-            title="Minimize Properties"
-            aria-label="Minimize Properties"
-            className="p-1 hover:bg-slate-50 rounded-lg text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
-          >
-            <PanelRightClose className="w-4 h-4" />
-          </button>
-        </div>
 
-        <div className="p-5 space-y-5 flex-1 overflow-y-auto custom-scrollbar">
-          <div className="space-y-1.5">
-            <label className="block text-[9px] font-bold text-muted-foreground uppercase tracking-widest">
-              Source Output Sample
-            </label>
-            <pre className="p-3 bg-slate-905 text-emerald-400 text-[10px] rounded-xl overflow-x-auto font-mono border border-slate-800 shadow-inner max-h-40 custom-scrollbar">
-              {JSON.stringify(sourceOutputPreview || {}, null, 2)}
-            </pre>
+          <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-border overflow-hidden">
+            {/* Left column: Source output sample */}
+            <div className="lg:col-span-5 p-6 space-y-2 overflow-y-auto custom-scrollbar bg-surface-container/30">
+              <label className="block text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+                Source Output Sample
+              </label>
+              <pre className="p-4 bg-slate-950 text-emerald-400 text-xs rounded-xl overflow-x-auto font-mono border border-slate-800 shadow-inner max-h-[55vh] custom-scrollbar">
+                {JSON.stringify(sourceOutputPreview || {}, null, 2)}
+              </pre>
+            </div>
+
+            {/* Right column: Branch condition & expression */}
+            <div className="lg:col-span-7 p-6 space-y-5 overflow-y-auto custom-scrollbar bg-card">
+              <div className="space-y-2">
+                <label className="block text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+                  Branch Condition
+                </label>
+                <select
+                  value={allowedConditions.includes(edgeCondition) ? edgeCondition : 'custom'}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === 'custom') {
+                      setEdgeCondition('');
+                    } else {
+                      setEdgeCondition(val);
+                    }
+                  }}
+                  className="w-full border border-border focus:border-primary rounded-xl px-3 py-2.5 text-sm bg-background text-foreground outline-none transition-all cursor-pointer"
+                >
+                  {allowedConditions.map((c) => (
+                    <option key={c} value={c}>
+                      {c.toUpperCase()}
+                    </option>
+                  ))}
+                  <option value="custom">Custom Condition Variable...</option>
+                </select>
+
+                {(!allowedConditions.includes(edgeCondition) || edgeCondition === '') && (
+                  <input
+                    type="text"
+                    value={edgeCondition}
+                    onChange={(e) => setEdgeCondition(e.target.value)}
+                    placeholder="Enter custom condition name (e.g. is_safe)"
+                    className="w-full border border-outline focus:border-primary rounded-xl px-3 py-2.5 text-xs font-mono text-foreground bg-background outline-none focus:ring-2 focus:ring-primary/20 transition-all"
+                  />
+                )}
+                <p className="text-xs text-muted-foreground leading-normal">
+                  Define when execution traverses this path.
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <label className="block text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+                  Condition Expression (Optional)
+                </label>
+                <textarea
+                  value={edgeExpression}
+                  onChange={(e) => setEdgeExpression(e.target.value)}
+                  placeholder={'e.g. output.score > 0.5 or output.intent == "cancel"'}
+                  className="w-full border border-border focus:border-primary rounded-xl px-3 py-2.5 text-xs font-mono h-36 bg-background text-foreground outline-none focus:ring-2 focus:ring-primary/20 transition-all resize-y"
+                />
+                <p className="text-xs text-muted-foreground leading-normal">
+                  JavaScript expression evaluated against source node output. Prefix variables with{' '}
+                  <code className="bg-surface-container px-1.5 py-0.5 rounded text-[11px] font-mono">
+                    output.
+                  </code>
+                  .
+                </p>
+              </div>
+            </div>
           </div>
 
-          <div className="space-y-2">
-            <label className="block text-[9px] font-bold text-muted-foreground uppercase tracking-widest">
-              Branch Condition
-            </label>
-            <select
-              value={allowedConditions.includes(edgeCondition) ? edgeCondition : 'custom'}
-              onChange={(e) => {
-                const val = e.target.value;
-                if (val === 'custom') {
-                  setEdgeCondition('');
-                } else {
-                  setEdgeCondition(val);
+          <div className="px-6 py-3.5 border-t border-border bg-surface-container/30 shrink-0 flex items-center justify-end gap-2.5">
+            <button
+              type="button"
+              onClick={handleMinimize}
+              className="px-4 py-2 text-xs font-semibold text-on-surface-variant bg-card border border-border hover:bg-surface-container rounded-xl transition-all cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (onUpdateEdge && selectedEdge) {
+                  const trimmedCondition = (edgeCondition || '').trim();
+                  const trimmedExpression = (edgeExpression || '').trim();
+
+                  if (trimmedExpression && !trimmedCondition) {
+                    alert(
+                      'Please specify a condition name/label for your custom expression (e.g. is_safe, high_profit).',
+                    );
+                    return;
+                  }
+
+                  onUpdateEdge(selectedEdge.id || `${selectedEdge.source}_${selectedEdge.target}`, {
+                    condition: trimmedCondition,
+                    expression: trimmedExpression,
+                  } as any);
                 }
               }}
-              className="w-full border border-slate-200 focus:border-primary rounded-xl px-3 py-2 text-xs bg-slate-50/50 focus:bg-white text-slate-700 outline-none transition-all cursor-pointer"
+              className="px-5 py-2 text-xs font-bold text-primary-foreground bg-primary hover:bg-primary/90 rounded-xl shadow-sm hover:shadow-md transition-all cursor-pointer"
             >
-              {allowedConditions.map((c) => (
-                <option key={c} value={c}>
-                  {c.toUpperCase()}
-                </option>
-              ))}
-              <option value="custom">Custom Condition Variable...</option>
-            </select>
-
-            {(!allowedConditions.includes(edgeCondition) || edgeCondition === '') && (
-              <input
-                type="text"
-                value={edgeCondition}
-                onChange={(e) => setEdgeCondition(e.target.value)}
-                placeholder="Enter custom condition name (e.g. is_safe)"
-                className="w-full border border-outline focus:border-primary rounded-xl px-3 py-2 text-xs font-mono text-slate-800 bg-white outline-none focus:ring-2 focus:ring-primary/20 transition-all"
-              />
-            )}
-            <p className="text-[10px] text-slate-400 leading-normal">
-              Define when execution traverses this path.
-            </p>
+              Save Connection
+            </button>
           </div>
-
-          <div className="space-y-1.5">
-            <label className="block text-[9px] font-bold text-muted-foreground uppercase tracking-widest">
-              Condition Expression (Optional)
-            </label>
-            <textarea
-              value={edgeExpression}
-              onChange={(e) => setEdgeExpression(e.target.value)}
-              placeholder={'e.g. output.score > 0.5 or output.intent == "cancel"'}
-              className="w-full border border-slate-200 focus:border-primary rounded-xl px-3 py-2 text-xs font-mono h-28 bg-slate-50/50 focus:bg-white text-slate-800 outline-none focus:ring-2 focus:ring-primary/20 transition-all resize-none"
-            />
-            <p className="text-[10px] text-muted-foreground leading-normal">
-              JavaScript expression evaluated against source node output. Prefix variables with{' '}
-              <code className="bg-slate-100 px-1 rounded text-[9px] font-mono">output.</code>.
-            </p>
-          </div>
-        </div>
-
-        <div className="p-4 border-t border-slate-100 shrink-0 flex gap-2">
-          <button
-            onClick={() => onClose()}
-            className="flex-1 py-2 text-xs font-semibold text-on-surface-variant bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 rounded-xl transition-all cursor-pointer"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={() => {
-              if (onUpdateEdge && selectedEdge) {
-                const trimmedCondition = (edgeCondition || '').trim();
-                const trimmedExpression = (edgeExpression || '').trim();
-
-                if (trimmedExpression && !trimmedCondition) {
-                  alert(
-                    'Please specify a condition name/label for your custom expression (e.g. is_safe, high_profit).',
-                  );
-                  return;
-                }
-
-                onUpdateEdge(selectedEdge.id || `${selectedEdge.source}_${selectedEdge.target}`, {
-                  condition: trimmedCondition,
-                  expression: trimmedExpression,
-                } as any);
-              }
-            }}
-            className="flex-1 py-2 text-xs font-bold text-primary-foreground bg-primary hover:bg-primary/90 rounded-xl shadow-sm hover:shadow-md transition-all cursor-pointer"
-          >
-            Save Connection
-          </button>
         </div>
       </div>
     );
   }
 
-  return (
-    <div className="w-[340px] shrink-0 border-l border-properties-border bg-properties-bg text-properties-fg flex flex-col h-full overflow-hidden">
-      {/* Header */}
-      <div className="p-4 border-b border-slate-100 flex items-center justify-between shrink-0">
-        <div className="font-bold text-xs text-slate-700 flex items-center gap-2 uppercase tracking-wider">
-          <Settings className="w-4 h-4 text-primary" />
-          Configure Node
-        </div>
-        <button
-          type="button"
-          onClick={handleMinimize}
-          title="Minimize Properties"
-          aria-label="Minimize Properties"
-          className="p-1 hover:bg-slate-50 rounded-lg text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
-        >
-          <PanelRightClose className="w-4 h-4" />
-        </button>
-      </div>
+  const inputTree = buildTreeFromSchema(normalizeContract(inputContract));
+  const outputTree = buildTreeFromSchema(normalizeContract(outputContract));
+  const contractNodeName = String((selectedNode?.data as any)?.name || '');
+  // STORY-TRIGGER-CONTRACT-001: Gate custom payload contract editing strictly on TRIGGER nodes.
+  const isTriggerNode =
+    String(
+      (selectedNode?.data as any)?.node_type || (selectedNode?.data as any)?.nodeType || '',
+    ).toUpperCase() === 'TRIGGER';
+  const isNlpNode = contractNodeName === 'nlp_query_analyzer';
+  const canEditOutputContract = userRole !== 'user' || isTriggerNode || isNlpNode;
 
-      {/* Node Metadata (Label & Color) */}
-      <div className="p-4 border-b border-slate-100 bg-slate-50/20 space-y-4 shrink-0 shadow-sm">
-        <div className="space-y-1.5">
-          <label className="block text-[9px] font-bold text-muted-foreground uppercase tracking-widest">
-            Node Label / Display Name
+  const formatLabel = (k: string) => {
+    return k.replace(/[_-]+/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase());
+  };
+
+  const isTrigger = isTriggerNode;
+
+  const renderContractsColumn = () => (
+    <div className="space-y-5">
+      <div className="space-y-2">
+        <div className="flex justify-between items-center gap-2">
+          <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+            Input Structure
           </label>
-          <input
-            type="text"
-            value={String(
-              selectedNode
-                ? (selectedNode.data as any).label || (selectedNode.data as any).name || ''
-                : '',
-            )}
-            onChange={(e) => {
-              if (!selectedNode) return;
-              const val = e.target.value;
-              onUpdateNode(selectedNode.id, {
-                ...(selectedNode.data as any),
-                label: val,
-              });
-            }}
-            placeholder="e.g. LLM Node"
-            className="w-full border border-slate-200 focus:border-primary rounded-xl px-3 py-2 text-xs bg-white text-slate-800 outline-none focus:ring-2 focus:ring-primary/20 transition-all font-medium"
-          />
+          {isTriggerNode ? (
+            <button
+              type="button"
+              onClick={() => {
+                setGeneratorModalType('input');
+                setIsGeneratorModalOpen(true);
+              }}
+              className="flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100/80 px-2 py-1 rounded-md transition-colors cursor-pointer border border-emerald-200"
+            >
+              <Sparkles className="w-2.5 h-2.5" />
+              Define from JSON
+            </button>
+          ) : (
+            <span className="flex items-center gap-1 text-[9px] font-bold text-muted-foreground bg-surface-container px-1.5 py-0.5 rounded border border-border tracking-wide uppercase">
+              <Lock className="w-2.5 h-2.5" />
+              Read-only
+            </span>
+          )}
+        </div>
+        <div className="p-3 bg-card rounded-xl border border-border shadow-inner max-h-64 overflow-y-auto custom-scrollbar flex">
+          {inputTree.length > 0 ? (
+            <ContractTreeRenderer nodes={inputTree} />
+          ) : (
+            <span className="text-[11px] text-muted-foreground italic">
+              No input fields defined.
+            </span>
+          )}
         </div>
       </div>
 
-      {/* Tab Switcher */}
-      <div
-        role="tablist"
-        aria-label="Node inspector views"
-        className="flex border-b border-border text-xs font-semibold text-muted-foreground shrink-0 mt-2"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={viewMode === 'config'}
-          onClick={() => setViewMode('config')}
-          className={`flex-1 py-2.5 text-center transition-colors cursor-pointer rounded-t-md border-b-2 ${
-            viewMode === 'config'
-              ? 'bg-card text-primary border-primary'
-              : 'bg-surface-container/60 border-transparent hover:bg-surface-container hover:text-foreground'
-          }`}
-        >
-          Properties
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={viewMode === 'contract'}
-          onClick={() => setViewMode('contract')}
-          className={`flex-1 py-2.5 text-center transition-colors cursor-pointer rounded-t-md border-b-2 ${
-            viewMode === 'contract'
-              ? 'bg-card text-primary border-primary'
-              : 'bg-surface-container/60 border-transparent hover:bg-surface-container hover:text-foreground'
-          }`}
-        >
-          Data Contracts
-        </button>
+      <div className="space-y-2">
+        <div className="flex justify-between items-center gap-2">
+          <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+            Output Structure
+          </label>
+        </div>
+        <div className="p-3 bg-card rounded-xl border border-border shadow-inner max-h-64 overflow-y-auto custom-scrollbar flex">
+          {outputTree.length > 0 ? (
+            <ContractTreeRenderer
+              nodes={outputTree}
+              isOutput={true}
+              readOnly={!canEditOutputContract}
+              onToggleRequired={(path, isReq) =>
+                canEditOutputContract && handleToggleRequiredField(path, isReq)
+              }
+              onToggleStateable={(path, isState) =>
+                canEditOutputContract && handleToggleStateableField(path, isState)
+              }
+            />
+          ) : (
+            <span className="text-[11px] text-muted-foreground italic">
+              No output fields defined.
+            </span>
+          )}
+        </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto custom-scrollbar p-5 space-y-6">
-        {(() => {
-          if (viewMode === 'contract') {
-            const inputTree = buildTreeFromSchema(normalizeContract(inputContract));
-            const outputTree = buildTreeFromSchema(normalizeContract(outputContract));
-            const nodeName = String((selectedNode?.data as any)?.name || '');
-            // STORY-TRIGGER-CONTRACT-001: Gate custom payload contract editing strictly on TRIGGER nodes.
-            const isTriggerNode =
-              String(
-                (selectedNode?.data as any)?.node_type ||
-                  (selectedNode?.data as any)?.nodeType ||
-                  '',
-              ).toUpperCase() === 'TRIGGER';
-            const isNlpNode = nodeName === 'nlp_query_analyzer';
-            const canEditOutputContract = userRole !== 'user' || isTriggerNode || isNlpNode;
+      <p className="text-[11px] text-muted-foreground leading-relaxed italic bg-primary/5 p-3 rounded-xl border border-primary/15">
+        Inject data values dynamically from upstream nodes using
+        <code className="bg-card px-1.5 py-0.5 rounded text-[10px] font-mono text-primary mx-1 font-bold border border-border">
+          {'{{ node_id.output_key }}'}
+        </code>
+        syntax in text parameters.
+      </p>
+    </div>
+  );
 
-            return (
-              <div className="space-y-5">
-                <div className="space-y-1.5">
-                  <div className="flex justify-between items-center">
-                    <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
-                      Input Structure
-                    </label>
-                    {isTriggerNode ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setGeneratorModalType('input');
-                          setIsGeneratorModalOpen(true);
-                        }}
-                        className="flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100/80 px-2 py-1 rounded transition-colors cursor-pointer border border-emerald-200"
-                      >
-                        <Sparkles className="w-2.5 h-2.5" />
-                        Define from JSON
-                      </button>
-                    ) : (
-                      <span className="flex items-center gap-1 text-[9px] font-bold text-muted-foreground bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 tracking-wide uppercase">
-                        <Lock className="w-2.5 h-2.5" />
-                        Read-only
-                      </span>
-                    )}
-                  </div>
-                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80 shadow-inner max-h-56 overflow-y-auto custom-scrollbar flex">
-                    {inputTree.length > 0 ? (
-                      <ContractTreeRenderer nodes={inputTree} />
-                    ) : (
-                      <span className="text-[10px] text-slate-500 italic">
-                        No input fields defined.
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <div className="space-y-1.5">
-                  <div className="flex justify-between items-center">
-                    <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
-                      Output Structure
-                    </label>
-                    {/* {canEditOutputContract ? (
-                      <button
-                        onClick={() => {
-                          setGeneratorModalType('output');
-                          setIsGeneratorModalOpen(true);
-                        }}
-                        className="flex items-center gap-1 text-[12px] font-bold text-success hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100/80 px-2 py-1 rounded transition-colors cursor-pointer border border-success/20"
-                      >
-                        <Sparkles className="w-2.5 h-2.5" />
-                        Define from JSON
-                      </button>
-                    ) : (
-                      <span className="flex items-center gap-1 text-[9px] font-bold text-muted-foreground bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 tracking-wide uppercase">
-                        <Lock className="w-2.5 h-2.5" />
-                        Read-only
-                      </span>
-                    )} */}
-                  </div>
-                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80 shadow-inner max-h-56 overflow-y-auto custom-scrollbar flex">
-                    {outputTree.length > 0 ? (
-                      <ContractTreeRenderer
-                        nodes={outputTree}
-                        isOutput={true}
-                        readOnly={!canEditOutputContract}
-                        onToggleRequired={(path, isReq) =>
-                          canEditOutputContract && handleToggleRequiredField(path, isReq)
-                        }
-                        onToggleStateable={(path, isState) =>
-                          canEditOutputContract && handleToggleStateableField(path, isState)
-                        }
-                      />
-                    ) : (
-                      <span className="text-[10px] text-slate-500 italic">
-                        No output fields defined.
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <p className="text-[10px] text-muted-foreground leading-relaxed italic bg-primary/5 p-3 rounded-xl border border-primary/15">
-                  Inject data values dynamically from upstream nodes using
-                  <code className="bg-slate-100 px-1.5 py-0.5 rounded text-[9px] font-mono text-primary mx-1 font-bold">
-                    {'{{ node_id.output_key }}'}
-                  </code>
-                  syntax in text parameters.
-                </p>
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 backdrop-blur-[2px] p-4 sm:p-6"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) handleMinimize();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Configure Node"
+        className="w-full max-w-6xl h-[88vh] rounded-2xl border border-properties-border bg-card text-properties-fg shadow-2xl flex flex-col overflow-hidden"
+      >
+        {/* Header with inline Node Label input */}
+        <div className="px-6 py-3.5 border-b border-border flex items-center justify-between gap-4 shrink-0 bg-card">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
+            <div className="p-2 rounded-xl bg-primary/10 text-primary shrink-0">
+              <Settings className="w-4 h-4" />
+            </div>
+            <div className="min-w-0 flex-1 max-w-md">
+              <div className="flex items-center gap-2 mb-0.5">
+                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+                  Configure Node
+                </span>
+                {contractNodeName && (
+                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-surface-container text-muted-foreground border border-border truncate">
+                    {contractNodeName}
+                  </span>
+                )}
               </div>
-            );
-          }
+              <input
+                type="text"
+                aria-label="Node Label / Display Name"
+                value={String(
+                  selectedNode
+                    ? (selectedNode.data as any).label || (selectedNode.data as any).name || ''
+                    : '',
+                )}
+                onChange={(e) => {
+                  if (!selectedNode) return;
+                  const val = e.target.value;
+                  onUpdateNode(selectedNode.id, {
+                    ...(selectedNode.data as any),
+                    label: val,
+                  });
+                }}
+                placeholder="e.g. LLM Node"
+                className="w-full border border-border focus:border-primary rounded-lg px-2.5 py-1 text-sm bg-background text-foreground outline-none focus:ring-2 focus:ring-primary/20 transition-all font-semibold"
+              />
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={handleMinimize}
+            title="Close Properties"
+            aria-label="Close Properties"
+            className="p-2 hover:bg-surface-container rounded-xl text-muted-foreground hover:text-foreground transition-colors cursor-pointer shrink-0"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
 
-          const formatLabel = (k: string) => {
-            return k.replace(/[_-]+/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase());
-          };
+        {/* Mobile/tablet Tab Switcher (both columns show side-by-side on lg+) */}
+        <div
+          role="tablist"
+          aria-label="Node inspector views"
+          className="flex lg:hidden border-b border-border text-xs font-semibold text-muted-foreground shrink-0"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === 'config'}
+            onClick={() => setViewMode('config')}
+            className={`flex-1 py-2.5 text-center transition-colors cursor-pointer border-b-2 ${
+              viewMode === 'config'
+                ? 'bg-card text-primary border-primary'
+                : 'bg-surface-container/60 border-transparent hover:bg-surface-container hover:text-foreground'
+            }`}
+          >
+            Properties
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === 'contract'}
+            onClick={() => setViewMode('contract')}
+            className={`flex-1 py-2.5 text-center transition-colors cursor-pointer border-b-2 ${
+              viewMode === 'contract'
+                ? 'bg-card text-primary border-primary'
+                : 'bg-surface-container/60 border-transparent hover:bg-surface-container hover:text-foreground'
+            }`}
+          >
+            Data Contracts
+          </button>
+        </div>
 
-          const isTrigger =
-            String(
-              (selectedNode?.data as any)?.node_type || (selectedNode?.data as any)?.nodeType || '',
-            ).toUpperCase() === 'TRIGGER';
-
-          return (
-            <div className="space-y-4">
+        {/* 2-Column Body: Left = Properties/Config, Right = Data Contracts */}
+        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
+          <div
+            className={`${
+              viewMode === 'config' ? 'block' : 'hidden lg:block'
+            } lg:col-span-7 xl:col-span-8 overflow-y-auto custom-scrollbar p-5 sm:p-6 space-y-5 bg-card`}
+          >
+            {(() => {
+              return (
+                <div className="space-y-4">
               {/* ====================================================================
                   BLOCK COMMENT: INLINE INPUT PARAMETERS (input_contract) SECTION
                   Reference: EPIC-PROPS-CONTRACT-001 / STORY-CONTRACT-003
@@ -3411,6 +3436,854 @@ export default function PropertiesPanel({
                             );
                           }
 
+                          // STORY-HITL-WF-001: Dedicated Approval Rules builder (first match wins)
+                          if (key === 'approval_rules') {
+                            const rulesList: Array<Record<string, any>> = Array.isArray(value)
+                              ? value
+                              : typeof value === 'string' && value.trim()
+                                ? (() => {
+                                    try {
+                                      const parsed = JSON.parse(value);
+                                      return Array.isArray(parsed) ? parsed : [];
+                                    } catch {
+                                      return [];
+                                    }
+                                  })()
+                                : [];
+
+                            const updateRules = (next: Array<Record<string, any>>) => {
+                              handlePropertyChange(
+                                key,
+                                next.map((r, i) => ({ ...r, priority: i + 1 })) as any,
+                              );
+                            };
+
+                            const allKnownPaths = new Set<string>();
+                            upstreamAncestorFieldGroups.forEach((g) => {
+                              g.outputFields.forEach((f) =>
+                                allKnownPaths.add(buildNodeScopedPath(g.id, 'output', f.path)),
+                              );
+                              g.inputFields.forEach((f) =>
+                                allKnownPaths.add(buildNodeScopedPath(g.id, 'input', f.path)),
+                              );
+                            });
+
+                            const CONDITION_OPERATORS = ['>', '>=', '<', '<=', '==', '!=', 'in', 'not in'] as const;
+
+                            const formatRuleValue = (rawVal: string): string => {
+                              const t = rawVal.trim();
+                              if (!t) return '""';
+                              if (/^-?\d+(\.\d+)?$/.test(t)) return t;
+                              if (t === 'true' || t === 'false' || t === 'null' || t === 'None') return t;
+                              if ((t.startsWith('"') && t.endsWith('"')) || (t.startsWith("'") && t.endsWith("'")) || t.startsWith('[')) return t;
+                              return JSON.stringify(t);
+                            };
+
+                            const parseRuleCondition = (
+                              cond: string,
+                            ): { mode: 'default' | 'builder' | 'custom'; field: string; op: string; val: string } => {
+                              const trimmed = (cond || '').trim();
+                              if (!trimmed || trimmed.toLowerCase() === 'default' || trimmed.toLowerCase() === 'else') {
+                                return { mode: 'default', field: '', op: '>', val: '' };
+                              }
+                              const m = trimmed.match(/^([A-Za-z0-9_.\[\]"']+)\s*(not in|>=|<=|==|!=|>|<|in)\s*(.+)$/);
+                              if (m) {
+                                const f = m[1].trim();
+                                const o = m[2].trim();
+                                let v = m[3].trim();
+                                if (v.startsWith('"') && v.endsWith('"')) {
+                                  try {
+                                    v = JSON.parse(v);
+                                  } catch {
+                                    v = v.slice(1, -1);
+                                  }
+                                }
+                                return {
+                                  mode: allKnownPaths.has(f) || f.startsWith('nodes.') || f.startsWith('nodes[') ? 'builder' : 'custom',
+                                  field: f,
+                                  op: o,
+                                  val: v,
+                                };
+                              }
+                              return { mode: 'custom', field: '', op: '>', val: '' };
+                            };
+
+                            const applyBuilderPart = (
+                              idx: number,
+                              nextField: string,
+                              nextOp: string,
+                              nextVal: string,
+                            ) => {
+                              if (nextField === '__default__') {
+                                updateRuleField(idx, 'condition', '');
+                                return;
+                              }
+                              const composed = nextField
+                                ? `${nextField} ${nextOp} ${formatRuleValue(nextVal)}`
+                                : '';
+                              updateRuleField(idx, 'condition', composed);
+                            };
+
+                            const addRule = () => {
+                              const firstGroup = upstreamAncestorFieldGroups[0];
+                              const defaultPath = firstGroup?.outputFields[0]
+                                ? buildNodeScopedPath(firstGroup.id, 'output', firstGroup.outputFields[0].path)
+                                : firstGroup?.inputFields[0]
+                                  ? buildNodeScopedPath(firstGroup.id, 'input', firstGroup.inputFields[0].path)
+                                  : '';
+                              updateRules([
+                                ...rulesList,
+                                {
+                                  priority: rulesList.length + 1,
+                                  label: `Tier ${rulesList.length + 1}`,
+                                  condition: defaultPath ? `${defaultPath} > 1000` : '',
+                                  action: 'require_approval',
+                                  approver_type: 'role',
+                                  approver_role: 'supervisor',
+                                  approver_user_id: '',
+                                  approver_expression: '',
+                                  sla_seconds: 1800,
+                                  escalation_role: 'tenant_admin',
+                                },
+                              ]);
+                            };
+
+                            const updateRuleField = (idx: number, field: string, val: any) => {
+                              const next = rulesList.map((r, i) =>
+                                i === idx ? { ...r, [field]: val } : r,
+                              );
+                              updateRules(next);
+                            };
+
+                            const removeRule = (idx: number) => {
+                              updateRules(rulesList.filter((_, i) => i !== idx));
+                            };
+
+                            return (
+                              <div key={key} className="space-y-2 rounded-xl border border-border bg-slate-50/50 p-3">
+                                <div className="flex items-center justify-between gap-2">
+                                  <div>
+                                    <div className="text-[11px] font-bold text-slate-800">{label}</div>
+                                    <div className="text-[10px] text-slate-500">
+                                      Evaluated top-to-bottom. First match wins. Unmatched rules never auto-approve. Outcome paths (`OK`, `Rej`, `Hold`, `Esc`, `Exp`) are optional — unwired outcomes stop gracefully.
+                                    </div>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={addRule}
+                                    className="shrink-0 rounded-lg bg-primary px-2.5 py-1 text-[10px] font-semibold text-primary-foreground hover:bg-primary/90 cursor-pointer"
+                                  >
+                                    + Add Rule
+                                  </button>
+                                </div>
+
+                                {rulesList.length === 0 ? (
+                                  <div className="rounded-lg border border-dashed border-slate-300 bg-white px-3 py-3 text-center text-[10px] text-slate-500">
+                                    No tiered rules yet. Click <strong>+ Add Rule</strong> (e.g.{' '}
+                                    <code>amount &gt; 20000</code> → <code>manager</code>). Otherwise uses Default Approver Role below.
+                                  </div>
+                                ) : (
+                                  <div className="space-y-2">
+                                    {rulesList.map((rule, idx) => (
+                                      <div
+                                        key={idx}
+                                        className="rounded-lg border border-slate-200 bg-white p-2.5 space-y-2 text-[10px]"
+                                      >
+                                        <div className="flex items-center justify-between gap-2">
+                                          <span className="font-bold text-slate-700">
+                                            Rule #{idx + 1}
+                                          </span>
+                                          <button
+                                            type="button"
+                                            onClick={() => removeRule(idx)}
+                                            className="text-rose-600 hover:underline font-medium cursor-pointer"
+                                          >
+                                            Remove
+                                          </button>
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-1.5">
+                                          <input
+                                            type="text"
+                                            value={String(rule.label || '')}
+                                            onChange={(e) => updateRuleField(idx, 'label', e.target.value)}
+                                            placeholder="Label (e.g. Manager)"
+                                            className="rounded-md border border-slate-200 px-2 py-1 text-[10px] text-slate-800 bg-white"
+                                          />
+                                          <select
+                                            value={String(rule.action || 'require_approval')}
+                                            onChange={(e) => updateRuleField(idx, 'action', e.target.value)}
+                                            className="rounded-md border border-slate-200 px-2 py-1 text-[10px] text-slate-800 bg-white"
+                                          >
+                                            <option value="require_approval">Require Approval</option>
+                                            <option value="auto_approve">Auto-Approve (explicit)</option>
+                                          </select>
+                                        </div>
+                                        {(() => {
+                                          const rawCond = String(rule.condition || '');
+                                          const parsedCond = parseRuleCondition(rawCond);
+                                          const isRulePickerOpen = activeApprovalRulePickerIdx === idx;
+                                          return (
+                                            <div className="space-y-1.5 rounded-md border border-slate-100 bg-slate-50/60 p-2">
+                                              <div className="flex items-center justify-between gap-1.5">
+                                                <span className="text-[9px] font-semibold uppercase tracking-wide text-slate-500">
+                                                  Condition
+                                                </span>
+                                                <div className="flex items-center gap-1">
+                                                  <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                      updateRuleField(idx, 'condition', '');
+                                                      setActiveApprovalRulePickerIdx(null);
+                                                    }}
+                                                    className={`px-1.5 py-0.5 rounded text-[8px] font-bold transition-colors cursor-pointer ${
+                                                      parsedCond.mode === 'default'
+                                                        ? 'bg-primary text-primary-foreground'
+                                                        : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+                                                    }`}
+                                                    title="Fallback / always match"
+                                                  >
+                                                    Default
+                                                  </button>
+                                                  <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                      setActiveApprovalRulePickerIdx(
+                                                        isRulePickerOpen ? null : idx,
+                                                      )
+                                                    }
+                                                    className={`px-1.5 py-0.5 rounded font-mono text-[8px] font-bold transition-colors cursor-pointer ${
+                                                      parsedCond.mode === 'builder' || isRulePickerOpen
+                                                        ? 'bg-emerald-600 text-white'
+                                                        : 'bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700'
+                                                    }`}
+                                                    title="Pick field from upstream node input/output contracts"
+                                                  >
+                                                    {'{}'} Map
+                                                  </button>
+                                                  <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                      if (parsedCond.mode !== 'custom') {
+                                                        updateRuleField(idx, 'condition', rawCond || 'amount > 1000');
+                                                      }
+                                                      setActiveApprovalRulePickerIdx(null);
+                                                    }}
+                                                    className={`px-1.5 py-0.5 rounded text-[8px] font-bold transition-colors cursor-pointer ${
+                                                      parsedCond.mode === 'custom'
+                                                        ? 'bg-slate-700 text-white'
+                                                        : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+                                                    }`}
+                                                    title="Enter custom expression manually"
+                                                  >
+                                                    Custom
+                                                  </button>
+                                                </div>
+                                              </div>
+
+                                              {parsedCond.mode === 'builder' && (
+                                                <div className="space-y-1.5">
+                                                  <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                      setActiveApprovalRulePickerIdx(
+                                                        isRulePickerOpen ? null : idx,
+                                                      )
+                                                    }
+                                                    className="w-full text-left rounded-md border border-emerald-300 bg-emerald-50/40 px-2 py-1 text-[10px] font-mono font-semibold text-emerald-900 truncate cursor-pointer"
+                                                    title={parsedCond.field}
+                                                  >
+                                                    {parsedCond.field || 'Select upstream field…'}
+                                                  </button>
+                                                  <div className="grid grid-cols-[76px_1fr] gap-1.5">
+                                                    <select
+                                                      value={parsedCond.op}
+                                                      onChange={(e) =>
+                                                        applyBuilderPart(idx, parsedCond.field, e.target.value, parsedCond.val)
+                                                      }
+                                                      className="rounded-md border border-slate-200 px-1.5 py-1 text-[10px] font-mono text-slate-800 bg-white"
+                                                    >
+                                                      {CONDITION_OPERATORS.map((op) => (
+                                                        <option key={op} value={op}>
+                                                          {op}
+                                                        </option>
+                                                      ))}
+                                                    </select>
+                                                    <input
+                                                      type="text"
+                                                      value={parsedCond.val}
+                                                      onChange={(e) =>
+                                                        applyBuilderPart(idx, parsedCond.field, parsedCond.op, e.target.value)
+                                                      }
+                                                      placeholder="Value (e.g. 20000 or approved)"
+                                                      className="w-full rounded-md border border-slate-200 px-2 py-1 text-[10px] font-mono text-slate-800 bg-white"
+                                                    />
+                                                  </div>
+                                                </div>
+                                              )}
+
+                                              {parsedCond.mode === 'custom' && (
+                                                <input
+                                                  type="text"
+                                                  value={rawCond}
+                                                  onChange={(e) => updateRuleField(idx, 'condition', e.target.value)}
+                                                  placeholder="e.g. amount > 20000"
+                                                  className="w-full rounded-md border border-slate-200 px-2 py-1 text-[10px] font-mono text-slate-800 bg-white"
+                                                />
+                                              )}
+
+                                              {parsedCond.mode === 'default' && (
+                                                <div className="text-[9px] text-slate-500 italic">
+                                                  Matches when no earlier rule matches (never auto-approves unless Action is Auto-Approve).
+                                                </div>
+                                              )}
+
+                                              {/* Reused Upstream Ancestor Node & Contract Field Picker (same as Contract Mapping) */}
+                                              {isRulePickerOpen && (
+                                                <div className="mt-1 rounded-lg border border-emerald-200 bg-white p-2 shadow-md space-y-2">
+                                                  <div className="flex items-center justify-between border-b border-slate-100 pb-1">
+                                                    <span className="text-[9px] font-bold uppercase tracking-wider text-emerald-700">
+                                                      Pick from Upstream Nodes ({upstreamAncestorFieldGroups.length})
+                                                    </span>
+                                                    <button
+                                                      type="button"
+                                                      onClick={() => setActiveApprovalRulePickerIdx(null)}
+                                                      className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                                                    >
+                                                      <X className="w-3 h-3" />
+                                                    </button>
+                                                  </div>
+
+                                                  {upstreamAncestorFieldGroups.length > 0 ? (
+                                                    <div className="max-h-52 overflow-y-auto space-y-2 custom-scrollbar pr-0.5">
+                                                      {upstreamAncestorFieldGroups.map((anc) => {
+                                                        const hasAny = anc.outputFields.length > 0 || anc.inputFields.length > 0;
+                                                        return (
+                                                          <div
+                                                            key={anc.id}
+                                                            className="rounded-md border border-slate-100 bg-slate-50/50 p-1.5 space-y-1"
+                                                          >
+                                                            <div className="flex items-center justify-between gap-1">
+                                                              <span className="text-[10px] font-bold text-slate-800 truncate">
+                                                                {anc.label}
+                                                              </span>
+                                                              <span
+                                                                className="text-[8px] font-mono text-slate-400 truncate max-w-[110px]"
+                                                                title={anc.id}
+                                                              >
+                                                                {anc.id}
+                                                              </span>
+                                                            </div>
+
+                                                            {anc.outputFields.length > 0 && (
+                                                              <div className="space-y-0.5">
+                                                                <span className="block text-[8px] font-bold uppercase tracking-wider text-emerald-600 px-1">
+                                                                  Output
+                                                                </span>
+                                                                {anc.outputFields.map((f) => {
+                                                                  const targetPath = buildNodeScopedPath(anc.id, 'output', f.path);
+                                                                  return (
+                                                                    <button
+                                                                      key={`${anc.id}-rule-out-${f.path}`}
+                                                                      type="button"
+                                                                      onClick={() => {
+                                                                        applyBuilderPart(
+                                                                          idx,
+                                                                          targetPath,
+                                                                          parsedCond.op || '>',
+                                                                          parsedCond.val || '0',
+                                                                        );
+                                                                        setActiveApprovalRulePickerIdx(null);
+                                                                      }}
+                                                                      className="w-full text-left px-1.5 py-1 rounded text-[10px] font-mono hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 flex items-center justify-between gap-1 cursor-pointer"
+                                                                    >
+                                                                      <span className="truncate">{f.path}</span>
+                                                                      <span className="text-[8px] text-slate-400 shrink-0">{f.type}</span>
+                                                                    </button>
+                                                                  );
+                                                                })}
+                                                              </div>
+                                                            )}
+
+                                                            {anc.inputFields.length > 0 && (
+                                                              <div className="space-y-0.5 pt-0.5">
+                                                                <span className="block text-[8px] font-bold uppercase tracking-wider text-blue-600 px-1">
+                                                                  Input
+                                                                </span>
+                                                                {anc.inputFields.map((f) => {
+                                                                  const targetPath = buildNodeScopedPath(anc.id, 'input', f.path);
+                                                                  return (
+                                                                    <button
+                                                                      key={`${anc.id}-rule-in-${f.path}`}
+                                                                      type="button"
+                                                                      onClick={() => {
+                                                                        applyBuilderPart(
+                                                                          idx,
+                                                                          targetPath,
+                                                                          parsedCond.op || '>',
+                                                                          parsedCond.val || '0',
+                                                                        );
+                                                                        setActiveApprovalRulePickerIdx(null);
+                                                                      }}
+                                                                      className="w-full text-left px-1.5 py-1 rounded text-[10px] font-mono hover:bg-blue-50 text-slate-700 hover:text-blue-800 flex items-center justify-between gap-1 cursor-pointer"
+                                                                    >
+                                                                      <span className="truncate">{f.path}</span>
+                                                                      <span className="text-[8px] text-slate-400 shrink-0">{f.type}</span>
+                                                                    </button>
+                                                                  );
+                                                                })}
+                                                              </div>
+                                                            )}
+
+                                                            {!hasAny && (
+                                                              <div className="text-[9px] text-slate-400 italic px-1">
+                                                                No contract fields defined on this node.
+                                                              </div>
+                                                            )}
+                                                          </div>
+                                                        );
+                                                      })}
+                                                    </div>
+                                                  ) : (
+                                                    <div className="text-[10px] text-slate-500 italic py-1">
+                                                      No upstream nodes connected yet. Connect a node into this Approval Gate to pick its fields.
+                                                    </div>
+                                                  )}
+
+                                                  {workflowVariables.length > 0 && (
+                                                    <div className="border-t border-slate-100 pt-1.5 space-y-1">
+                                                      <span className="block text-[8px] font-bold uppercase tracking-wider text-primary">
+                                                        Shared Workflow State / Variables
+                                                      </span>
+                                                      <div className="flex flex-wrap gap-1">
+                                                        {workflowVariables.map((v) => (
+                                                          <button
+                                                            key={v}
+                                                            type="button"
+                                                            onClick={() => {
+                                                              applyBuilderPart(
+                                                                idx,
+                                                                v,
+                                                                parsedCond.op || '>',
+                                                                parsedCond.val || '0',
+                                                              );
+                                                              setActiveApprovalRulePickerIdx(null);
+                                                            }}
+                                                            className="px-1.5 py-0.5 rounded bg-primary/10 hover:bg-primary/20 text-primary text-[9px] font-mono font-semibold cursor-pointer"
+                                                          >
+                                                            {v}
+                                                          </button>
+                                                        ))}
+                                                      </div>
+                                                    </div>
+                                                  )}
+                                                </div>
+                                              )}
+
+                                              {rawCond && (
+                                                <div className="text-[9px] font-mono text-slate-500 truncate" title={rawCond}>
+                                                  Rule: <span className="text-slate-700">{rawCond}</span>
+                                                </div>
+                                              )}
+                                            </div>
+                                          );
+                                        })()}
+                                        {String(rule.action || 'require_approval') !== 'auto_approve' && (
+                                          <div className="grid grid-cols-2 gap-1.5">
+                                            <select
+                                              value={String(rule.approver_type || 'role')}
+                                              onChange={(e) => updateRuleField(idx, 'approver_type', e.target.value)}
+                                              className="rounded-md border border-slate-200 px-2 py-1 text-[10px] text-slate-800 bg-white"
+                                            >
+                                              <option value="role">Role</option>
+                                              <option value="user">Specific User ID</option>
+                                              <option value="expression">Dynamic Expression</option>
+                                            </select>
+                                            {String(rule.approver_type || 'role') === 'user' ? (
+                                              <input
+                                                type="text"
+                                                value={String(rule.approver_user_id || '')}
+                                                onChange={(e) => updateRuleField(idx, 'approver_user_id', e.target.value)}
+                                                placeholder="User ID"
+                                                className="rounded-md border border-slate-200 px-2 py-1 text-[10px] text-slate-800 bg-white"
+                                              />
+                                            ) : String(rule.approver_type || 'role') === 'expression' ? (
+                                              <input
+                                                type="text"
+                                                value={String(rule.approver_expression || '')}
+                                                onChange={(e) => updateRuleField(idx, 'approver_expression', e.target.value)}
+                                                placeholder="{{manager_id}}"
+                                                className="rounded-md border border-slate-200 px-2 py-1 text-[10px] font-mono text-slate-800 bg-white"
+                                              />
+                                            ) : (
+                                              <input
+                                                type="text"
+                                                value={String(rule.approver_role || '')}
+                                                onChange={(e) => updateRuleField(idx, 'approver_role', e.target.value)}
+                                                placeholder="Role (e.g. manager)"
+                                                className="rounded-md border border-slate-200 px-2 py-1 text-[10px] text-slate-800 bg-white"
+                                              />
+                                            )}
+                                          </div>
+                                        )}
+                                        <div className="grid grid-cols-2 gap-1.5">
+                                          <input
+                                            type="number"
+                                            min={1}
+                                            value={Number(rule.sla_seconds || 1800)}
+                                            onChange={(e) => updateRuleField(idx, 'sla_seconds', Number(e.target.value || 1800))}
+                                            placeholder="SLA (sec)"
+                                            className="rounded-md border border-slate-200 px-2 py-1 text-[10px] text-slate-800 bg-white"
+                                          />
+                                          <input
+                                            type="text"
+                                            value={String(rule.escalation_role || '')}
+                                            onChange={(e) => updateRuleField(idx, 'escalation_role', e.target.value)}
+                                            placeholder="Escalate role"
+                                            className="rounded-md border border-slate-200 px-2 py-1 text-[10px] text-slate-800 bg-white"
+                                          />
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          }
+
+                          // Dedicated Set Variables row builder (always persists a JSON array)
+                          if (
+                            key === 'variables' &&
+                            String(selectedNode?.data?.name || selectedNode?.data?.agent_name || '').toLowerCase() === 'set_variable'
+                          ) {
+                            const varsList: Array<Record<string, any>> = Array.isArray(value)
+                              ? value
+                              : typeof value === 'string' && value.trim()
+                                ? (() => {
+                                    try {
+                                      const parsed = JSON.parse(value);
+                                      return Array.isArray(parsed) ? parsed : [];
+                                    } catch {
+                                      return [];
+                                    }
+                                  })()
+                                : [];
+
+                            const updateVars = (next: Array<Record<string, any>>) => {
+                              handlePropertyChange(key, next as any);
+                            };
+
+                            const updateVarField = (idx: number, field: string, fieldVal: any) => {
+                              updateVars(varsList.map((row, i) => (i === idx ? { ...row, [field]: fieldVal } : row)));
+                            };
+
+                            const addVariableRow = () => {
+                              updateVars([
+                                ...varsList,
+                                {
+                                  name: '',
+                                  type: 'string',
+                                  source_mode: 'node_ref',
+                                  value: '',
+                                  scope: 'output',
+                                },
+                              ]);
+                            };
+
+                            const removeVariableRow = (idx: number) => {
+                              if (activeSetVarPickerIdx === idx) setActiveSetVarPickerIdx(null);
+                              updateVars(varsList.filter((_, i) => i !== idx));
+                            };
+
+                            return (
+                              <div key={key} className="space-y-2">
+                                <div className="flex items-center justify-between gap-2">
+                                  <label
+                                    className="text-[10px] font-bold text-slate-455 uppercase tracking-widest flex items-center gap-1.5 cursor-help"
+                                    title={fieldSchema?.description}
+                                  >
+                                    {label}
+                                    {fieldSchema?.description && (
+                                      <span className="text-[9px] text-blue-500 font-bold bg-blue-50 border border-blue-100 px-1.5 py-0.5 rounded-full leading-none shadow-sm">
+                                        i
+                                      </span>
+                                    )}
+                                  </label>
+                                  <button
+                                    type="button"
+                                    onClick={addVariableRow}
+                                    className="px-2 py-0.5 rounded-md bg-primary text-primary-foreground text-[10px] font-bold hover:opacity-90 cursor-pointer"
+                                  >
+                                    + Add Variable
+                                  </button>
+                                </div>
+
+                                {varsList.length === 0 ? (
+                                  <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-2.5 text-[10px] text-slate-500">
+                                    No variables defined yet (<code className="font-mono">[]</code>). Click{' '}
+                                    <strong>+ Add Variable</strong> to configure one.
+                                  </div>
+                                ) : (
+                                  <div className="space-y-2">
+                                    {varsList.map((row, idx) => {
+                                      const sourceMode = String(row.source_mode || 'static');
+                                      const isPickerOpen = activeSetVarPickerIdx === idx;
+                                      const applyPickedPath = (rawPath: string) => {
+                                        const formatted = sourceMode === 'node_ref' ? `{{ ${rawPath} }}` : rawPath;
+                                        updateVarField(idx, 'value', formatted);
+                                        setActiveSetVarPickerIdx(null);
+                                      };
+
+                                      return (
+                                        <div
+                                          key={`set-var-${idx}`}
+                                          className="rounded-lg border border-slate-200 bg-white p-2 space-y-1.5"
+                                        >
+                                          <div className="flex items-center justify-between gap-1.5">
+                                            <input
+                                              type="text"
+                                              value={String(row.name || '')}
+                                              onChange={(e) => updateVarField(idx, 'name', e.target.value)}
+                                              placeholder="variable_name"
+                                              className="flex-1 min-w-0 rounded-md border border-slate-200 px-2 py-1 text-[10px] font-mono text-slate-800 bg-white"
+                                            />
+                                            <button
+                                              type="button"
+                                              onClick={() => removeVariableRow(idx)}
+                                              className="text-[10px] font-bold text-rose-600 hover:underline px-1 cursor-pointer shrink-0"
+                                              title="Remove variable"
+                                            >
+                                              Remove
+                                            </button>
+                                          </div>
+
+                                          <div className="grid grid-cols-3 gap-1.5">
+                                            <select
+                                              value={String(row.type || 'string')}
+                                              onChange={(e) => updateVarField(idx, 'type', e.target.value)}
+                                              className="rounded-md border border-slate-200 px-1.5 py-1 text-[10px] text-slate-800 bg-white"
+                                              title="Variable type"
+                                            >
+                                              <option value="string">string</option>
+                                              <option value="number">number</option>
+                                              <option value="boolean">boolean</option>
+                                              <option value="list">list</option>
+                                              <option value="object">object</option>
+                                              <option value="date">date</option>
+                                              <option value="null">null</option>
+                                            </select>
+                                            <select
+                                              value={sourceMode}
+                                              onChange={(e) => updateVarField(idx, 'source_mode', e.target.value)}
+                                              className="rounded-md border border-slate-200 px-1.5 py-1 text-[10px] text-slate-800 bg-white"
+                                              title="Value source mode"
+                                            >
+                                              <option value="static">static</option>
+                                              <option value="node_ref">node_ref</option>
+                                              <option value="expression">expression</option>
+                                            </select>
+                                            <select
+                                              value={String(row.scope || 'output')}
+                                              onChange={(e) => updateVarField(idx, 'scope', e.target.value)}
+                                              className="rounded-md border border-slate-200 px-1.5 py-1 text-[10px] text-slate-800 bg-white"
+                                              title="Output scope"
+                                            >
+                                              <option value="output">output</option>
+                                              <option value="context">context</option>
+                                            </select>
+                                          </div>
+
+                                          <div className="flex items-center gap-1">
+                                            <input
+                                              type="text"
+                                              value={
+                                                row.value === undefined || row.value === null
+                                                  ? ''
+                                                  : typeof row.value === 'object'
+                                                    ? JSON.stringify(row.value)
+                                                    : String(row.value)
+                                              }
+                                              onChange={(e) => updateVarField(idx, 'value', e.target.value)}
+                                              placeholder={
+                                                sourceMode === 'node_ref'
+                                                  ? '{{ nodes.<id>.output.<field> }}'
+                                                  : sourceMode === 'expression'
+                                                    ? 'input_data.amount * 1.1'
+                                                    : 'Static value'
+                                              }
+                                              className="flex-1 min-w-0 rounded-md border border-slate-200 px-2 py-1 text-[10px] font-mono text-slate-800 bg-white"
+                                            />
+                                            {sourceMode !== 'static' && (
+                                              <button
+                                                type="button"
+                                                onClick={() => setActiveSetVarPickerIdx(isPickerOpen ? null : idx)}
+                                                className={`px-1.5 py-1 rounded-md font-mono text-[9px] font-bold transition-colors cursor-pointer shrink-0 ${
+                                                  isPickerOpen
+                                                    ? 'bg-emerald-600 text-white'
+                                                    : 'bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700'
+                                                }`}
+                                                title="Pick field from upstream node input/output contracts"
+                                              >
+                                                {'{}'} Map
+                                              </button>
+                                            )}
+                                          </div>
+
+                                          {isPickerOpen && (
+                                            <div className="rounded-lg border border-emerald-200 bg-white p-2 shadow-sm space-y-1.5">
+                                              <div className="flex items-center justify-between border-b border-slate-100 pb-1">
+                                                <span className="text-[9px] font-bold uppercase tracking-wider text-emerald-700">
+                                                  Pick from Upstream Nodes ({upstreamAncestorFieldGroups.length})
+                                                </span>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => setActiveSetVarPickerIdx(null)}
+                                                  className="text-[9px] font-bold text-slate-400 hover:text-slate-600 cursor-pointer"
+                                                >
+                                                  Close
+                                                </button>
+                                              </div>
+
+                                              {upstreamAncestorFieldGroups.length > 0 ? (
+                                                <div className="max-h-48 overflow-y-auto space-y-1.5 custom-scrollbar pr-0.5">
+                                                  {upstreamAncestorFieldGroups.map((anc) => {
+                                                    const hasAny =
+                                                      anc.outputFields.length > 0 || anc.inputFields.length > 0;
+                                                    return (
+                                                      <div
+                                                        key={`set-var-${idx}-anc-${anc.id}`}
+                                                        className="rounded-md border border-slate-100 bg-slate-50/50 p-1.5 space-y-1"
+                                                      >
+                                                        <div className="flex items-center justify-between gap-1">
+                                                          <span className="text-[10px] font-bold text-slate-800 truncate">
+                                                            {anc.label}
+                                                          </span>
+                                                          <span
+                                                            className="text-[8px] font-mono text-slate-400 truncate max-w-[110px]"
+                                                            title={anc.id}
+                                                          >
+                                                            {anc.id}
+                                                          </span>
+                                                        </div>
+
+                                                        {anc.outputFields.length > 0 && (
+                                                          <div className="space-y-0.5">
+                                                            <span className="block text-[8px] font-bold uppercase tracking-wider text-emerald-600 px-1">
+                                                              Output
+                                                            </span>
+                                                            {anc.outputFields.map((f) => {
+                                                              const targetPath = buildNodeScopedPath(
+                                                                anc.id,
+                                                                'output',
+                                                                f.path,
+                                                              );
+                                                              return (
+                                                                <button
+                                                                  key={`set-var-${idx}-out-${anc.id}-${f.path}`}
+                                                                  type="button"
+                                                                  onClick={() => applyPickedPath(targetPath)}
+                                                                  className="w-full text-left px-1.5 py-1 rounded text-[10px] font-mono hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 flex items-center justify-between gap-1 cursor-pointer"
+                                                                >
+                                                                  <span className="truncate">{f.path}</span>
+                                                                  <span className="text-[8px] text-slate-400 shrink-0">
+                                                                    {f.type}
+                                                                  </span>
+                                                                </button>
+                                                              );
+                                                            })}
+                                                          </div>
+                                                        )}
+
+                                                        {anc.inputFields.length > 0 && (
+                                                          <div className="space-y-0.5 pt-0.5">
+                                                            <span className="block text-[8px] font-bold uppercase tracking-wider text-blue-600 px-1">
+                                                              Input
+                                                            </span>
+                                                            {anc.inputFields.map((f) => {
+                                                              const targetPath = buildNodeScopedPath(
+                                                                anc.id,
+                                                                'input',
+                                                                f.path,
+                                                              );
+                                                              return (
+                                                                <button
+                                                                  key={`set-var-${idx}-in-${anc.id}-${f.path}`}
+                                                                  type="button"
+                                                                  onClick={() => applyPickedPath(targetPath)}
+                                                                  className="w-full text-left px-1.5 py-1 rounded text-[10px] font-mono hover:bg-blue-50 text-slate-700 hover:text-blue-800 flex items-center justify-between gap-1 cursor-pointer"
+                                                                >
+                                                                  <span className="truncate">{f.path}</span>
+                                                                  <span className="text-[8px] text-slate-400 shrink-0">
+                                                                    {f.type}
+                                                                  </span>
+                                                                </button>
+                                                              );
+                                                            })}
+                                                          </div>
+                                                        )}
+
+                                                        {!hasAny && (
+                                                          <div className="text-[9px] text-slate-400 italic px-1">
+                                                            No contract fields defined on this node.
+                                                          </div>
+                                                        )}
+                                                      </div>
+                                                    );
+                                                  })}
+                                                </div>
+                                              ) : (
+                                                <div className="text-[10px] text-slate-500 italic py-1">
+                                                  No upstream nodes connected yet. Connect a node to pick its fields.
+                                                </div>
+                                              )}
+
+                                              {workflowVariables.length > 0 && (
+                                                <div className="border-t border-slate-100 pt-1.5 space-y-1">
+                                                  <span className="block text-[8px] font-bold uppercase tracking-wider text-primary">
+                                                    Shared Workflow State / Variables
+                                                  </span>
+                                                  <div className="flex flex-wrap gap-1">
+                                                    {workflowVariables.map((v) => (
+                                                      <button
+                                                        key={`set-var-${idx}-state-${v}`}
+                                                        type="button"
+                                                        onClick={() => applyPickedPath(`state.${v}`)}
+                                                        className="px-1.5 py-0.5 rounded bg-primary/10 text-primary text-[9px] font-mono hover:bg-primary/20 cursor-pointer"
+                                                      >
+                                                        {v}
+                                                      </button>
+                                                    ))}
+                                                  </div>
+                                                </div>
+                                              )}
+                                            </div>
+                                          )}
+
+                                          <input
+                                            type="text"
+                                            value={
+                                              row.default_value === undefined || row.default_value === null
+                                                ? ''
+                                                : String(row.default_value)
+                                            }
+                                            onChange={(e) =>
+                                              updateVarField(
+                                                idx,
+                                                'default_value',
+                                                e.target.value === '' ? undefined : e.target.value,
+                                              )
+                                            }
+                                            placeholder="default_value (optional fallback on cast error)"
+                                            className="w-full rounded-md border border-slate-200 px-2 py-1 text-[9px] font-mono text-slate-700 bg-slate-50/50"
+                                          />
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          }
+
                           // Object / JSON type
                           if (
                             fieldType === 'object' ||
@@ -3425,6 +4298,7 @@ export default function PropertiesPanel({
                                 label={label}
                                 fieldKey={key}
                                 value={value}
+                                defaultValue={fieldSchema?.default}
                                 isDisabled={false}
                                 description={fieldSchema?.description}
                                 handlePropertyChange={handlePropertyChange}
@@ -3873,69 +4747,93 @@ export default function PropertiesPanel({
                   )}
                 </div>
               )}
-            </div>
-          );
-        })()}
-      </div>
+                </div>
+              );
+            })()}
+          </div>
 
-      {/* Footer - Save & Delete Buttons */}
-      {(onSave || selectedNode) && (
-        <div className="p-4 border-t border-slate-100 bg-slate-50/30 shrink-0 flex flex-col gap-2">
-          <button
-            onClick={handleSaveInstanceProperties}
-            disabled={isSaving}
-            className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-primary hover:bg-primary/90 disabled:bg-primary/60 rounded-xl text-xs font-bold text-primary-foreground shadow-sm hover:shadow-md hover:scale-[1.01] active:scale-[0.99] transition-all cursor-pointer"
+          {/* Right column: Data Contracts & upstream reference */}
+          <div
+            className={`${
+              viewMode === 'contract' ? 'block' : 'hidden lg:block'
+            } lg:col-span-5 xl:col-span-4 border-t lg:border-t-0 lg:border-l border-border bg-surface-container/30 overflow-y-auto custom-scrollbar p-5 sm:p-6`}
           >
-            {isSaving ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <Save className="w-3.5 h-3.5" />
-            )}
-            {isSaving ? 'Saving...' : entries.length > 0 ? 'Save' : 'Save'}
-          </button>
-          {userRole !== 'user' &&
-            onDeleteNode &&
-            selectedNode &&
-            !(selectedNode.data as any)?.is_protected &&
-            (selectedNode.data as any)?.name !== 'base_node' && (
-            <button
-              onClick={() => {
-                const nodeName =
-                  (selectedNode.data as any).label ||
-                  (selectedNode.data as any).name ||
-                  selectedNode.id;
-                if (window.confirm(`Are you sure you want to delete the node "${nodeName}"?`)) {
-                  onDeleteNode(selectedNode.id);
-                }
-              }}
-              className="w-full flex items-center justify-center gap-2 px-4 py-2 border border-rose-200 hover:border-rose-350 text-rose-600 hover:bg-rose-50 rounded-xl text-xs font-bold transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              Delete Node
-            </button>
-          )}
+            {renderContractsColumn()}
+          </div>
         </div>
-      )}
 
-      {/* Modal for defining input/output contracts from JSON sample */}
-      <JsonSchemaGeneratorModal
-        isOpen={isGeneratorModalOpen}
-        onClose={() => setIsGeneratorModalOpen(false)}
-        initialSchema={generatorModalType === 'input' ? inputContract : outputContract}
-        onSave={(schema) => handleSaveContract(generatorModalType, schema)}
-        reservedTopLevelKeys={
-          String(
-            (selectedNode?.data as any)?.node_type || (selectedNode?.data as any)?.nodeType || '',
-          ).toUpperCase() === 'TRIGGER'
-            ? ['request']
-            : []
-        }
-        title={
-          generatorModalType === 'input'
-            ? `Define Input Contract for ${(selectedNode?.data as any)?.label || 'Node'}`
-            : `Define Output Contract for ${(selectedNode?.data as any)?.label || 'Node'}`
-        }
-      />
+        {/* Footer - Delete (left) and Close/Save (right) */}
+        {(onSave || selectedNode) && (
+          <div className="px-6 py-3.5 border-t border-border bg-surface-container/30 shrink-0 flex items-center justify-between gap-3">
+            <div>
+              {userRole !== 'user' &&
+                onDeleteNode &&
+                selectedNode &&
+                !(selectedNode.data as any)?.is_protected &&
+                (selectedNode.data as any)?.name !== 'base_node' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nodeName =
+                        (selectedNode.data as any).label ||
+                        (selectedNode.data as any).name ||
+                        selectedNode.id;
+                      if (window.confirm(`Are you sure you want to delete the node "${nodeName}"?`)) {
+                        onDeleteNode(selectedNode.id);
+                      }
+                    }}
+                    className="flex items-center gap-2 px-4 py-2 border border-rose-200 hover:border-rose-300 text-rose-600 hover:bg-rose-50 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Delete Node
+                  </button>
+                )}
+            </div>
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={handleMinimize}
+                className="px-4 py-2 text-xs font-semibold text-on-surface-variant bg-card border border-border hover:bg-surface-container rounded-xl transition-all cursor-pointer"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveInstanceProperties}
+                disabled={isSaving}
+                className="flex items-center justify-center gap-2 px-5 py-2 bg-primary hover:bg-primary/90 disabled:bg-primary/60 rounded-xl text-xs font-bold text-primary-foreground shadow-sm hover:shadow-md transition-all cursor-pointer"
+              >
+                {isSaving ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Save className="w-3.5 h-3.5" />
+                )}
+                {isSaving ? 'Saving...' : 'Save'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Modal for defining input/output contracts from JSON sample */}
+        <JsonSchemaGeneratorModal
+          isOpen={isGeneratorModalOpen}
+          onClose={() => setIsGeneratorModalOpen(false)}
+          initialSchema={generatorModalType === 'input' ? inputContract : outputContract}
+          onSave={(schema) => handleSaveContract(generatorModalType, schema)}
+          reservedTopLevelKeys={
+            String(
+              (selectedNode?.data as any)?.node_type || (selectedNode?.data as any)?.nodeType || '',
+            ).toUpperCase() === 'TRIGGER'
+              ? ['request']
+              : []
+          }
+          title={
+            generatorModalType === 'input'
+              ? `Define Input Contract for ${(selectedNode?.data as any)?.label || 'Node'}`
+              : `Define Output Contract for ${(selectedNode?.data as any)?.label || 'Node'}`
+          }
+        />
+      </div>
     </div>
   );
 }

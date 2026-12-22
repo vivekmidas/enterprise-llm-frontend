@@ -97,12 +97,6 @@ export const buildExecutionSequence = (nodes: Node<WorkflowNodeData>[], edges: E
       error: 'Agent must have at least one Trigger or Start node.',
     };
   }
-  if (startNodes.length > 1) {
-    return {
-      sequence: [] as Node<WorkflowNodeData>[],
-      error: 'Agent can only have one entry point (Trigger or Start).',
-    };
-  }
 
   const byId = new Map<string, Node<WorkflowNodeData>>(nodes.map((node) => [node.id, node]));
   const outgoing = new Map<string, string[]>();
@@ -114,15 +108,15 @@ export const buildExecutionSequence = (nodes: Node<WorkflowNodeData>[], edges: E
     incoming.set(edge.target, (incoming.get(edge.target) || 0) + 1);
   });
 
-  if ((incoming.get(startNodes[0].id) || 0) > 0) {
+  if (startNodes.some((sn) => (incoming.get(sn.id) || 0) > 0)) {
     return {
       sequence: [] as Node<WorkflowNodeData>[],
-      error: 'Start node cannot have incoming edges.',
+      error: 'Start/Trigger nodes cannot have incoming edges.',
     };
   }
 
   const visited = new Set<string>();
-  const stack = [startNodes[0].id];
+  const stack = startNodes.map((n) => n.id);
   const sequence: Node<WorkflowNodeData>[] = [];
 
   while (stack.length > 0) {

@@ -1,7 +1,7 @@
 import { type NodeProps, type Node, Handle, Position } from '@xyflow/react';
 import { CustomNodeData } from './CustomNodeData';
 import { renderNodeIcon } from '@/lib/icons';
-import { Loader2, CheckCircle2, XCircle, Zap, Share2 } from 'lucide-react';
+import { Loader2, CheckCircle2, XCircle, Zap, Share2, UserCheck } from 'lucide-react';
 import { getCategory, resolveThemeColor } from '../component-categoriees';
 
 export const CustomNode = ({ data, selected }: NodeProps<Node<CustomNodeData>>) => {
@@ -32,6 +32,118 @@ export const CustomNode = ({ data, selected }: NodeProps<Node<CustomNodeData>>) 
     name?.toLowerCase().includes('condition') ||
     (data as any).category?.toString().toLowerCase() === 'condition' ||
     (data as any).group?.toString().toLowerCase() === 'condition';
+
+  // STORY-HITL-WF-001: Compact Approval Gate node variant with UserCheck icon and multiple I/O handles
+  const isApprovalNode =
+    name?.toLowerCase() === 'approval_gate' ||
+    (data as any).group?.toString().toLowerCase() === 'governance';
+
+  if (isApprovalNode) {
+    const props = (data as any)?.properties || {};
+    const rulesCount = Array.isArray(props.approval_rules) ? props.approval_rules.length : 0;
+    const defaultRole = props.default_approver_role || 'tenant_admin';
+
+    const stLower = String(executionStatus || '').toLowerCase();
+    const dotColor =
+      stLower === 'paused' || stLower === 'pending'
+        ? 'var(--hitl-pending, #4338ca)'
+        : stLower === 'hold'
+          ? 'var(--hitl-hold, #b45309)'
+          : stLower === 'escalated'
+            ? 'var(--hitl-escalated, #c2410c)'
+            : stLower === 'success' || stLower === 'approved'
+              ? 'var(--hitl-approved, #047857)'
+              : stLower === 'error' || stLower === 'failure' || stLower === 'rejected'
+                ? 'var(--hitl-rejected, #b3261e)'
+                : stLower === 'expired'
+                  ? 'var(--hitl-expired, #475569)'
+                  : '#94a3b8';
+
+    const minH = 64;
+
+    return (
+      <div
+        className={`relative w-[178px] rounded-xl border bg-[var(--surface-container-low,#ffffff)] px-2.5 py-2 flex items-center gap-2 transition-all duration-200 ${
+          selected
+            ? 'border-[var(--hitl-pending,#4338ca)] shadow-md ring-2 ring-[var(--hitl-pending,#4338ca)]/20'
+            : 'border-[var(--outline-variant,#e2e8f0)] shadow-sm hover:border-[var(--hitl-pending,#4338ca)]/60'
+        }`}
+        style={{
+          minHeight: `${minH}px`,
+        }}
+      >
+        <span
+          aria-hidden="true"
+          className="w-[3px] self-stretch rounded-full shrink-0"
+          style={{ backgroundColor: 'var(--hitl-pending, #4338ca)' }}
+        />
+        <div
+          className="relative w-7 h-7 shrink-0 rounded-full flex items-center justify-center"
+          style={{
+            backgroundColor: 'var(--hitl-pending-container, #eef2ff)',
+            color: 'var(--on-hitl-pending-container, #3730a3)',
+          }}
+        >
+          <UserCheck size={14} />
+          <span
+            className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border border-white"
+            style={{ backgroundColor: dotColor }}
+            title={executionStatus || 'ready'}
+          />
+        </div>
+
+        <div className="flex-1 min-w-0 pr-1">
+          <h4 className="text-[12px] font-semibold text-slate-800 truncate" title={title}>
+            {title}
+          </h4>
+          <p className="text-[12px] truncate" style={{ color: 'var(--on-surface-variant, #475569)' }}>
+            {rulesCount > 0 ? `${rulesCount} rule${rulesCount > 1 ? 's' : ''}` : defaultRole}
+          </p>
+        </div>
+
+        {/* Standard Input Handles */}
+        <Handle
+          type="target"
+          position={Position.Left}
+          id="target-left"
+          className="!-left-[4px] shadow-sm cursor-pointer"
+          style={handleStyle}
+        />
+        <Handle
+          type="target"
+          position={Position.Top}
+          id="target-top"
+          className="!-top-[4px] shadow-sm cursor-pointer"
+          style={handleStyle}
+        />
+        <Handle
+          type="target"
+          position={Position.Bottom}
+          id="target-bottom"
+          className="!-bottom-[4px] shadow-sm cursor-pointer"
+          style={handleStyle}
+        />
+
+        {/* Standard Output Handles — outcome color & label come from the connector's selected condition */}
+        <Handle
+          type="source"
+          position={Position.Right}
+          id="source-right"
+          title="Connect outcome branch and choose condition on the connector"
+          className="!-right-[4px] shadow-sm cursor-pointer"
+          style={handleStyle}
+        />
+        <Handle
+          type="source"
+          position={Position.Bottom}
+          id="source-bottom"
+          title="Connect outcome branch and choose condition on the connector"
+          className="!-bottom-[4px] shadow-sm cursor-pointer"
+          style={handleStyle}
+        />
+      </div>
+    );
+  }
 
   // Determine status-specific styling
   const getStatusStyles = () => {
@@ -136,7 +248,7 @@ export const CustomNode = ({ data, selected }: NodeProps<Node<CustomNodeData>>) 
 
     return (
       <div className="mt-2.5 pt-2 border-t border-slate-100 w-full text-left animate-in fade-in duration-200">
-        <span className="font-bold text-[8px] text-slate-400 uppercase tracking-wider block mb-1">
+        <span className="font-bold text-[10px] text-slate-400 uppercase tracking-wider block mb-1">
           Output
         </span>
         <pre className="bg-slate-50 border border-slate-100 rounded-lg p-1.5 font-mono text-[8px] text-slate-600 max-h-20 overflow-y-auto whitespace-pre-wrap break-all custom-scrollbar leading-normal">
@@ -176,7 +288,7 @@ export const CustomNode = ({ data, selected }: NodeProps<Node<CustomNodeData>>) 
         {/* Node Description and Content */}
         <div className="flex-1 min-w-0 pr-1">
           <div className="flex items-center justify-between gap-1 mb-0.5">
-            <h4 className="text-[11px] font-bold text-slate-800 truncate" title={title}>
+            <h4 className="text-[12px] font-bold text-slate-800 truncate" title={title}>
               {title}
             </h4>
             <div className="flex items-center gap-1 shrink-0">
@@ -203,13 +315,13 @@ export const CustomNode = ({ data, selected }: NodeProps<Node<CustomNodeData>>) 
 
           <div className="flex items-center gap-1 mt-1 flex-wrap">
             {model && (
-              <span className="inline-block text-[8px] font-mono text-slate-500 bg-slate-50 border border-slate-200 rounded px-1 py-0.2 leading-none">
+              <span className="inline-block text-[12px] font-mono text-slate-600 bg-slate-50 border border-slate-200 rounded px-1 py-0.2 leading-none">
                 {model}
               </span>
             )}
             {/* STORY-OBS-CLEAR-001: Show Ready when node has not run (undefined or idle) */}
             {(!executionStatus || executionStatus === 'idle') && (
-              <span className="text-[8px] font-mono text-slate-400">Ready</span>
+              <span className="text-[12px] font-mono text-slate-600">Ready</span>
             )}
           </div>
         </div>
