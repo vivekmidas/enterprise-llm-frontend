@@ -852,7 +852,7 @@ export const api = {
       headers: getHeaders(),
       method: 'GET',
     });
-    return res.json();
+    return handleResponse(res, 'Failed to fetch OAuth providers');
   },
 
   createProvider: async (provider: any) => {
@@ -861,7 +861,19 @@ export const api = {
       body: JSON.stringify(provider),
       headers: getHeaders({ 'Content-Type': 'application/json' }),
     });
-    return res.json();
+    return handleResponse(res, 'Failed to create OAuth provider');
+  },
+
+  updateProvider: async (providerName: string, provider: any) => {
+    const res = await fetch(
+      `${BACKEND_URL}/admin/oauth/providers/${encodeURIComponent(providerName)}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify(provider),
+        headers: getHeaders({ 'Content-Type': 'application/json' }),
+      },
+    );
+    return handleResponse(res, 'Failed to update OAuth provider');
   },
 
   // Provider Presets API

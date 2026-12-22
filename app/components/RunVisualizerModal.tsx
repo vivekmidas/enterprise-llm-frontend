@@ -463,6 +463,143 @@ const nodeTypes = {
                                           end_time(_iso), error, ...node metadata } }]
    Latest record per node_id wins (a node may run more than once).
    ============================================================================== */
+function mapEdgesWithTracePath(rawEdges: any[], trace: any): Edge[] {
+  const routingDecisions: any[] = Array.isArray(trace?.routing_decisions)
+    ? trace.routing_decisions
+    : [];
+  const executedRecords: any[] = Array.isArray(trace?.agents_executed)
+    ? trace.agents_executed
+    : [];
+
+  const executedOrder = new Map<string, number>();
+  executedRecords.forEach((rec, idx) => {
+    if (rec?.node_id && !executedOrder.has(String(rec.node_id))) {
+      executedOrder.set(String(rec.node_id), idx);
+    }
+  });
+
+  const decidedSources = new Set<string>();
+  const takenPairs = new Set<string>();
+  const matchedByPair = new Map<string, string>();
+
+  for (const dec of routingDecisions) {
+    const src = dec?.source_node_id ? String(dec.source_node_id) : '';
+    if (!src) continue;
+    decidedSources.add(src);
+    const targets: string[] = Array.isArray(dec?.selected_targets)
+      ? dec.selected_targets.map(String)
+      : [];
+    const matchedConds: string[] = Array.isArray(dec?.matched_conditions)
+      ? dec.matched_conditions.map(String)
+      : [];
+    for (const tgt of targets) {
+      const key = `${src}->${tgt}`;
+      takenPairs.add(key);
+      if (matchedConds.length > 0 && !matchedByPair.has(key)) {
+        matchedByPair.set(key, matchedConds.join(', '));
+      }
+    }
+  }
+
+  return (rawEdges || []).map((e: any, idx: number) => {
+    const src = String(e.source ?? e.from_node ?? '');
+    const tgt = String(e.target ?? e.to_node ?? '');
+    const pairKey = `${src}->${tgt}`;
+    const rawCond = String(e.condition ?? e.data?.condition ?? '').trim();
+    const isFailureCond = rawCond === 'failure' || rawCond === 'has_violations';
+    const hasExplicitCond = Boolean(rawCond && rawCond !== 'default' && rawCond !== 'success');
+
+    let pathState: 'taken' | 'skipped' | 'unreached' = 'unreached';
+    if (decidedSources.has(src)) {
+      pathState = takenPairs.has(pairKey) ? 'taken' : 'skipped';
+    } else if (executedOrder.has(src)) {
+      // Fallback for older traces recorded before routing_decisions existed.
+      const srcIdx = executedOrder.get(src)!;
+      const tgtIdx = executedOrder.get(tgt);
+      if (tgtIdx !== undefined && tgtIdx > srcIdx) {
+        pathState = 'taken';
+      } else {
+        pathState = 'skipped';
+      }
+    }
+
+    const baseLabel = rawCond && rawCond !== 'default' ? rawCond : (e.label ? String(e.label) : '');
+    const matchedLabel = matchedByPair.get(pairKey);
+
+    if (pathState === 'taken') {
+      const stroke = isFailureCond ? '#f43f5e' : '#10b981';
+      return {
+        ...e,
+        id: e.id || `e-${src}-${tgt}-${idx}`,
+        source: src,
+        target: tgt,
+        animated: true,
+        label: baseLabel ? `${baseLabel} ✓` : (matchedLabel ? `${matchedLabel} ✓` : 'Taken'),
+        style: {
+          ...(e.style || {}),
+          stroke,
+          strokeWidth: 2.5,
+          opacity: 1,
+        },
+        labelStyle: {
+          fill: isFailureCond ? '#be123c' : '#047857',
+          fontWeight: 700,
+          fontSize: 10,
+        },
+        labelBgStyle: {
+          fill: isFailureCond ? '#fff1f2' : '#ecfdf5',
+          fillOpacity: 0.95,
+        },
+        labelBgPadding: [4, 2] as [number, number],
+        labelBgBorderRadius: 4,
+      };
+    }
+
+    if (pathState === 'skipped') {
+      return {
+        ...e,
+        id: e.id || `e-${src}-${tgt}-${idx}`,
+        source: src,
+        target: tgt,
+        animated: false,
+        label: hasExplicitCond ? `${baseLabel} (skipped)` : (baseLabel || undefined),
+        style: {
+          ...(e.style || {}),
+          stroke: '#94a3b8',
+          strokeWidth: 1.5,
+          strokeDasharray: '5 4',
+          opacity: 0.45,
+        },
+        labelStyle: {
+          fill: '#64748b',
+          fontWeight: 500,
+          fontSize: 10,
+        },
+        labelBgStyle: {
+          fill: '#f8fafc',
+          fillOpacity: 0.85,
+        },
+        labelBgPadding: [4, 2] as [number, number],
+        labelBgBorderRadius: 4,
+      };
+    }
+
+    return {
+      ...e,
+      id: e.id || `e-${src}-${tgt}-${idx}`,
+      source: src,
+      target: tgt,
+      label: baseLabel || undefined,
+      style: {
+        ...(e.style || {}),
+        stroke: '#cbd5e1',
+        strokeWidth: 1.5,
+        opacity: 0.7,
+      },
+    };
+  });
+}
+
 const getNodeEntry = (t: any, nodeId: string) => {
   const records = Array.isArray(t?.agents_executed) ? t.agents_executed : [];
   for (let i = records.length - 1; i >= 0; i--) {
@@ -575,7 +712,7 @@ export default function RunVisualizerModal({
     });
 
     setNodes(mappedNodes);
-    setEdges(workflowData.edges || []);
+    setEdges(mapEdgesWithTracePath(workflowData.edges || [], trace));
   }, [isAgentMode, workflowQuery.data, trace, setNodes, setEdges]);
 
   // Stop running workflow execution and immediately revalidate trace state
@@ -717,6 +854,19 @@ export default function RunVisualizerModal({
             </button>
           </div>
         </div>
+
+        {/* Top-level failure banner (surfaces pre-flight errors like missing context or unrunnable workflow) */}
+        {!isAgentMode &&
+          (modalStatus === 'failure' || modalStatus === 'failed') &&
+          trace?.error_message && (
+            <div className="flex items-start gap-2 border-b border-rose-200 bg-rose-50 px-4 sm:px-6 py-2.5 text-xs text-rose-700">
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-rose-600" aria-hidden="true" />
+              <div className="min-w-0 break-words">
+                <span className="font-bold uppercase tracking-wider mr-1.5">Run Error:</span>
+                <span className="font-mono">{trace.error_message}</span>
+              </div>
+            </div>
+          )}
 
         {/* Modal Main Area */}
         <div className="flex flex-1 relative overflow-hidden bg-gray-50/50">
@@ -1062,6 +1212,49 @@ export default function RunVisualizerModal({
                         </p>
                       </div>
                     )}
+
+                    {/* Branch Routing Decision */}
+                    {Array.isArray(selectedNode.metadata?.routing) &&
+                      selectedNode.metadata.routing.length > 0 && (
+                        <div className="p-3 bg-emerald-50/60 border border-emerald-200 rounded-lg text-xs space-y-2">
+                          <span className="text-emerald-800 font-bold uppercase tracking-wider block">
+                            Branch Path Taken
+                          </span>
+                          {selectedNode.metadata.routing.map((dec: any, idx: number) => (
+                            <div key={idx} className="space-y-1.5">
+                              <div className="flex items-center justify-between gap-2 text-[11px]">
+                                <span className="font-semibold text-gray-600">
+                                  Mode: <code className="font-mono text-gray-800">{dec.mode}</code>
+                                </span>
+                                <span className="font-mono font-bold text-emerald-700">
+                                  → {(dec.selected_targets || []).join(', ') || 'END'}
+                                </span>
+                              </div>
+                              {Array.isArray(dec.evaluated) && dec.evaluated.length > 0 && (
+                                <div className="space-y-1">
+                                  {dec.evaluated.map((ev: any, evIdx: number) => (
+                                    <div
+                                      key={evIdx}
+                                      className={`flex items-start justify-between gap-2 rounded border px-2 py-1 text-[11px] font-mono ${
+                                        ev.matched
+                                          ? 'bg-emerald-100/70 border-emerald-300 text-emerald-900'
+                                          : 'bg-white border-gray-200 text-gray-500'
+                                      }`}
+                                    >
+                                      <span className="break-all">
+                                        {ev.expression || ev.condition}
+                                      </span>
+                                      <span className="shrink-0 font-bold">
+                                        {ev.matched ? 'MATCH' : 'NO'}
+                                      </span>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
 
                     {/* Input Payload */}
                     <div>
