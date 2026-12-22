@@ -78,6 +78,29 @@
   --warning-container: #fffbeb;
   --on-warning-container: #92400e;
   --info: #1d4ed8;
+
+  /* STORY-HITL-WF-001: Semantic HITL Approval Gate outcome & condition tokens */
+  --hitl-auto-approved: #0f766e;
+  --hitl-auto-approved-container: #ccfbf1;
+  --on-hitl-auto-approved-container: #115e59;
+  --hitl-approved: #047857;
+  --hitl-approved-container: #ecfdf5;
+  --on-hitl-approved-container: #065f46;
+  --hitl-rejected: #b3261e;
+  --hitl-rejected-container: #fef2f2;
+  --on-hitl-rejected-container: #991b1b;
+  --hitl-hold: #b45309;
+  --hitl-hold-container: #fffbeb;
+  --on-hitl-hold-container: #92400e;
+  --hitl-escalated: #c2410c;
+  --hitl-escalated-container: #fff7ed;
+  --on-hitl-escalated-container: #9a3412;
+  --hitl-expired: #475569;
+  --hitl-expired-container: #f1f5f9;
+  --on-hitl-expired-container: #334155;
+  --hitl-pending: #4338ca;
+  --hitl-pending-container: #eef2ff;
+  --on-hitl-pending-container: #3730a3;
   --on-info: #ffffff;
   --info-container: #eff6ff;
   --on-info-container: #1e40af;

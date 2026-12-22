@@ -762,8 +762,15 @@ export interface AgentTestResponse {
    EPIC-RESOURCE-001 (Phase C): Unified HITL & Tool Publish Pending Actions
    ============================================================================== */
 
-export type ApprovalActionType = 'RUNTIME_EXECUTION' | 'TOOL_PUBLISH';
-export type ApprovalStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'EXPIRED';
+export type ApprovalActionType = 'RUNTIME_EXECUTION' | 'TOOL_PUBLISH' | 'WORKFLOW_APPROVAL';
+export type ApprovalStatus =
+  | 'PENDING'
+  | 'HOLD'
+  | 'ESCALATED'
+  | 'APPROVED'
+  | 'REJECTED'
+  | 'EXPIRED'
+  | 'AUTO_APPROVED';
 
 export interface PendingActionSummary {
   id: string;
@@ -774,12 +781,25 @@ export interface PendingActionSummary {
   workflow_id?: string | null;
   workflow_name?: string | null;
   run_id?: string | null;
+  agent_node_id?: string | null;
+  node_label?: string | null;
   tool_id?: string | null;
   tool_slug?: string | null;
   tool_version_number?: number | null;
   requested_by?: string | null;
   requester_name?: string | null;
   assigned_approver_role: string;
+  assigned_approver_user_id?: string | null;
+  assigned_approver_name?: string | null;
+  escalation_role?: string | null;
+  pause_reason?: string | null;
+  matched_rule_summary?: string | null;
+  on_expire_action?: string;
+  hold_timeout_seconds?: number | null;
+  hold_expires_at?: string | null;
+  context_snapshot?: Record<string, any>;
+  workflow_history?: Array<Record<string, any>>;
+  audit_trail?: Array<Record<string, any>>;
   summary: string;
   proposed_payload: Record<string, any>;
   modified_payload?: Record<string, any> | null;
@@ -787,6 +807,7 @@ export interface PendingActionSummary {
   sla_deadline_at: string;
   seconds_remaining: number;
   is_expiring_soon: boolean;
+  can_decide?: boolean;
   decided_by?: string | null;
   decided_at?: string | null;
   decision_comment?: string | null;
@@ -796,6 +817,8 @@ export interface PendingActionSummary {
 
 export interface ApprovalsKpiSummary {
   pending_count: number;
+  hold_count?: number;
+  escalated_count?: number;
   expiring_soon_count: number;
   avg_mttr_seconds?: number | null;
   sla_compliance_pct?: number | null;
@@ -803,14 +826,16 @@ export interface ApprovalsKpiSummary {
 
 export interface ApprovalsDashboardResponse {
   kpis: ApprovalsKpiSummary;
+  workflow_approvals?: PendingActionSummary[];
   runtime_actions: PendingActionSummary[];
   publish_requests: PendingActionSummary[];
+  total_workflow?: number;
   total_runtime: number;
   total_publish: number;
 }
 
 export interface DecidePendingActionPayload {
-  decision: 'APPROVED' | 'REJECTED';
+  decision: 'APPROVED' | 'REJECTED' | 'HOLD' | 'ESCALATED';
   decision_comment?: string | null;
   modified_payload?: Record<string, any> | null;
 }

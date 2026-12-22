@@ -11,7 +11,7 @@ import {
   type Node,
   type NodeTypes,
 } from '@xyflow/react';
-import { ArrowRightLeft } from 'lucide-react';
+import { PanelRightOpen } from 'lucide-react';
 
 import { CustomNode } from '../../components/reactflow/CustomNode';
 import type { WorkflowNodeData, WorkflowTraceStep } from '../types';
@@ -45,6 +45,8 @@ type WorkflowCanvasProps = {
   isRunLogOpen?: boolean;
   isExecuting?: boolean;
   onCloseRunLog?: () => void;
+  showReopenProperties?: boolean;
+  onOpenProperties?: () => void;
 };
 
 export default function WorkflowCanvas({
@@ -66,6 +68,8 @@ export default function WorkflowCanvas({
   isRunLogOpen = true,
   isExecuting = false,
   onCloseRunLog,
+  showReopenProperties = false,
+  onOpenProperties,
 }: WorkflowCanvasProps) {
   const isMappingAvailable = selectedNode
     ? edges.some((edge) => edge.target === selectedNode.id)
@@ -109,6 +113,19 @@ export default function WorkflowCanvas({
         <Controls />
         <MiniMap />
       </ReactFlow>
+
+      {showReopenProperties && onOpenProperties && (
+        <button
+          type="button"
+          onClick={onOpenProperties}
+          title="Open Properties"
+          aria-label="Open Properties"
+          className="absolute top-3 right-3 z-20 flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border bg-card/95 backdrop-blur-sm text-foreground hover:text-primary hover:border-primary/40 shadow-md text-xs font-semibold transition-all cursor-pointer"
+        >
+          <PanelRightOpen className="w-3.5 h-3.5" aria-hidden="true" />
+          Properties
+        </button>
+      )}
 
       <ExecutionTracePanel
         trace={executionTrace}

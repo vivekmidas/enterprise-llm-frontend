@@ -18,6 +18,8 @@ export interface WorkflowTraceStep {
   nodeId: string;
   nodeName: string;
   group: string;
+  icon?: unknown;
+  color?: string;
   status: 'success' | 'error';
   startedAt: string;
   finishedAt: string;

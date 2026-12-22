@@ -2,6 +2,7 @@
 
 import { AlertCircle, CheckCircle, Clock, RotateCcw, X } from 'lucide-react';
 import { Button, IconButton } from '@components/ui/button';
+import { renderNodeIcon } from '@/lib/icons';
 
 import type { WorkflowTraceStep } from '../types';
 
@@ -83,11 +84,18 @@ export default function ExecutionTracePanel({
                 ) : (
                   <AlertCircle size={13} className="text-destructive shrink-0" />
                 )}
-                <span className="font-semibold text-xs text-on-surface-variant truncate">
-                  {step.nodeName}
+                <span
+                  className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border border-border bg-surface-container-high"
+                  title={step.group}
+                  aria-label={step.group}
+                >
+                  {renderNodeIcon(step.icon, step.color, { size: 12 })}
                 </span>
-                <span className="text-label-small text-muted-foreground font-bold bg-surface-container-high px-1 py-0.5 rounded border border-border shrink-0 uppercase tracking-wider">
-                  {step.group}
+                <span
+                  className="font-semibold text-xs text-on-surface-variant truncate"
+                  title={step.nodeName}
+                >
+                  {step.nodeName}
                 </span>
               </div>
               <span className="text-label-small font-mono text-muted-foreground shrink-0 font-medium">

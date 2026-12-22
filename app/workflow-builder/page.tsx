@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useState, useEffect, useMemo, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { X } from 'lucide-react';
 import { getDemoFlowById } from '@/lib/demo-flows';
 import {
@@ -25,9 +25,12 @@ import {
 } from '@/lib/config/route_permissions';
 import AgentSidebar from '../components/AgentSidebar';
 import PropertiesPanel from '../components/PropertiesPanel';
-import { normalizeAgent } from '../components/component-categoriees';
+import { getCategory, normalizeAgent, resolveThemeColor } from '../components/component-categoriees';
 import FieldMappingController from './components/FieldMappingController';
-import { collectUpstreamAncestors } from './utils/upstreamAncestors';
+import {
+  collectUpstreamAncestors,
+  extractSetVariableDefinitions,
+} from './utils/upstreamAncestors';
 import WorkflowCanvas from './components/WorkflowCanvas';
 import WorkflowEndpointBar, { type WorkflowInvocationSpec } from './components/WorkflowEndpointBar';
 import WorkflowHeader from './components/WorkflowHeader';
@@ -72,6 +75,7 @@ function AgentBuilderContent() {
   const [isDemoMode, setIsDemoMode] = useState(false);
   const { screenToFlowPosition, getNodes, fitView } = useReactFlow();
   const [description, setAgentDescription] = useState('');
+  const router = useRouter();
   const searchParams = useSearchParams();
 
   const onCenter = useCallback(() => {
@@ -659,6 +663,12 @@ function AgentBuilderContent() {
         await refreshInvocationSpec(resolvedId);
       }
       setIsDirty(false);
+      // Sync URL to the newly saved workflow so reloads and searchParams effects load it instead of the source.
+      const nextParams = new URLSearchParams(searchParams?.toString() || '');
+      nextParams.set('workflowId', resolvedId);
+      nextParams.delete('mode');
+      nextParams.delete('type');
+      router.replace(`/workflow-builder?${nextParams.toString()}`);
       setStatus(
         `Saved new agent ${savedAgent.name || nextName.trim()} v${savedAgent.version ?? 1}.`,
       );
@@ -675,6 +685,8 @@ function AgentBuilderContent() {
     userId,
     customerId,
     refreshInvocationSpec,
+    router,
+    searchParams,
   ]);
 
   const onGet = useCallback(async () => {
@@ -984,8 +996,15 @@ function AgentBuilderContent() {
 
       const startedAtMs = Date.now();
       const startedAt = new Date(startedAtMs).toISOString();
-      const nodeName = String(activeNode.data?.name || activeNode.data?.label || activeNode.id);
+      const nodeName = String(activeNode.data?.label || activeNode.data?.name || activeNode.id);
       const category = String(activeNode.data?.category || activeNode.data?.group || 'Agent');
+      const nodeIcon = activeNode.data?.icon;
+      const nodeColor = resolveThemeColor(
+        activeNode.data?.category_color as string | undefined,
+        activeNode.data?.color as string | undefined,
+        getCategory(category)?.color,
+        '#3b82f6',
+      );
 
       setNodeExecutionStatus(activeNode.id, 'running');
 
@@ -1006,6 +1025,8 @@ function AgentBuilderContent() {
           nodeId: activeNode.id,
           nodeName,
           group: category,
+          icon: nodeIcon,
+          color: nodeColor,
           status: isNodeFailure ? 'error' : 'success',
           startedAt,
           finishedAt: new Date(finishedAtMs).toISOString(),
@@ -1115,6 +1136,8 @@ function AgentBuilderContent() {
           nodeId: activeNode.id,
           nodeName,
           group: category,
+          icon: nodeIcon,
+          color: nodeColor,
           status: 'error',
           startedAt,
           finishedAt: new Date(finishedAtMs).toISOString(),
@@ -1243,6 +1266,8 @@ function AgentBuilderContent() {
           isRunLogOpen={isRunLogOpen}
           isExecuting={isExecuting}
           onCloseRunLog={() => setIsRunLogOpen(false)}
+          showReopenProperties={isPropertiesMinimized && Boolean(selectedNode || selectedEdge)}
+          onOpenProperties={() => setIsPropertiesMinimized(false)}
         />
 
         <PropertiesPanel
@@ -1314,6 +1339,10 @@ function AgentBuilderContent() {
                 if (r && (r.stateable || r.state_required) && r.field_name) {
                   if (!vars.includes(r.field_name)) vars.push(r.field_name);
                 }
+              });
+              // Include variables declared in Set Variables nodes (array or JSON string)
+              extractSetVariableDefinitions(n.data as any).forEach((v) => {
+                if (!vars.includes(v.name)) vars.push(v.name);
               });
             });
             return vars;
