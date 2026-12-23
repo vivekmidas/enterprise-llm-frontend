@@ -3021,8 +3021,8 @@ export default function LegalPilotInteractiveWorkspacePage() {
       {/* --------------------------------------------------------------------- */}
       {selectedReckoner && (
         <div className="fixed inset-0 z-50 bg-scrim backdrop-blur-2xs flex justify-end">
-          <div className="bg-surface-container-low w-full max-w-xl h-full shadow-2xl border-l border-outline-variant flex flex-col animate-slideLeft">
-            <div className="p-5 border-b border-outline-variant flex items-center justify-between bg-surface-container">
+          <div className="bg-surface-container-low w-full md:w-1/2 h-full shadow-2xl border-l border-outline-variant flex flex-col animate-slideLeft">
+            <div className="px-6 py-4 border-b border-outline-variant flex items-center justify-between bg-surface-container">
               <div>
                 <span className="text-label-small font-extrabold uppercase px-2 py-0.5 rounded bg-primary/10 text-primary">
                   {selectedReckoner.act_name}
@@ -3163,9 +3163,9 @@ export default function LegalPilotInteractiveWorkspacePage() {
       {/* --------------------------------------------------------------------- */}
       {selectedDocForDrawer && (
         <div className="fixed inset-0 z-50 bg-scrim backdrop-blur-2xs flex justify-end">
-          <div className="bg-surface-container-low w-full max-w-xl h-full shadow-2xl border-l border-outline-variant flex flex-col animate-slideLeft">
+          <div className="bg-surface-container-low w-full md:w-1/2 h-full shadow-2xl border-l border-outline-variant flex flex-col animate-slideLeft">
             {/* Header */}
-            <div className="p-5 border-b border-outline-variant flex items-center justify-between bg-surface-container">
+            <div className="px-6 py-4 border-b border-outline-variant flex items-center justify-between bg-surface-container">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div
                   className={`w-9 h-9 rounded-card flex items-center justify-center font-bold shrink-0 ${
@@ -3678,7 +3678,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
             </div>
 
             {/* Footer */}
-            <div className="p-4 border-t border-outline-variant bg-surface-container flex items-center justify-between">
+            <div className="px-6 py-4 border-t border-outline-variant bg-surface-container flex items-center justify-between">
               {isEditingDoc ? (
                 <>
                   <button
@@ -3850,7 +3850,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
         <div className="fixed inset-0 z-50 bg-scrim backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-surface-container-low rounded-dialog border border-outline-variant shadow-2xl max-w-2xl w-full flex flex-col max-h-[92vh] overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             {/* Modal Header */}
-            <div className="p-5 border-b border-outline-variant flex items-center justify-between bg-surface-container">
+            <div className="px-6 py-4 border-b border-outline-variant flex items-center justify-between bg-surface-container">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-card bg-primary/10 text-primary flex items-center justify-center font-black text-sm">
                   <UploadCloud className="w-5 h-5 text-primary" />
@@ -4798,7 +4798,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
               </pre>
             </div>
 
-            <div className="p-4 border-t border-outline-variant bg-surface-container flex items-center justify-between">
+            <div className="px-6 py-4 border-t border-outline-variant bg-surface-container flex items-center justify-between">
               <span className="text-label-small text-on-warning-container font-bold">
                 * AI-generated suggestion – for human review only
               </span>
@@ -4845,7 +4845,7 @@ export default function LegalPilotInteractiveWorkspacePage() {
         <div className="fixed inset-0 z-50 bg-scrim backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-surface-container-low rounded-dialog border border-outline-variant shadow-2xl w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             {/* Modal Header */}
-            <div className="p-5 border-b border-outline-variant flex items-center justify-between bg-surface-container">
+            <div className="px-6 py-4 border-b border-outline-variant flex items-center justify-between bg-surface-container">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-card bg-warning-container text-on-warning-container flex items-center justify-center font-black text-sm">
                   <FileText className="h-4 w-4" aria-hidden="true" />

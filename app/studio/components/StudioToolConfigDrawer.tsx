@@ -339,11 +339,11 @@ export default function StudioToolConfigDrawer({
       aria-modal="true"
       aria-label={mode === 'create' ? 'Create Single-Purpose Tool' : `Configure Tool ${name}`}
     >
-      <div className="fixed inset-0 bg-foreground/40 backdrop-blur-xs" onClick={onClose} />
+      <div className="fixed inset-0 bg-scrim backdrop-blur-xs" onClick={onClose} />
 
       <div className="relative z-10 w-full md:w-1/2 bg-card text-card-foreground h-full shadow-2xl flex flex-col border-l border-border">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-border flex items-center justify-between gap-3 shrink-0">
+        <div className="px-6 py-4 border-b border-border flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="p-2 rounded-card bg-primary/10 text-primary shrink-0">
               <Wrench className="h-4 w-4" aria-hidden="true" />
@@ -372,7 +372,7 @@ export default function StudioToolConfigDrawer({
         </div>
 
         {/* Scrollable Form */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-6 text-xs">
+        <div className="flex-1 overflow-y-auto p-6 space-y-6 text-xs">
           {/* Section 1: Base Node, Identity, Category & Purpose */}
           <section className="space-y-4 rounded-card border border-border p-4 bg-secondary/30">
             <div className="font-bold uppercase tracking-wider text-muted-foreground">
@@ -876,7 +876,7 @@ export default function StudioToolConfigDrawer({
             <span className="break-words">{formError}</span>
           </div>
         )}
-        <div className="px-5 py-4 border-t border-border bg-card flex flex-wrap items-center justify-between gap-2.5 shrink-0 mt-2">
+        <div className="px-6 py-4 border-t border-border bg-card flex flex-wrap items-center justify-between gap-2.5 shrink-0 mt-2">
           <button
             type="button"
             disabled={!baseNodeName}

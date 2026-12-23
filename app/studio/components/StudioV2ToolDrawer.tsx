@@ -366,7 +366,7 @@ export default function StudioV2ToolDrawer({
     >
       <div className="flex h-full w-full md:w-1/2 flex-col border-l border-border bg-card shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-border px-5 py-4">
+        <div className="flex items-center justify-between border-b border-border px-6 py-4">
           <div className="flex items-center gap-2.5">
             <span className="flex h-8 w-8 items-center justify-center rounded-field bg-primary/10 text-primary">
               <Wrench className="h-4 w-4" />
@@ -393,7 +393,7 @@ export default function StudioV2ToolDrawer({
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
+        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
           {/* 1. Parent Resource */}
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-foreground">1. Parent Tier-1 Resource</label>
@@ -761,7 +761,7 @@ export default function StudioV2ToolDrawer({
             <span className="break-words">{errorMsg}</span>
           </div>
         )}
-        <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-3.5 mt-2">
+        <div className="flex items-center justify-end gap-2 border-t border-border px-6 py-4 mt-2">
           <button
             type="button"
             onClick={onClose}

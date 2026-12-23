@@ -134,7 +134,7 @@ export default function StudioQuickRunnerDrawer({
       {/* Half-viewport desktop drawer so nested JSON keys and toolbar actions never clip */}
       <div className="relative z-10 w-full md:w-1/2 bg-card h-full shadow-2xl flex flex-col border-l border-outline-variant">
         {/* Drawer Header */}
-        <div className="px-5 py-4 border-b border-outline-variant flex items-center justify-between gap-3 shrink-0">
+        <div className="px-6 py-4 border-b border-outline-variant flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <div
               className={`h-9 w-9 rounded-card flex items-center justify-center shrink-0 ${
@@ -183,7 +183,7 @@ export default function StudioQuickRunnerDrawer({
         )}
 
         {/* Scrollable Body: Input JSON expands to fill available height above sticky footer */}
-        <div className="flex-1 min-h-0 overflow-y-auto p-5 flex flex-col gap-4">
+        <div className="flex-1 min-h-0 overflow-y-auto p-6 flex flex-col gap-4">
           <div className="flex-1 flex flex-col min-h-[260px] gap-2">
             <div className="flex items-center justify-between gap-2 shrink-0">
               <label
@@ -283,7 +283,7 @@ export default function StudioQuickRunnerDrawer({
         </div>
 
         {/* Sticky Bottom-Aligned Execute Bar */}
-        <div className="px-5 py-4 border-t border-outline-variant bg-card shrink-0">
+        <div className="px-6 py-4 border-t border-outline-variant bg-card shrink-0">
           <button
             type="button"
             disabled={!canRun || executeMutation.isPending}

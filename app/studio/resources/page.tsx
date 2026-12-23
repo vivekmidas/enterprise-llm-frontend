@@ -288,7 +288,7 @@ export default function StudioResourcesPage() {
 
       {deleteTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4" role="dialog" aria-modal="true">
-          <div className="w-full max-w-sm rounded-card border border-outline-variant/60 bg-surface-container-low p-5 space-y-4">
+          <div className="w-full max-w-sm rounded-card border border-outline-variant/60 bg-surface-container-low p-6 space-y-4">
             <div>
               <h3 className="text-sm font-semibold text-foreground">Delete Resource?</h3>
               <p className="text-xs text-muted-foreground mt-1">

@@ -81,10 +81,10 @@ export default function StudioToolMcpModal({ tool, onClose }: StudioToolMcpModal
       aria-modal="true"
       aria-label={`Anthropic MCP Configuration for ${tool.name}`}
     >
-      <div className="fixed inset-0 bg-foreground/40 backdrop-blur-xs" onClick={onClose} />
+      <div className="fixed inset-0 bg-scrim backdrop-blur-xs" onClick={onClose} />
 
       <div className="relative z-10 w-full max-w-2xl bg-card text-card-foreground rounded-card shadow-2xl border border-border flex flex-col max-h-[88vh] overflow-hidden">
-        <div className="px-5 py-4 border-b border-border flex items-center justify-between gap-3">
+        <div className="px-6 py-4 border-b border-border flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="p-2 rounded-card bg-primary/10 text-primary shrink-0">
               <Plug className="h-4 w-4" aria-hidden="true" />
@@ -106,7 +106,7 @@ export default function StudioToolMcpModal({ tool, onClose }: StudioToolMcpModal
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-5 space-y-5 text-xs">
+        <div className="flex-1 overflow-y-auto p-6 space-y-5 text-xs">
           {/* Endpoint URL */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
