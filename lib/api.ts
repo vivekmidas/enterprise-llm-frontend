@@ -19,9 +19,18 @@ import type {
   ContextResourceDetailResponse,
   CreateMcpServerPayload,
   McpServerListResponse,
+  McpServerResourceListResponse,
   McpServerSummary,
+  McpServerToolListResponse,
+  McpServerToolSummary,
   McpTenantOverridePayload,
+  SyncMcpServerResponse,
+  TestMcpConnectionResponse,
+  TestMcpToolPayload,
+  TestMcpToolResponse,
   ToggleMcpServerPayload,
+  ToggleMcpToolPayload,
+  UpdateMcpSchedulePayload,
   UpdateMcpServerPayload,
   ContextResourceListResponse,
   CreateContextResourcePayload,
@@ -2632,6 +2641,142 @@ export const api = {
       headers: getHeaders(),
     });
     return handleResponse(res, 'Failed to delete MCP server');
+  },
+
+  /* STORY-MCP-003 (Issue #12): Discovery, Sync, Schedule & Tool Testing */
+  testMcpServer: async (
+    serverId: string,
+    customerId?: string,
+  ): Promise<TestMcpConnectionResponse> => {
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/mcp-servers/${encodeURIComponent(serverId)}/test`,
+      {
+        method: 'POST',
+        credentials: 'include',
+        headers: getHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ customer_id: customerId || undefined }),
+      },
+    );
+    return handleResponse(res, 'MCP connection test failed');
+  },
+
+  syncMcpServer: async (
+    serverId: string,
+    customerId?: string,
+  ): Promise<SyncMcpServerResponse> => {
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/mcp-servers/${encodeURIComponent(serverId)}/sync`,
+      {
+        method: 'POST',
+        credentials: 'include',
+        headers: getHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ customer_id: customerId || undefined }),
+      },
+    );
+    return handleResponse(res, 'MCP sync failed');
+  },
+
+  updateMcpSchedule: async (
+    serverId: string,
+    payload: UpdateMcpSchedulePayload,
+  ): Promise<{ server_id: string; auto_sync_enabled: boolean; auto_sync_interval_hours: number; next_sync_at?: string | null }> => {
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/mcp-servers/${encodeURIComponent(serverId)}/schedule`,
+      {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: getHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(payload),
+      },
+    );
+    return handleResponse(res, 'Failed to update auto-sync schedule');
+  },
+
+  listMcpServerTools: async (
+    serverId: string,
+    customerId?: string,
+    signal?: AbortSignal,
+  ): Promise<McpServerToolListResponse> => {
+    const sp = new URLSearchParams();
+    if (customerId && customerId !== 'all') sp.set('customer_id', customerId);
+    const qs = sp.toString();
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/mcp-servers/${encodeURIComponent(serverId)}/tools${qs ? `?${qs}` : ''}`,
+      {
+        credentials: 'include',
+        headers: getHeaders(),
+        signal,
+      },
+    );
+    return handleResponse(res, 'Failed to load discovered MCP tools');
+  },
+
+  toggleMcpServerTool: async (
+    serverId: string,
+    toolId: string,
+    payload: ToggleMcpToolPayload,
+  ): Promise<McpServerToolSummary> => {
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/mcp-servers/${encodeURIComponent(serverId)}/tools/${encodeURIComponent(toolId)}`,
+      {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: getHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(payload),
+      },
+    );
+    return handleResponse(res, 'Failed to update MCP tool toggle');
+  },
+
+  deleteStaleMcpTool: async (
+    serverId: string,
+    toolId: string,
+  ): Promise<{ id: string; deleted: boolean }> => {
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/mcp-servers/${encodeURIComponent(serverId)}/tools/${encodeURIComponent(toolId)}`,
+      {
+        method: 'DELETE',
+        credentials: 'include',
+        headers: getHeaders(),
+      },
+    );
+    return handleResponse(res, 'Failed to remove stale MCP tool');
+  },
+
+  testMcpServerTool: async (
+    serverId: string,
+    toolId: string,
+    payload: TestMcpToolPayload,
+  ): Promise<TestMcpToolResponse> => {
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/mcp-servers/${encodeURIComponent(serverId)}/tools/${encodeURIComponent(toolId)}/test`,
+      {
+        method: 'POST',
+        credentials: 'include',
+        headers: getHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(payload),
+      },
+    );
+    return handleResponse(res, 'MCP tool test call failed');
+  },
+
+  listMcpServerResources: async (
+    serverId: string,
+    customerId?: string,
+    signal?: AbortSignal,
+  ): Promise<McpServerResourceListResponse> => {
+    const sp = new URLSearchParams();
+    if (customerId && customerId !== 'all') sp.set('customer_id', customerId);
+    const qs = sp.toString();
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/mcp-servers/${encodeURIComponent(serverId)}/resources${qs ? `?${qs}` : ''}`,
+      {
+        credentials: 'include',
+        headers: getHeaders(),
+        signal,
+      },
+    );
+    return handleResponse(res, 'Failed to load discovered MCP resources');
   },
 
   listResourceKnowledgeBases: async (

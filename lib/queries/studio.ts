@@ -285,6 +285,42 @@ export const studioQueries = {
       placeholderData: keepPreviousData,
     }),
 
+  mcpServerTools: (serverId?: string | null, customerId?: string | null) =>
+    queryOptions({
+      queryKey: [
+        ...studioQueries.all(),
+        'mcp-server-tools',
+        { serverId: serverId ?? 'none', customerId: customerId ?? 'default' },
+      ] as const,
+      queryFn: serverId
+        ? ({ signal }) =>
+            api.listMcpServerTools(
+              serverId,
+              customerId && customerId !== 'all' ? customerId : undefined,
+              signal,
+            )
+        : skipToken,
+      staleTime: 15 * 1000,
+    }),
+
+  mcpServerResources: (serverId?: string | null, customerId?: string | null) =>
+    queryOptions({
+      queryKey: [
+        ...studioQueries.all(),
+        'mcp-server-resources',
+        { serverId: serverId ?? 'none', customerId: customerId ?? 'default' },
+      ] as const,
+      queryFn: serverId
+        ? ({ signal }) =>
+            api.listMcpServerResources(
+              serverId,
+              customerId && customerId !== 'all' ? customerId : undefined,
+              signal,
+            )
+        : skipToken,
+      staleTime: 15 * 1000,
+    }),
+
   resourceKnowledgeBases: (customerId?: string | null) =>
     queryOptions({
       queryKey: [
