@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ReactFlow,
@@ -629,13 +629,65 @@ interface RunVisualizerModalProps {
   onClose: () => void;
 }
 
+function storedTraceToAgentPayload(trace: any): AgentTraceModalPayload | null {
+  const executed = Array.isArray(trace?.agents_executed) ? trace.agents_executed : [];
+  if (executed.length === 0) return null;
+
+  const events: AgentTraceEvent[] = executed.map((item: any, idx: number) => {
+    const rawStatus = String(item?.metadata?.step_status || item?.status || 'OK').toUpperCase();
+    const mappedStatus: AgentTraceEvent['status'] =
+      rawStatus.includes('ERROR') || rawStatus.includes('FAIL')
+        ? 'ERROR'
+        : rawStatus.includes('HITL') || rawStatus.includes('PAUSED')
+          ? 'PAUSED_HITL'
+          : rawStatus.includes('SKIP')
+            ? 'SKIPPED'
+            : 'COMPLETED';
+    return {
+      seq: idx + 1,
+      iteration: idx + 1,
+      kind: 'tool_call',
+      tool_name: item?.agent_name || item?.label || item?.node_id || `step_${idx + 1}`,
+      status: mappedStatus,
+      thought: item?.metadata?.thought || undefined,
+      proposed_inputs: item?.input ?? undefined,
+      resolved_inputs: item?.input ?? undefined,
+      observation:
+        typeof item?.output === 'string'
+          ? item.output
+          : item?.output != null
+            ? JSON.stringify(item.output, null, 2).slice(0, 2000)
+            : undefined,
+      error: item?.metadata?.error || (mappedStatus === 'ERROR' ? String(item?.output ?? '') : undefined),
+    };
+  });
+
+  const firstInput = executed[0]?.input;
+  return {
+    agent_id: trace?.workflow_id,
+    agent_name: trace?.workflow_name || trace?.workflow_id || 'Agent',
+    trace_id: trace?.trace_id,
+    status: String(trace?.status || 'completed').toUpperCase(),
+    user_message:
+      typeof firstInput === 'string'
+        ? firstInput
+        : trace?.final_response
+          ? 'Agent execution'
+          : '',
+    final_answer: typeof trace?.final_response === 'string' ? trace.final_response : undefined,
+    total_latency_ms: typeof trace?.latency_ms === 'number' ? trace.latency_ms : undefined,
+    trace_mode: trace?.source === 'studio_test' ? 'test' : 'prod_on',
+    events,
+  };
+}
+
 export default function RunVisualizerModal({
   trace: initialTrace,
   agentTrace,
   isOpen,
   onClose,
 }: RunVisualizerModalProps) {
-  const isAgentMode = Boolean(agentTrace);
+  const hasExplicitAgentTrace = Boolean(agentTrace);
   const queryClient = useQueryClient();
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
@@ -644,36 +696,48 @@ export default function RunVisualizerModal({
   const [inspectorTab, setInspectorTab] = useState<'details' | 'prompt' | 'reasoning' | 'raw'>('details');
   const canvasRef = useRef<HTMLDivElement | null>(null);
 
-  // Fetch cached workflow graph definition (disabled in agent trace mode)
+  // Fetch cached workflow graph definition (disabled when explicit agentTrace is provided)
   const workflowQuery = useQuery({
     ...workflowQueries.detail(initialTrace?.workflow_id),
-    enabled: !isAgentMode && Boolean(initialTrace?.workflow_id),
+    enabled: !hasExplicitAgentTrace && Boolean(initialTrace?.workflow_id),
   });
 
   // Poll live trace details via TanStack Query; stops automatically when no longer running
   const traceQuery = useQuery({
     ...traceQueries.detail(initialTrace?.trace_id),
-    enabled: !isAgentMode && Boolean(initialTrace?.trace_id),
+    enabled: !hasExplicitAgentTrace && Boolean(initialTrace?.trace_id),
     initialData: initialTrace,
     refetchInterval: (query) => (query.state.data?.status === 'running' ? 1500 : false),
     refetchIntervalInBackground: false,
   });
 
   const trace = traceQuery.data ?? initialTrace;
-  const loading = !isAgentMode && workflowQuery.isPending;
-  const error = !isAgentMode && workflowQuery.isError
-    ? workflowQuery.error?.message || 'Failed to initialize execution visualizer'
-    : null;
+  const rawWorkflowNodes = workflowQuery.data?.nodes || workflowQuery.data?.nodes_structure || [];
+  // No-graph Studio Agents store execution steps in `trace.agents_executed` with empty workflow nodes.
+  const syntheticAgentTrace = useMemo(
+    () =>
+      !hasExplicitAgentTrace && rawWorkflowNodes.length === 0 && !workflowQuery.isPending
+        ? storedTraceToAgentPayload(trace)
+        : null,
+    [hasExplicitAgentTrace, rawWorkflowNodes.length, workflowQuery.isPending, trace],
+  );
+  const effectiveAgentTrace = agentTrace ?? syntheticAgentTrace;
+  const isAgentMode = Boolean(effectiveAgentTrace);
+  const loading = !hasExplicitAgentTrace && workflowQuery.isPending;
+  const error =
+    !hasExplicitAgentTrace && !syntheticAgentTrace && workflowQuery.isError
+      ? workflowQuery.error?.message || 'Failed to initialize execution visualizer'
+      : null;
 
   // Build synthetic sequential graph when opened in no-graph Agent Trace mode
   useEffect(() => {
-    if (!agentTrace) return;
-    const built = buildAgentTraceGraph(agentTrace);
+    if (!effectiveAgentTrace) return;
+    const built = buildAgentTraceGraph(effectiveAgentTrace);
     setNodes(built.nodes);
     setEdges(built.edges);
     setAgentNodeMap(built.nodeMap);
     // Auto-focus first failure/HITL/skipped node so failure cases jump straight out
-    const firstIssueEvent = (agentTrace.events || []).find(
+    const firstIssueEvent = (effectiveAgentTrace.events || []).find(
       (ev) => ev.status === 'ERROR' || ev.status === 'PAUSED_HITL' || ev.status === 'SKIPPED',
     );
     const focusId =
@@ -684,7 +748,7 @@ export default function RunVisualizerModal({
       setSelectedNode(built.nodeMap[focusId]);
     }
     setInspectorTab('details');
-  }, [agentTrace, setNodes, setEdges]);
+  }, [effectiveAgentTrace, setNodes, setEdges]);
 
   // Map workflow structure + latest trace execution status onto ReactFlow nodes/edges
   useEffect(() => {
@@ -770,14 +834,14 @@ export default function RunVisualizerModal({
   };
 
   const modalTitle = isAgentMode
-    ? agentTrace!.agent_name
+    ? effectiveAgentTrace!.agent_name
     : trace?.workflow_name || trace?.workflow_id || 'Execution';
-  const modalStatus = isAgentMode ? agentTrace!.status : trace?.status || 'idle';
-  const modalTraceId = isAgentMode ? agentTrace!.trace_id || 'in-memory' : trace?.trace_id;
+  const modalStatus = isAgentMode ? effectiveAgentTrace!.status : trace?.status || 'idle';
+  const modalTraceId = isAgentMode ? effectiveAgentTrace!.trace_id || 'in-memory' : trace?.trace_id;
   const agentModeBadge =
-    agentTrace?.trace_mode === 'prod_off'
+    effectiveAgentTrace?.trace_mode === 'prod_off'
       ? { label: 'PROD · TRACE OFF', cls: 'border-border bg-card text-muted-foreground' }
-      : agentTrace?.trace_mode === 'prod_on'
+      : effectiveAgentTrace?.trace_mode === 'prod_on'
         ? { label: 'PROD · ADMIN OVERRIDE ON', cls: 'border-amber-500/40 bg-amber-500/15 text-amber-600 dark:text-amber-400' }
         : { label: 'TEST · FULL TRACE', cls: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' };
 
@@ -808,7 +872,7 @@ export default function RunVisualizerModal({
               </div>
               <p className="text-xs text-muted-foreground font-mono truncate">
                 {isAgentMode
-                  ? `trace_id: ${modalTraceId}${agentTrace!.llm_model ? ` · ${agentTrace!.llm_model}` : ''} · Total ${fmtMs(agentTrace!.total_latency_ms)} (LLM ${fmtMs(agentTrace!.llm_latency_ms)} · Tools ${fmtMs(agentTrace!.tool_latency_ms)})${agentTrace!.token_usage?.total_tokens ? ` · ${agentTrace!.token_usage.total_tokens} tok` : ''}`
+                  ? `trace_id: ${modalTraceId}${effectiveAgentTrace!.llm_model ? ` · ${effectiveAgentTrace!.llm_model}` : ''} · Total ${fmtMs(effectiveAgentTrace!.total_latency_ms)} (LLM ${fmtMs(effectiveAgentTrace!.llm_latency_ms)} · Tools ${fmtMs(effectiveAgentTrace!.tool_latency_ms)})${effectiveAgentTrace!.token_usage?.total_tokens ? ` · ${effectiveAgentTrace!.token_usage.total_tokens} tok` : ''}`
                   : `Trace ID: ${modalTraceId}`}
               </p>
             </div>

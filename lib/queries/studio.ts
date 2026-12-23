@@ -263,6 +263,29 @@ export const studioQueries = {
       staleTime: 15 * 1000,
     }),
 
+  mcpOAuthPresets: () =>
+    queryOptions({
+      queryKey: [...studioQueries.all(), 'mcp-oauth-presets'] as const,
+      queryFn: ({ signal }) => api.listMcpOAuthPresets(signal),
+      staleTime: 10 * 60 * 1000,
+    }),
+
+  mcpOAuthApps: (customerId?: string | null) =>
+    queryOptions({
+      queryKey: [
+        ...studioQueries.all(),
+        'mcp-oauth-apps',
+        { customerId: customerId ?? 'default' },
+      ] as const,
+      queryFn: ({ signal }) =>
+        api.listMcpOAuthApps(
+          customerId && customerId !== 'all' ? customerId : undefined,
+          signal,
+        ),
+      staleTime: 30 * 1000,
+      placeholderData: keepPreviousData,
+    }),
+
   mcpServers: (params: { scope?: 'all' | 'generic' | 'tenant'; customerId?: string | null } = {}) =>
     queryOptions({
       queryKey: [
