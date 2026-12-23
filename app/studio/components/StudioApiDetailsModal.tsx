@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Check, Code2, Copy, Link2, Loader2, ShieldCheck, Terminal, X } from 'lucide-react';
 import { api, BACKEND_URL } from '@/lib/api';
 import type { StudioAssetType } from '@/lib/types/studio';
+import { useModalFocus } from './useModalFocus';
 
 interface StudioApiDetailsModalProps {
   asset: {
@@ -17,6 +18,7 @@ interface StudioApiDetailsModalProps {
 }
 
 export default function StudioApiDetailsModal({ asset, onClose }: StudioApiDetailsModalProps) {
+  const dialogRef = useModalFocus<HTMLDivElement>(Boolean(asset), onClose);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const specQuery = useQuery({
@@ -60,17 +62,17 @@ export default function StudioApiDetailsModal({ asset, onClose }: StudioApiDetai
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={`API details for ${asset.name}`}>
-      <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-2xl bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+    <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={`API details for ${asset.name}`}>
+      <div className="fixed inset-0 bg-scrim backdrop-blur-xs" onClick={onClose} />
+      <div className="relative z-10 w-full max-w-2xl bg-card rounded-card border border-outline-variant shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+        <div className="px-6 py-4 border-b border-outline-variant flex items-center justify-between">
           <div className="flex items-center gap-2.5 min-w-0">
             <Code2 className="h-5 w-5 text-primary shrink-0" />
             <div className="min-w-0">
-              <h2 className="text-base font-bold text-slate-900 truncate">
+              <h2 className="text-base font-bold text-foreground truncate">
                 API &amp; Webhook Integration — {asset.name}
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-muted-foreground">
                 Tenant-scoped REST endpoint, headers, and sample request contract
               </p>
             </div>
@@ -79,7 +81,7 @@ export default function StudioApiDetailsModal({ asset, onClose }: StudioApiDetai
             type="button"
             onClick={onClose}
             aria-label="Close API details modal"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+            className="p-1.5 rounded-field text-muted-foreground hover:text-foreground hover:bg-surface-container-high cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
@@ -87,35 +89,35 @@ export default function StudioApiDetailsModal({ asset, onClose }: StudioApiDetai
 
         <div className="p-6 overflow-y-auto space-y-5">
           {specQuery.isPending ? (
-            <div className="py-12 flex items-center justify-center gap-2 text-sm text-slate-500">
+            <div className="py-12 flex items-center justify-center gap-2 text-sm text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin text-primary" />
               Loading invocation specification...
             </div>
           ) : specQuery.isError ? (
-            <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700">
+            <div className="p-4 rounded-card bg-error-container border border-destructive/30 text-xs text-destructive">
               Failed to load invocation spec for this asset.
             </div>
           ) : (
             <>
               {/* Direct Execution URL */}
               <div className="space-y-1.5">
-                <div className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
                   <Link2 className="h-3.5 w-3.5" />
                   Direct Execution Endpoint
                 </div>
-                <div className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="flex items-center gap-2 p-2.5 rounded-card bg-surface-container border border-outline-variant">
                   <span className="px-2 py-0.5 rounded-md bg-primary/10 text-primary font-mono text-xs font-bold shrink-0">
                     POST
                   </span>
-                  <code className="text-xs font-mono text-slate-800 truncate flex-1">{fullUrl}</code>
+                  <code className="text-xs font-mono text-foreground truncate flex-1">{fullUrl}</code>
                   <button
                     type="button"
                     onClick={() => handleCopy('url', fullUrl)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer shrink-0"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-field bg-card border border-outline-variant text-xs font-semibold text-foreground hover:bg-surface-container-high cursor-pointer shrink-0"
                   >
                     {copiedKey === 'url' ? (
                       <>
-                        <Check className="h-3.5 w-3.5 text-emerald-600" /> Copied
+                        <Check className="h-3.5 w-3.5 text-success" /> Copied
                       </>
                     ) : (
                       <>
@@ -129,20 +131,20 @@ export default function StudioApiDetailsModal({ asset, onClose }: StudioApiDetai
               {/* Optional Webhook URL */}
               {webhookUrl && (
                 <div className="space-y-1.5">
-                  <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                     Webhook Trigger Alias
                   </div>
-                  <div className="flex items-center gap-2 p-2.5 rounded-xl bg-amber-50/70 border border-amber-200">
-                    <span className="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 font-mono text-xs font-bold shrink-0">
+                  <div className="flex items-center gap-2 p-2.5 rounded-card bg-warning-container/70 border border-warning/40">
+                    <span className="px-2 py-0.5 rounded-md bg-warning-container text-on-warning-container font-mono text-xs font-bold shrink-0">
                       POST
                     </span>
-                    <code className="text-xs font-mono text-slate-800 truncate flex-1">
+                    <code className="text-xs font-mono text-foreground truncate flex-1">
                       {webhookUrl}
                     </code>
                     <button
                       type="button"
                       onClick={() => handleCopy('webhook', webhookUrl)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-amber-200 text-xs font-semibold text-amber-800 hover:bg-amber-50 cursor-pointer shrink-0"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-field bg-card border border-warning/40 text-xs font-semibold text-on-warning-container hover:bg-warning-container cursor-pointer shrink-0"
                     >
                       {copiedKey === 'webhook' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                       {copiedKey === 'webhook' ? 'Copied' : 'Copy'}
@@ -153,15 +155,15 @@ export default function StudioApiDetailsModal({ asset, onClose }: StudioApiDetai
 
               {/* Headers */}
               <div className="space-y-1.5">
-                <div className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
                   <ShieldCheck className="h-3.5 w-3.5" />
                   Required Headers
                 </div>
-                <div className="rounded-xl border border-slate-200 divide-y divide-slate-100 text-xs">
+                <div className="rounded-card border border-outline-variant divide-y divide-outline-variant text-xs">
                   {Object.entries(spec?.headers || {}).map(([k, v]) => (
                     <div key={k} className="px-3.5 py-2 flex items-center justify-between gap-4">
-                      <span className="font-mono font-semibold text-slate-700">{k}</span>
-                      <span className="font-mono text-slate-500 truncate">{String(v)}</span>
+                      <span className="font-mono font-semibold text-foreground">{k}</span>
+                      <span className="font-mono text-muted-foreground truncate">{String(v)}</span>
                     </div>
                   ))}
                 </div>
@@ -170,7 +172,7 @@ export default function StudioApiDetailsModal({ asset, onClose }: StudioApiDetai
               {/* Sample Payload */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                     Sample Request Payload
                   </span>
                   <button
@@ -182,7 +184,7 @@ export default function StudioApiDetailsModal({ asset, onClose }: StudioApiDetai
                     {copiedKey === 'payload' ? 'Copied JSON' : 'Copy JSON'}
                   </button>
                 </div>
-                <pre className="p-3.5 rounded-xl bg-slate-900 text-slate-100 text-xs font-mono overflow-x-auto max-h-48">
+                <pre className="p-3.5 rounded-card bg-inverse-surface text-inverse-on-surface text-xs font-mono overflow-x-auto max-h-48">
                   {samplePayloadStr}
                 </pre>
               </div>
@@ -190,7 +192,7 @@ export default function StudioApiDetailsModal({ asset, onClose }: StudioApiDetai
               {/* cURL Snippet */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                  <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
                     <Terminal className="h-3.5 w-3.5" />
                     cURL Example
                   </span>
@@ -203,7 +205,7 @@ export default function StudioApiDetailsModal({ asset, onClose }: StudioApiDetai
                     {copiedKey === 'curl' ? 'Copied cURL' : 'Copy cURL'}
                   </button>
                 </div>
-                <pre className="p-3.5 rounded-xl bg-slate-950 text-emerald-300 text-xs font-mono overflow-x-auto">
+                <pre className="p-3.5 rounded-card bg-inverse-surface text-success-container text-xs font-mono overflow-x-auto">
                   {curlSnippet}
                 </pre>
               </div>

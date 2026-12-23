@@ -247,14 +247,14 @@ function StudioLayoutInner({ children }: { children: React.ReactNode }) {
         showToast,
       }}
     >
-      <div className="min-h-[calc(100vh-4rem)] bg-background text-foreground flex flex-col md:flex-row">
+      <div className="studio-shell min-h-[calc(100vh-4rem)] bg-background text-foreground flex flex-col md:flex-row">
         <StudioSidebar
           counts={sidebarCounts}
           mobileGovernanceOpen={mobileGovernanceOpen}
           onCloseMobileGovernance={() => setMobileGovernanceOpen(false)}
         />
 
-        <div className="flex-1 min-w-0 flex flex-col pb-20 md:pb-8">
+        <div className="flex-1 min-w-0 flex flex-col pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-8">
           <StudioTopBar onOpenMobileGovernance={() => setMobileGovernanceOpen(true)} />
           {/* Keep Studio main content full-width with compact inline margins (12px mobile, 24px sm+) aligned to StudioTopBar */}
           <main id="main-content" className="flex-1 min-w-0 mx-3 sm:mx-6 py-6">

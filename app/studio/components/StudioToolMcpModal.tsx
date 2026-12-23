@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { Check, Copy, Plug, X } from 'lucide-react';
 import { BACKEND_URL } from '@/lib/api';
+import { useModalFocus } from './useModalFocus';
 
 export interface McpModalTool {
   name: string;
@@ -22,6 +23,7 @@ interface StudioToolMcpModalProps {
  * with 1-click Copy buttons.
  */
 export default function StudioToolMcpModal({ tool, onClose }: StudioToolMcpModalProps) {
+  const dialogRef = useModalFocus<HTMLDivElement>(Boolean(tool), onClose);
   const [copiedField, setCopiedField] = useState<'url' | 'spec' | 'client' | null>(null);
 
   useEffect(() => {
@@ -73,6 +75,7 @@ export default function StudioToolMcpModal({ tool, onClose }: StudioToolMcpModal
 
   return (
     <div
+      ref={dialogRef}
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
@@ -80,10 +83,10 @@ export default function StudioToolMcpModal({ tool, onClose }: StudioToolMcpModal
     >
       <div className="fixed inset-0 bg-foreground/40 backdrop-blur-xs" onClick={onClose} />
 
-      <div className="relative z-10 w-full max-w-2xl bg-card text-card-foreground rounded-2xl shadow-2xl border border-border flex flex-col max-h-[88vh] overflow-hidden">
+      <div className="relative z-10 w-full max-w-2xl bg-card text-card-foreground rounded-card shadow-2xl border border-border flex flex-col max-h-[88vh] overflow-hidden">
         <div className="px-5 py-4 border-b border-border flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="p-2 rounded-xl bg-primary/10 text-primary shrink-0">
+            <div className="p-2 rounded-card bg-primary/10 text-primary shrink-0">
               <Plug className="h-4 w-4" aria-hidden="true" />
             </div>
             <div className="min-w-0">
@@ -97,7 +100,7 @@ export default function StudioToolMcpModal({ tool, onClose }: StudioToolMcpModal
             type="button"
             onClick={onClose}
             aria-label="Close MCP JSON dialog"
-            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary cursor-pointer"
+            className="p-1.5 rounded-field text-muted-foreground hover:text-foreground hover:bg-secondary cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
@@ -120,12 +123,12 @@ export default function StudioToolMcpModal({ tool, onClose }: StudioToolMcpModal
                 {tool.is_mcp_exposed ? 'Exposed to MCP' : 'Not Exposed'}
               </span>
             </div>
-            <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-secondary border border-border">
+            <div className="flex items-center justify-between gap-2 p-2.5 rounded-card bg-secondary border border-border">
               <code className="font-mono text-foreground truncate">{mcpEndpointUrl}</code>
               <button
                 type="button"
                 onClick={() => handleCopy(mcpEndpointUrl, 'url')}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-card border border-border font-semibold text-foreground hover:bg-secondary shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-field bg-card border border-border font-semibold text-foreground hover:bg-secondary shrink-0 cursor-pointer"
               >
                 {copiedField === 'url' ? (
                   <>
@@ -151,7 +154,7 @@ export default function StudioToolMcpModal({ tool, onClose }: StudioToolMcpModal
               <button
                 type="button"
                 onClick={() => handleCopy(formattedToolSpec, 'spec')}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-card border border-border font-semibold text-foreground hover:bg-secondary cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-field bg-card border border-border font-semibold text-foreground hover:bg-secondary cursor-pointer"
               >
                 {copiedField === 'spec' ? (
                   <>
@@ -166,7 +169,7 @@ export default function StudioToolMcpModal({ tool, onClose }: StudioToolMcpModal
                 )}
               </button>
             </div>
-            <pre className="p-3.5 rounded-xl bg-secondary border border-border font-mono text-foreground overflow-x-auto max-h-60 overflow-y-auto">
+            <pre className="p-3.5 rounded-card bg-secondary border border-border font-mono text-foreground overflow-x-auto max-h-60 overflow-y-auto">
               {formattedToolSpec}
             </pre>
           </div>
@@ -180,7 +183,7 @@ export default function StudioToolMcpModal({ tool, onClose }: StudioToolMcpModal
               <button
                 type="button"
                 onClick={() => handleCopy(formattedClientConfig, 'client')}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-card border border-border font-semibold text-foreground hover:bg-secondary cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-field bg-card border border-border font-semibold text-foreground hover:bg-secondary cursor-pointer"
               >
                 {copiedField === 'client' ? (
                   <>
@@ -195,7 +198,7 @@ export default function StudioToolMcpModal({ tool, onClose }: StudioToolMcpModal
                 )}
               </button>
             </div>
-            <pre className="p-3.5 rounded-xl bg-secondary border border-border font-mono text-foreground overflow-x-auto">
+            <pre className="p-3.5 rounded-card bg-secondary border border-border font-mono text-foreground overflow-x-auto">
               {formattedClientConfig}
             </pre>
           </div>

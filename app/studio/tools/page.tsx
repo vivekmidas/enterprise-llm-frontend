@@ -70,7 +70,7 @@ const renderToolAvatar = (item: {
       <span
         tabIndex={0}
         aria-label={displayLabel}
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border/60 shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-field border border-border/60 shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
         style={{ backgroundColor: iconBgColor, color: themeColor }}
       >
         {renderNodeIcon(item.icon, themeColor, {
@@ -348,7 +348,7 @@ export default function StudioToolsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-foreground flex items-center gap-2.5">
+          <h1 className="type-headline-small text-foreground flex items-center gap-2.5">
             <Wrench className="h-6 w-6 text-success" />
             <span>Tools &amp; Node Configs</span>
           </h1>
@@ -366,7 +366,7 @@ export default function StudioToolsPage() {
                 parentResourceId: tenantResources[0]?.id ?? null,
               })
             }
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-button bg-primary text-primary-foreground text-xs sm:text-sm font-semibold hover:bg-primary/90 shadow-xs cursor-pointer self-start sm:self-auto"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-field bg-primary text-primary-foreground text-xs sm:text-sm font-semibold hover:bg-primary/90 shadow-xs cursor-pointer self-start sm:self-auto"
           >
             <Plus className="h-4 w-4" />
             <span>Create Tool</span>
@@ -377,7 +377,7 @@ export default function StudioToolsPage() {
       {/* Sub-Tabs + Category & Search Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
         <div
-          className="inline-flex rounded-xl bg-secondary p-1"
+          className="inline-flex rounded-card bg-secondary p-1"
           role="tablist"
           aria-label="Tools catalog tabs"
         >
@@ -386,7 +386,7 @@ export default function StudioToolsPage() {
             role="tab"
             aria-selected={subtab === 'base-mcp'}
             onClick={() => switchSubtab('base-mcp')}
-            className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+            className={`px-3.5 py-2 rounded-field text-xs font-semibold transition-colors cursor-pointer ${
               subtab === 'base-mcp'
                 ? 'bg-card text-primary shadow-xs'
                 : 'text-muted-foreground hover:text-foreground'
@@ -399,7 +399,7 @@ export default function StudioToolsPage() {
             role="tab"
             aria-selected={subtab === 'resources'}
             onClick={() => switchSubtab('resources')}
-            className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+            className={`px-3.5 py-2 rounded-field text-xs font-semibold transition-colors cursor-pointer ${
               subtab === 'resources'
                 ? 'bg-card text-primary shadow-xs'
                 : 'text-muted-foreground hover:text-foreground'
@@ -412,7 +412,7 @@ export default function StudioToolsPage() {
             role="tab"
             aria-selected={subtab === 'tools'}
             onClick={() => switchSubtab('tools')}
-            className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+            className={`px-3.5 py-2 rounded-field text-xs font-semibold transition-colors cursor-pointer ${
               subtab === 'tools'
                 ? 'bg-card text-primary shadow-xs'
                 : 'text-muted-foreground hover:text-foreground'
@@ -428,7 +428,7 @@ export default function StudioToolsPage() {
               aria-label="Filter tools by category"
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="px-3 py-1.5 rounded-xl border border-border bg-card text-xs font-medium text-foreground outline-none focus:border-primary cursor-pointer"
+              className="px-3 py-1.5 rounded-card border border-border bg-card text-xs font-medium text-foreground outline-none focus:border-primary cursor-pointer"
             >
               <option value="all">All Categories</option>
               {categories.map((cat) => (
@@ -444,7 +444,7 @@ export default function StudioToolsPage() {
               aria-label="Filter tools by base node"
               value={baseNodeFilter}
               onChange={(e) => setBaseNodeFilter(e.target.value)}
-              className="px-3 py-1.5 rounded-xl border border-border bg-card text-xs font-medium text-foreground outline-none focus:border-primary cursor-pointer max-w-52"
+              className="px-3 py-1.5 rounded-card border border-border bg-card text-xs font-medium text-foreground outline-none focus:border-primary cursor-pointer max-w-52"
             >
               <option value="all">All Base Nodes</option>
               {baseNodeOptions.map((node) => (
@@ -463,7 +463,7 @@ export default function StudioToolsPage() {
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search tools..."
               aria-label="Search tools catalog"
-              className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-border bg-card text-xs text-foreground focus:border-primary outline-none"
+              className="w-full pl-8 pr-3 py-1.5 rounded-card border border-border bg-card text-xs text-foreground focus:border-primary outline-none"
             />
           </div>
         </div>
@@ -475,7 +475,7 @@ export default function StudioToolsPage() {
           className="flex flex-wrap items-center gap-2"
           aria-label="Active filters"
         >
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Filters:
           </span>
           {activeFilterChips.map((chip) => (
@@ -488,7 +488,7 @@ export default function StudioToolsPage() {
                 type="button"
                 onClick={chip.onRemove}
                 aria-label={`Remove ${chip.label} filter`}
-                className="rounded-full p-0.5 hover:bg-primary/20 cursor-pointer"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full hover:bg-primary/20 cursor-pointer"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -529,7 +529,7 @@ export default function StudioToolsPage() {
                 <button
                   type="button"
                   onClick={() => setResourceDrawer({ open: true })}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-card bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>New Node Config</span>
@@ -540,37 +540,37 @@ export default function StudioToolsPage() {
             {resourcesQuery.isPending ? (
               <div className="space-y-2">
                 {[1, 2].map((k) => (
-                  <div key={k} className="h-20 rounded-2xl bg-card border border-border animate-pulse" />
+                  <div key={k} className="h-20 rounded-card bg-card border border-border animate-pulse" />
                 ))}
               </div>
             ) : tenantResources.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-border bg-card p-8 text-center space-y-2">
+              <div className="rounded-card border border-dashed border-border bg-card p-8 text-center space-y-2">
                 <p className="text-sm font-medium text-foreground">No Tenant Resources configured yet</p>
                 <p className="text-xs text-muted-foreground">
                   Create a Tier-1 Resource (e.g., SQLite DB, MySQL DB, Ollama Server) to start deriving reusable Tools.
                 </p>
               </div>
             ) : (
-              <div className="divide-y divide-border rounded-2xl border border-border bg-card overflow-hidden">
+              <div className="divide-y divide-border rounded-card border border-border bg-card overflow-hidden">
                 {tenantResources.map((r) => (
                   <div key={r.id} className="p-4 flex flex-wrap items-center justify-between gap-3">
                     <div className="space-y-1 min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-semibold text-foreground">{r.name}</span>
-                        <span className="rounded bg-secondary px-2 py-0.5 font-mono text-[11px] text-secondary-foreground">
+                        <span className="rounded bg-secondary px-2 py-0.5 font-mono text-xs text-secondary-foreground">
                           {r.base_node_label || r.base_node_name}
                         </span>
                         <span
-                          className={`rounded-full px-2 py-0.5 text-[11px] font-medium border ${
+                          className={`rounded-full px-2 py-0.5 text-xs font-medium border ${
                             r.resource_mode === 'RUNNABLE'
-                              ? 'border-emerald-500/40 text-emerald-600 dark:text-emerald-400'
+                              ? 'border-success/40 text-success '
                               : 'border-border text-muted-foreground'
                           }`}
                         >
                           {r.resource_mode === 'RUNNABLE' ? 'Runnable Tool' : 'Base Only (Parent)'}
                         </span>
                         {r.category_label && (
-                          <span className="rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground">
+                          <span className="rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">
                             {r.category_label}
                           </span>
                         )}
@@ -597,7 +597,7 @@ export default function StudioToolsPage() {
                         <button
                           type="button"
                           onClick={() => setV2ToolDrawer({ open: true, parentResourceId: r.id })}
-                          className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 cursor-pointer"
+                          className="inline-flex items-center gap-1 rounded-field bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 cursor-pointer"
                         >
                           <Plus className="h-3.5 w-3.5" /> Create Tool
                         </button>
@@ -606,7 +606,7 @@ export default function StudioToolsPage() {
                         <button
                           type="button"
                           onClick={() => setResourceDrawer({ open: true, resourceId: r.id })}
-                          className="rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted cursor-pointer"
+                          className="rounded-field border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted cursor-pointer"
                         >
                           Edit Config
                         </button>
@@ -640,7 +640,7 @@ export default function StudioToolsPage() {
                       parentResourceId: tenantResources[0]?.id ?? null,
                     })
                   }
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-card bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>New Tool</span>
@@ -651,12 +651,12 @@ export default function StudioToolsPage() {
             {v2ToolsQuery.isPending ? (
               <div className="space-y-2">
                 {[1, 2, 3].map((k) => (
-                  <div key={k} className="h-24 rounded-2xl bg-card border border-border animate-pulse" />
+                  <div key={k} className="h-24 rounded-card bg-card border border-border animate-pulse" />
                 ))}
               </div>
             ) : v2Tools.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-border bg-card p-10 text-center space-y-3">
-                <div className="mx-auto h-12 w-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
+              <div className="rounded-card border border-dashed border-border bg-card p-10 text-center space-y-3">
+                <div className="mx-auto h-12 w-12 rounded-card bg-primary/10 text-primary flex items-center justify-center">
                   <Wrench className="h-6 w-6" />
                 </div>
                 <h3 className="text-base font-bold text-foreground">No Tools Created Yet</h3>
@@ -668,7 +668,7 @@ export default function StudioToolsPage() {
                     <button
                       type="button"
                       onClick={() => setV2ToolDrawer({ open: true, parentResourceId: tenantResources[0].id })}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-button bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-field bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 cursor-pointer"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       <span>Create Tool</span>
@@ -677,37 +677,37 @@ export default function StudioToolsPage() {
                   <button
                     type="button"
                     onClick={() => switchSubtab('resources')}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-button border border-border bg-card text-foreground text-xs font-semibold hover:bg-secondary cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-field border border-border bg-card text-foreground text-xs font-semibold hover:bg-secondary cursor-pointer"
                   >
                     Manage Tier-1 Resources
                   </button>
                 </div>
               </div>
             ) : (
-              <div className="divide-y divide-border rounded-2xl border border-border bg-card overflow-hidden">
+              <div className="divide-y divide-border rounded-card border border-border bg-card overflow-hidden">
                 {v2Tools.map((t) => (
                   <div key={t.id} className="p-4 flex flex-wrap items-center justify-between gap-3">
                     <div className="space-y-1 min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-semibold text-foreground">{t.name}</span>
-                        <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+                        <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
                           {t.slug}
                         </code>
-                        <span className="rounded bg-secondary px-1.5 py-0.5 font-mono text-[11px] font-semibold text-secondary-foreground">
+                        <span className="rounded bg-secondary px-1.5 py-0.5 font-mono text-xs font-semibold text-secondary-foreground">
                           v{t.active_version_number}
                         </span>
                         {t.is_mcp_exposed && (
-                          <span className="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+                          <span className="rounded-full border border-success/40 bg-success/10 px-2 py-0.5 text-xs font-medium text-success ">
                             MCP Exposed
                           </span>
                         )}
                         {t.category_label && (
-                          <span className="rounded-full border border-border px-2 py-0.5 text-[11px]">
+                          <span className="rounded-full border border-border px-2 py-0.5 text-xs">
                             {t.category_label}
                           </span>
                         )}
                         {t.hitl_policy === 'ADMIN_REQUIRED' && (
-                          <span className="rounded-full border border-amber-500/40 px-2 py-0.5 text-[11px] font-medium text-amber-600 dark:text-amber-400">
+                          <span className="rounded-full border border-warning/40 px-2 py-0.5 text-xs font-medium text-warning ">
                             HITL Locked
                           </span>
                         )}
@@ -744,7 +744,7 @@ export default function StudioToolsPage() {
                             ? t.exposed_param_names.map((p) => (
                                 <code
                                   key={p}
-                                  className="mr-1 rounded border border-border bg-background px-1.5 py-0.5 font-mono text-[11px] text-foreground"
+                                  className="mr-1 rounded border border-border bg-background px-1.5 py-0.5 font-mono text-xs text-foreground"
                                 >
                                   {p}
                                 </code>
@@ -764,7 +764,7 @@ export default function StudioToolsPage() {
                             nextEnabled: !t.is_enabled,
                           })
                         }
-                        className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${
+                        className={`px-2.5 py-1.5 rounded-field text-xs font-semibold border cursor-pointer ${
                           t.is_enabled
                             ? 'border-success/30 bg-success-container text-on-success-container'
                             : 'border-border bg-secondary text-muted-foreground'
@@ -776,7 +776,7 @@ export default function StudioToolsPage() {
                       <button
                         type="button"
                         onClick={() => openV2ToolTest(t)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border bg-background text-xs font-semibold text-foreground hover:bg-secondary cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-field border border-border bg-background text-xs font-semibold text-foreground hover:bg-secondary cursor-pointer"
                       >
                         <FlaskConical className="h-3.5 w-3.5 text-primary" />
                         <span>Test</span>
@@ -792,7 +792,7 @@ export default function StudioToolsPage() {
                               nextExposed: !t.is_mcp_exposed,
                             })
                           }
-                          className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer ${
+                          className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-field border text-xs font-semibold cursor-pointer ${
                             t.is_mcp_exposed
                               ? 'border-success/30 bg-success-container text-on-success-container'
                               : 'border-border bg-background text-foreground hover:bg-secondary'
@@ -806,7 +806,7 @@ export default function StudioToolsPage() {
                       <button
                         type="button"
                         onClick={() => openV2ToolMcpModal(t)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border bg-background text-xs font-semibold text-foreground hover:bg-secondary cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-field border border-border bg-background text-xs font-semibold text-foreground hover:bg-secondary cursor-pointer"
                       >
                         <FileJson className="h-3.5 w-3.5 text-muted-foreground" />
                         <span>MCP JSON</span>
@@ -815,7 +815,7 @@ export default function StudioToolsPage() {
                       <button
                         type="button"
                         onClick={() => setV2ToolDrawer({ open: true, toolId: t.id, parentResourceId: t.parent_resource_id })}
-                        className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-semibold text-foreground hover:bg-secondary cursor-pointer"
+                        className="rounded-field border border-border bg-background px-2.5 py-1.5 text-xs font-semibold text-foreground hover:bg-secondary cursor-pointer"
                       >
                         Edit / v{t.active_version_number + 1}
                       </button>
@@ -824,7 +824,7 @@ export default function StudioToolsPage() {
                         type="button"
                         onClick={() => setDeleteConfirmTool(t)}
                         aria-label={`Delete ${t.name}`}
-                        className="p-1.5 rounded-lg border border-border bg-background text-muted-foreground hover:text-destructive hover:bg-secondary cursor-pointer"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-field border border-border bg-background text-muted-foreground hover:text-destructive hover:bg-secondary cursor-pointer"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -875,13 +875,13 @@ export default function StudioToolsPage() {
                   ))}
                 </div>
 
-                <div className="inline-flex rounded-xl border border-border bg-secondary p-0.5">
+                <div className="inline-flex rounded-card border border-border bg-secondary p-0.5">
                   <button
                     type="button"
                     onClick={() => setViewMode('list')}
                     aria-label="List view"
                     aria-pressed={viewMode === 'list'}
-                    className={`p-1.5 rounded-lg cursor-pointer ${
+                    className={`p-1.5 rounded-field cursor-pointer ${
                       viewMode === 'list' ? 'bg-card text-primary shadow-xs' : 'text-muted-foreground'
                     }`}
                   >
@@ -892,7 +892,7 @@ export default function StudioToolsPage() {
                     onClick={() => setViewMode('grid')}
                     aria-label="Grid view"
                     aria-pressed={viewMode === 'grid'}
-                    className={`p-1.5 rounded-lg cursor-pointer ${
+                    className={`p-1.5 rounded-field cursor-pointer ${
                       viewMode === 'grid' ? 'bg-card text-primary shadow-xs' : 'text-muted-foreground'
                     }`}
                   >
@@ -905,28 +905,28 @@ export default function StudioToolsPage() {
             {allToolsQuery.isPending ? (
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                 {[1, 2, 3, 4, 5, 6].map((k) => (
-                  <div key={k} className="h-40 rounded-2xl bg-card border border-border animate-pulse" />
+                  <div key={k} className="h-40 rounded-card bg-card border border-border animate-pulse" />
                 ))}
               </div>
             ) : allToolsQuery.isError ? (
-              <div className="p-5 rounded-2xl bg-error-container text-on-error-container border border-border text-sm">
+              <div className="p-5 rounded-card bg-error-container text-on-error-container border border-border text-sm">
                 Failed to load entitled Base Tools.
               </div>
             ) : baseTools.length === 0 ? (
-              <div className="bg-card border border-border rounded-2xl p-8 text-center text-sm text-muted-foreground">
+              <div className="bg-card border border-border rounded-card p-8 text-center text-sm text-muted-foreground">
                 No entitled Base Tools match the current filter.
               </div>
             ) : viewMode === 'list' ? (
-              <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-xs">
+              <div className="bg-card border border-border rounded-card overflow-hidden shadow-xs">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
                     <thead className="bg-secondary border-b border-border text-muted-foreground uppercase tracking-wider">
                       <tr>
-                        <th className="px-4 py-3 font-semibold">Tool / Node</th>
-                        <th className="px-4 py-3 font-semibold">Category &amp; Taxonomy</th>
-                        <th className="px-4 py-3 font-semibold">Status</th>
-                        <th className="px-4 py-3 font-semibold hidden sm:table-cell">Usage &amp; Params</th>
-                        <th className="px-4 py-3 font-semibold text-right">Actions</th>
+                        <th scope="col" className="px-4 py-3 font-semibold">Tool / Node</th>
+                        <th scope="col" className="px-4 py-3 font-semibold">Category &amp; Taxonomy</th>
+                        <th scope="col" className="px-4 py-3 font-semibold">Status</th>
+                        <th scope="col" className="px-4 py-3 font-semibold hidden sm:table-cell">Usage &amp; Params</th>
+                        <th scope="col" className="px-4 py-3 font-semibold text-right">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border/70">
@@ -940,7 +940,7 @@ export default function StudioToolsPage() {
                                 {renderToolAvatar(tool)}
                                 <div className="min-w-0">
                                   <div className="font-bold text-foreground">{tool.label}</div>
-                                  <div className="text-[11px] font-mono text-muted-foreground">
+                                  <div className="text-xs font-mono text-muted-foreground">
                                     {tool.name}
                                   </div>
                                   <div className="text-muted-foreground truncate max-w-md mt-0.5">
@@ -953,14 +953,14 @@ export default function StudioToolsPage() {
                               <div className="flex flex-wrap items-center gap-1.5">
                                 {renderNodeTypeIconBadge(tool.node_type, tool.taxonomy)}
                                 {tool.category_label && (
-                                  <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-bold">
+                                  <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-xs font-bold">
                                     {tool.category_label}
                                   </span>
                                 )}
                               </div>
                             </td>
                             <td className="px-4 py-3 whitespace-nowrap">
-                              <span className="px-2 py-0.5 rounded-md bg-success-container text-on-success-container text-[11px] font-semibold">
+                              <span className="px-2 py-0.5 rounded-md bg-success-container text-on-success-container text-xs font-semibold">
                                 {tool.is_enabled ? 'Entitled' : 'Disabled'}
                               </span>
                             </td>
@@ -974,7 +974,7 @@ export default function StudioToolsPage() {
                                 <button
                                   type="button"
                                   onClick={() => setSelectedContractTool(tool)}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border text-xs font-semibold text-foreground hover:bg-secondary cursor-pointer"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-field border border-border text-xs font-semibold text-foreground hover:bg-secondary cursor-pointer"
                                 >
                                   <FileJson className="h-3.5 w-3.5 text-muted-foreground" />
                                   Contract
@@ -990,7 +990,7 @@ export default function StudioToolsPage() {
                                         ? 'Only Tenant Admins can create Tier-1 Configs'
                                         : 'Create a Tier-1 Config from this Base Node'
                                   }
-                                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold ${
+                                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-field text-xs font-semibold ${
                                     allowCreate && (isSystemAdmin || isTenantAdmin)
                                       ? 'bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer'
                                       : 'bg-secondary text-muted-foreground cursor-not-allowed'
@@ -1025,7 +1025,7 @@ export default function StudioToolsPage() {
                   return (
                     <div
                       key={tool.name}
-                      className="bg-card border border-border rounded-2xl p-5 flex flex-col justify-between gap-3 hover:border-primary/40 hover:shadow-sm transition-all"
+                      className="bg-card border border-border rounded-card p-5 flex flex-col justify-between gap-3 hover:border-primary/40 hover:shadow-sm transition-all"
                     >
                       <div className="space-y-2">
                         <div className="flex items-start justify-between gap-2">
@@ -1035,7 +1035,7 @@ export default function StudioToolsPage() {
                               <h3 className="text-sm font-bold text-foreground truncate">
                                 {tool.label}
                               </h3>
-                              <p className="text-[11px] font-mono text-muted-foreground truncate">
+                              <p className="text-xs font-mono text-muted-foreground truncate">
                                 {tool.name}
                               </p>
                             </div>
@@ -1043,7 +1043,7 @@ export default function StudioToolsPage() {
                           <div className="flex items-center gap-1.5 shrink-0">
                             {renderNodeTypeIconBadge(tool.node_type, tool.taxonomy)}
                             {tool.category_label && (
-                              <span className="px-2 py-0.5 rounded-full bg-secondary text-muted-foreground text-[10px] font-bold uppercase">
+                              <span className="px-2 py-0.5 rounded-full bg-secondary text-muted-foreground text-xs font-bold uppercase">
                                 {tool.category_label}
                               </span>
                             )}
@@ -1054,7 +1054,7 @@ export default function StudioToolsPage() {
                           {tool.description || 'Reusable platform base connector.'}
                         </p>
 
-                        <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                           <span className="px-2 py-0.5 rounded-md bg-success-container text-on-success-container font-semibold">
                             {tool.is_enabled ? 'Entitled' : 'Disabled'}
                           </span>
@@ -1070,7 +1070,7 @@ export default function StudioToolsPage() {
                         <button
                           type="button"
                           onClick={() => setSelectedContractTool(tool)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border text-xs font-semibold text-foreground hover:bg-secondary cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-field border border-border text-xs font-semibold text-foreground hover:bg-secondary cursor-pointer"
                         >
                           <FileJson className="h-3.5 w-3.5 text-muted-foreground" />
                           Contract
@@ -1087,7 +1087,7 @@ export default function StudioToolsPage() {
                                 ? 'Only Tenant Admins can create Tier-1 Resources'
                                 : 'Create a Tier-1 Resource from this Base Node'
                           }
-                          className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold ${
+                          className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-field text-xs font-semibold ${
                             allowCreate && (isSystemAdmin || isTenantAdmin)
                               ? 'bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer'
                               : 'bg-secondary text-muted-foreground cursor-not-allowed'
@@ -1123,7 +1123,7 @@ export default function StudioToolsPage() {
               {(isSystemAdmin || isTenantAdmin) && (
                 <Link
                   href="/studio/mcp"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary/10 text-primary hover:bg-primary/15 text-xs font-semibold"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-card bg-primary/10 text-primary hover:bg-primary/15 text-xs font-semibold"
                 >
                   <Plug className="h-3.5 w-3.5" />
                   Manage in MCP Server
@@ -1131,11 +1131,11 @@ export default function StudioToolsPage() {
               )}
             </div>
 
-            <div className="bg-card border border-dashed border-border rounded-2xl p-8 text-center space-y-2">
-              <div className="mx-auto h-10 w-10 rounded-xl bg-warning-container text-on-warning-container flex items-center justify-center">
+            <div className="bg-card border border-dashed border-border rounded-card p-8 text-center space-y-2">
+              <div className="mx-auto h-10 w-10 rounded-card bg-warning-container text-on-warning-container flex items-center justify-center">
                 <Plug className="h-5 w-5" />
               </div>
-              <div className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-warning-container text-on-warning-container text-[10px] font-bold uppercase tracking-wider">
+              <div className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-warning-container text-on-warning-container text-xs font-bold uppercase tracking-wider">
                 Phase 1 · Coming in STORY-AGENT-005
               </div>
               <p className="text-sm font-semibold text-foreground">
@@ -1174,7 +1174,7 @@ export default function StudioToolsPage() {
                 type="button"
                 onClick={() => setSelectedContractTool(null)}
                 aria-label="Close contract drawer"
-                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary cursor-pointer"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-field text-muted-foreground hover:text-foreground hover:bg-secondary cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -1190,7 +1190,7 @@ export default function StudioToolsPage() {
                     {selectedContractTool.parameter_names.map((p) => (
                       <span
                         key={p}
-                        className="px-2 py-1 rounded-lg bg-secondary font-mono text-foreground"
+                        className="px-2 py-1 rounded-field bg-secondary font-mono text-foreground"
                       >
                         {p}
                       </span>
@@ -1205,7 +1205,7 @@ export default function StudioToolsPage() {
                 <div className="font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
                   Input Contract
                 </div>
-                <div className="p-3 rounded-xl bg-secondary border border-border">
+                <div className="p-3 rounded-card bg-secondary border border-border">
                   <JsonTreeView data={selectedContractTool.input_contract} />
                 </div>
               </div>
@@ -1214,7 +1214,7 @@ export default function StudioToolsPage() {
                 <div className="font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
                   Output Contract
                 </div>
-                <div className="p-3 rounded-xl bg-secondary border border-border">
+                <div className="p-3 rounded-card bg-secondary border border-border">
                   <JsonTreeView data={selectedContractTool.output_contract} />
                 </div>
               </div>
@@ -1235,7 +1235,7 @@ export default function StudioToolsPage() {
             className="fixed inset-0 bg-foreground/40 backdrop-blur-xs"
             onClick={() => setDeleteConfirmTool(null)}
           />
-          <div className="relative z-10 w-full max-w-md bg-card text-card-foreground rounded-2xl border border-border p-5 shadow-2xl space-y-4">
+          <div className="relative z-10 w-full max-w-md bg-card text-card-foreground rounded-card border border-border p-5 shadow-2xl space-y-4">
             <h3 className="text-base font-bold text-foreground">
               Delete &ldquo;{deleteConfirmTool.name}&rdquo;?
             </h3>
@@ -1247,7 +1247,7 @@ export default function StudioToolsPage() {
               <button
                 type="button"
                 onClick={() => setDeleteConfirmTool(null)}
-                className="px-3.5 py-2 rounded-button border border-border bg-card text-xs font-semibold text-foreground hover:bg-secondary cursor-pointer"
+                className="px-3.5 py-2 rounded-field border border-border bg-card text-xs font-semibold text-foreground hover:bg-secondary cursor-pointer"
               >
                 Cancel
               </button>
@@ -1255,7 +1255,7 @@ export default function StudioToolsPage() {
                 type="button"
                 disabled={deleteMutation.isPending}
                 onClick={() => deleteMutation.mutate(deleteConfirmTool.id)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-button bg-destructive text-destructive-foreground text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-field bg-destructive text-destructive-foreground text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
               >
                 {deleteMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 <span>Delete Tool</span>
@@ -1297,7 +1297,7 @@ export default function StudioToolsPage() {
             open: true,
             resourceId,
             zIndexClass: 'z-[60]',
-            backdropClassName: 'bg-black/25',
+            backdropClassName: 'bg-scrim',
           })
         }
       />
@@ -1322,7 +1322,7 @@ export default function StudioToolsPage() {
         isAdmin={isTenantAdmin || isSystemAdmin}
         customerId={selectedCustomerId}
         zIndexClass={configToolsDrawer.open ? 'z-[60]' : 'z-50'}
-        backdropClassName={configToolsDrawer.open ? 'bg-black/25' : undefined}
+        backdropClassName={configToolsDrawer.open ? 'bg-scrim' : undefined}
         onOpenParentResource={
           isTenantAdmin || isSystemAdmin
             ? (resourceId) =>
@@ -1330,7 +1330,7 @@ export default function StudioToolsPage() {
                   open: true,
                   resourceId,
                   zIndexClass: configToolsDrawer.open ? 'z-[70]' : 'z-[60]',
-                  backdropClassName: 'bg-black/25',
+                  backdropClassName: 'bg-scrim',
                 })
             : undefined
         }

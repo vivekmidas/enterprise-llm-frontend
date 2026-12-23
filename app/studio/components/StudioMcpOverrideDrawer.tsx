@@ -6,6 +6,7 @@ import { X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { studioQueries } from '@/lib/queries';
 import type { McpAuthMode, McpAuthType, McpOAuthAppSummary, McpServerSummary } from '@/lib/types/studio';
+import { useModalFocus } from './useModalFocus';
 
 interface StudioMcpOverrideDrawerProps {
   server: McpServerSummary | null;
@@ -20,6 +21,7 @@ export default function StudioMcpOverrideDrawer({
   onClose,
   onSaved,
 }: StudioMcpOverrideDrawerProps) {
+  const dialogRef = useModalFocus<HTMLDivElement>(Boolean(server), onClose);
   const [tenantEnabled, setTenantEnabled] = useState(false);
   const [authMode, setAuthMode] = useState<McpAuthMode>('inherit');
   const [authType, setAuthType] = useState<McpAuthType>('bearer');
@@ -84,7 +86,13 @@ export default function StudioMcpOverrideDrawer({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true">
+    <div
+      ref={dialogRef}
+      className="fixed inset-0 z-50 flex justify-end bg-scrim backdrop-blur-[1px]"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Tenant override for ${server.name}`}
+    >
       <div className="fixed inset-0 bg-foreground/40 backdrop-blur-xs" onClick={onClose} />
       <form
         onSubmit={handleSave}
@@ -99,7 +107,7 @@ export default function StudioMcpOverrideDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close override drawer"
-            className="p-1.5 rounded-lg hover:bg-secondary cursor-pointer"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-field hover:bg-secondary cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -107,15 +115,15 @@ export default function StudioMcpOverrideDrawer({
 
         <div className="flex-1 overflow-y-auto p-5 space-y-4 text-xs">
           {error && (
-            <div className="rounded-lg border border-error/40 bg-error/10 p-2.5 text-error">
+            <div className="rounded-field border border-error/40 bg-error/10 p-2.5 text-error">
               {error}
             </div>
           )}
 
-          <label className="rounded-lg border border-border bg-background p-3 flex items-center justify-between cursor-pointer">
+          <label className="rounded-field border border-border bg-background p-3 flex items-center justify-between cursor-pointer">
             <div>
               <div className="font-semibold">Enable for This Tenant</div>
-              <div className="text-[11px] text-muted-foreground">
+              <div className="text-xs text-muted-foreground">
                 Requests go to <span className="font-mono">{hostLabel}</span>. Generic servers start OFF.
               </div>
             </div>
@@ -127,7 +135,7 @@ export default function StudioMcpOverrideDrawer({
             />
           </label>
 
-          <div className="rounded-lg border border-border bg-background p-3 space-y-1">
+          <div className="rounded-field border border-border bg-background p-3 space-y-1">
             <div className="font-semibold text-muted-foreground">Global Default Auth (Read-Only)</div>
             <div className="font-mono">
               {server.auth_type || 'none'}
@@ -153,7 +161,7 @@ export default function StudioMcpOverrideDrawer({
             <select
               value={authMode}
               onChange={(e) => setAuthMode(e.target.value as McpAuthMode)}
-              className="w-full px-3 py-2 rounded-lg border border-border bg-background"
+              className="w-full px-3 py-2 rounded-field border border-border bg-background"
             >
               <option value="inherit">Use Global Default</option>
               <option value="override">Override Credentials for Tenant</option>
@@ -166,7 +174,7 @@ export default function StudioMcpOverrideDrawer({
                   <select
                     value={authType}
                     onChange={(e) => setAuthType(e.target.value as McpAuthType)}
-                    className="w-full px-3 py-2 rounded-lg border border-border bg-background"
+                    className="w-full px-3 py-2 rounded-field border border-border bg-background"
                   >
                     <option value="bearer">Bearer Token</option>
                     <option value="api_key_header">API Key Header</option>
@@ -182,7 +190,7 @@ export default function StudioMcpOverrideDrawer({
                       value={authHeaderName}
                       onChange={(e) => setAuthHeaderName(e.target.value)}
                       placeholder="X-API-Key"
-                      className="w-full px-3 py-2 rounded-lg border border-border bg-background font-mono"
+                      className="w-full px-3 py-2 rounded-field border border-border bg-background font-mono"
                     />
                   </label>
                 )}
@@ -193,7 +201,7 @@ export default function StudioMcpOverrideDrawer({
                     <select
                       value={oauthAppId}
                       onChange={(e) => setOauthAppId(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-border bg-background"
+                      className="w-full px-3 py-2 rounded-field border border-border bg-background"
                     >
                       <option value="">Select a named OAuth app...</option>
                       {oauthApps.map((a) => (
@@ -213,7 +221,7 @@ export default function StudioMcpOverrideDrawer({
                       value={authSecret}
                       onChange={(e) => setAuthSecret(e.target.value)}
                       placeholder={server.override_has_secret ? 'Override set — leave blank to keep' : 'Enter tenant token'}
-                      className="w-full px-3 py-2 rounded-lg border border-border bg-background font-mono"
+                      className="w-full px-3 py-2 rounded-field border border-border bg-background font-mono"
                     />
                   </label>
                 )}
@@ -226,14 +234,14 @@ export default function StudioMcpOverrideDrawer({
           <button
             type="button"
             onClick={onClose}
-            className="px-3.5 py-2 rounded-lg border border-border hover:bg-secondary cursor-pointer"
+            className="px-3.5 py-2 rounded-field border border-border hover:bg-secondary cursor-pointer"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={saving}
-            className="px-3.5 py-2 rounded-lg bg-primary text-primary-foreground font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
+            className="px-3.5 py-2 rounded-field bg-primary text-primary-foreground font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
           >
             {saving ? 'Saving...' : 'Save Override'}
           </button>

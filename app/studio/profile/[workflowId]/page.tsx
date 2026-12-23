@@ -97,10 +97,10 @@ export default function StudioAssetProfilePage() {
   if (profileQuery.isPending) {
     return (
       <div className="space-y-4">
-        <div className="h-16 rounded-2xl bg-white border border-slate-200 animate-pulse" />
+        <div className="h-16 rounded-card bg-card border border-outline-variant animate-pulse" />
         <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
           {[1, 2, 3, 4, 5, 6].map((k) => (
-            <div key={k} className="h-24 rounded-2xl bg-white border border-slate-200 animate-pulse" />
+            <div key={k} className="h-24 rounded-card bg-card border border-outline-variant animate-pulse" />
           ))}
         </div>
       </div>
@@ -109,13 +109,13 @@ export default function StudioAssetProfilePage() {
 
   if (profileQuery.isError || !profileQuery.data) {
     return (
-      <div className="bg-white border border-rose-200 rounded-2xl p-8 text-center space-y-3">
-        <p className="text-sm font-semibold text-rose-700">
+      <div className="bg-card border border-destructive/30 rounded-card p-8 text-center space-y-3">
+        <p className="text-sm font-semibold text-destructive">
           Asset profile not found or inaccessible in your tenant.
         </p>
         <Link
           href="/studio"
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-card bg-primary text-primary-foreground text-xs font-semibold"
         >
           <ArrowLeft className="h-3.5 w-3.5" /> Back to Studio
         </Link>
@@ -135,7 +135,7 @@ export default function StudioAssetProfilePage() {
   return (
     <div className="space-y-6">
       {/* Breadcrumb */}
-      <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-slate-500">
+      <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-muted-foreground">
         <Link href="/studio" className="hover:text-primary font-medium">
           Studio
         </Link>
@@ -144,38 +144,38 @@ export default function StudioAssetProfilePage() {
           {isAgent ? 'Agents' : 'Workflows'}
         </Link>
         <span>/</span>
-        <span className="text-slate-900 font-semibold truncate">{asset.name}</span>
+        <span className="text-foreground font-semibold truncate">{asset.name}</span>
       </nav>
 
       {/* Asset Profile Header */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-xs">
+      <div className="bg-card border border-outline-variant rounded-card p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-xs">
         <div className="flex items-start gap-3.5 min-w-0">
           <div
-            className={`h-11 w-11 rounded-2xl flex items-center justify-center shrink-0 ${
-              isAgent ? 'bg-primary/10 text-primary' : 'bg-cyan-100 text-cyan-700'
+            className={`h-11 w-11 rounded-card flex items-center justify-center shrink-0 ${
+              isAgent ? 'bg-primary/10 text-primary' : 'bg-info-container text-on-info-container'
             }`}
           >
             {isAgent ? <Bot className="h-6 w-6" /> : <Workflow className="h-6 w-6" />}
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-bold text-slate-900 truncate">{asset.name}</h1>
+              <h1 className="type-headline-small text-foreground truncate">{asset.name}</h1>
               <span
-                className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                className={`px-2 py-0.5 rounded-full text-xs font-bold ${
                   asset.is_enabled
-                    ? 'bg-emerald-50 text-emerald-700'
-                    : 'bg-slate-100 text-slate-500'
+                    ? 'bg-success-container text-on-success-container'
+                    : 'bg-surface-container-high text-muted-foreground'
                 }`}
               >
                 {asset.is_enabled ? 'Active' : 'Disabled'}
               </span>
               {asset.bound_model && (
-                <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-semibold">
+                <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-xs font-semibold">
                   {asset.bound_model}
                 </span>
               )}
             </div>
-            <p className="text-xs text-slate-500 mt-1">
+            <p className="text-xs text-muted-foreground mt-1">
               {asset.description || 'No description provided.'}
             </p>
           </div>
@@ -189,7 +189,7 @@ export default function StudioAssetProfilePage() {
               setMinutes(Number(e.target.value));
               setPage(0);
             }}
-            className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700"
+            className="px-3 py-2 rounded-card border border-outline-variant bg-surface-container text-xs font-semibold text-foreground"
           >
             <option value={60}>Last 1h</option>
             <option value={360}>Last 6h</option>
@@ -200,7 +200,7 @@ export default function StudioAssetProfilePage() {
             type="button"
             disabled={!canExecute || !asset.is_enabled || !asset.is_runnable}
             onClick={() => openQuickRunner(asset)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold disabled:opacity-45 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-card bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold disabled:opacity-45 cursor-pointer"
           >
             <Play className="h-3.5 w-3.5" /> Run
           </button>
@@ -214,7 +214,7 @@ export default function StudioAssetProfilePage() {
                   : `/workflow-builder?workflowId=${encodeURIComponent(asset.id)}${cidAmp}`,
               )
             }
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-card border border-outline-variant bg-card hover:bg-surface-container text-foreground text-xs font-semibold cursor-pointer"
           >
             <Edit3 className="h-3.5 w-3.5" /> {asset.asset_type === 'agent' ? 'Edit Agent' : 'Edit in Builder'}
           </button>
@@ -222,7 +222,7 @@ export default function StudioAssetProfilePage() {
           <button
             type="button"
             onClick={() => openApiDetails(asset)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-card border border-outline-variant bg-card hover:bg-surface-container text-foreground text-xs font-semibold cursor-pointer"
           >
             <Code2 className="h-3.5 w-3.5" /> API Details
           </button>
@@ -232,7 +232,7 @@ export default function StudioAssetProfilePage() {
               type="button"
               disabled={toggleMutation.isPending}
               onClick={() => toggleMutation.mutate(asset.id)}
-              className="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+              className="px-3 py-2 rounded-card border border-outline-variant bg-card hover:bg-surface-container text-foreground text-xs font-semibold cursor-pointer"
             >
               {asset.is_enabled ? 'Disable' : 'Enable'}
             </button>
@@ -242,56 +242,56 @@ export default function StudioAssetProfilePage() {
 
       {/* Summary Metrics Strip */}
       <section aria-label="Asset profile metrics" className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
-        <div className="bg-white border border-slate-200 rounded-2xl p-4">
-          <div className="text-[11px] font-semibold text-slate-500">Total Runs</div>
-          <div className="mt-1 text-2xl font-extrabold text-slate-900">{metrics.total_runs}</div>
+        <div className="bg-card border border-outline-variant rounded-card p-4">
+          <div className="text-xs font-semibold text-muted-foreground">Total Runs</div>
+          <div className="mt-1 text-headline-medium sm:text-headline-large font-medium tabular-nums text-foreground">{metrics.total_runs}</div>
         </div>
-        <div className="bg-white border border-slate-200 rounded-2xl p-4">
-          <div className="text-[11px] font-semibold text-slate-500">Success Rate</div>
-          <div className="mt-1 text-2xl font-extrabold text-emerald-700">
+        <div className="bg-card border border-outline-variant rounded-card p-4">
+          <div className="text-xs font-semibold text-muted-foreground">Success Rate</div>
+          <div className="mt-1 text-headline-medium sm:text-headline-large font-medium tabular-nums text-on-success-container">
             {metrics.success_rate_pct !== null ? `${metrics.success_rate_pct}%` : '—'}
           </div>
         </div>
-        <div className="bg-white border border-slate-200 rounded-2xl p-4">
-          <div className="text-[11px] font-semibold text-slate-500">Avg Latency</div>
-          <div className="mt-1 text-2xl font-extrabold text-slate-900 font-mono">
+        <div className="bg-card border border-outline-variant rounded-card p-4">
+          <div className="text-xs font-semibold text-muted-foreground">Avg Latency</div>
+          <div className="mt-1 text-headline-medium sm:text-headline-large font-medium tabular-nums text-foreground font-mono">
             {Math.round(metrics.avg_latency_ms)}ms
           </div>
         </div>
-        <div className="bg-white border border-slate-200 rounded-2xl p-4">
-          <div className="text-[11px] font-semibold text-slate-500">P95 Latency</div>
-          <div className="mt-1 text-2xl font-extrabold text-primary font-mono">
+        <div className="bg-card border border-outline-variant rounded-card p-4">
+          <div className="text-xs font-semibold text-muted-foreground">P95 Latency</div>
+          <div className="mt-1 text-headline-medium sm:text-headline-large font-medium tabular-nums text-primary font-mono">
             {Math.round(metrics.p95_latency_ms)}ms
           </div>
         </div>
-        <div className="bg-white border border-slate-200 rounded-2xl p-4">
-          <div className="text-[11px] font-semibold text-slate-500">Total Tokens</div>
-          <div className="mt-1 text-2xl font-extrabold text-slate-900 font-mono">
+        <div className="bg-card border border-outline-variant rounded-card p-4">
+          <div className="text-xs font-semibold text-muted-foreground">Total Tokens</div>
+          <div className="mt-1 text-headline-medium sm:text-headline-large font-medium tabular-nums text-foreground font-mono">
             {metrics.total_tokens > 0 ? metrics.total_tokens.toLocaleString() : '—'}
           </div>
           {metrics.total_tokens > 0 && (
-            <div className="text-[10px] text-slate-400">
+            <div className="text-xs text-muted-foreground">
               Avg {Math.round(metrics.avg_tokens_per_run)}/run
             </div>
           )}
         </div>
-        <div className="bg-white border border-slate-200 rounded-2xl p-4">
-          <div className="text-[11px] font-semibold text-slate-500">Avg Steps / Iter</div>
-          <div className="mt-1 text-2xl font-extrabold text-slate-900 font-mono">
+        <div className="bg-card border border-outline-variant rounded-card p-4">
+          <div className="text-xs font-semibold text-muted-foreground">Avg Steps / Iter</div>
+          <div className="mt-1 text-headline-medium sm:text-headline-large font-medium tabular-nums text-foreground font-mono">
             {metrics.avg_iterations}
           </div>
         </div>
       </section>
 
       {/* Tool & Node Utilization Breakdown */}
-      <section className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-xs">
+      <section className="bg-card border border-outline-variant rounded-card p-5 space-y-4 shadow-xs">
         <div className="flex items-center gap-2">
           <Wrench className="h-4 w-4 text-primary" />
-          <h2 className="text-sm font-bold text-slate-900">Tool &amp; Node Utilization Breakdown</h2>
+          <h2 className="text-sm font-bold text-foreground">Tool &amp; Node Utilization Breakdown</h2>
         </div>
 
         {tool_utilization.length === 0 ? (
-          <p className="text-xs text-slate-400 py-4 text-center">
+          <p className="text-xs text-muted-foreground py-4 text-center">
             No step telemetry recorded in this time window yet.
           </p>
         ) : (
@@ -301,16 +301,16 @@ export default function StudioAssetProfilePage() {
               return (
                 <div key={tu.node_name} className="space-y-1">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-slate-800">{tu.label}</span>
-                    <div className="flex items-center gap-3 font-mono text-[11px] text-slate-500">
+                    <span className="font-semibold text-foreground">{tu.label}</span>
+                    <div className="flex items-center gap-3 font-mono text-xs text-muted-foreground">
                       <span>{tu.calls} calls</span>
                       <span>avg {Math.round(tu.avg_latency_ms)}ms</span>
-                      <span className={tu.failure_rate_pct > 0 ? 'text-rose-600 font-semibold' : ''}>
+                      <span className={tu.failure_rate_pct > 0 ? 'text-destructive font-semibold' : ''}>
                         {tu.failure_rate_pct}% fail
                       </span>
                     </div>
                   </div>
-                  <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+                  <div className="h-2 w-full bg-surface-container-high rounded-full overflow-hidden">
                     <div
                       className="h-full bg-primary rounded-full"
                       style={{ width: `${pct}%` }}
@@ -324,34 +324,34 @@ export default function StudioAssetProfilePage() {
       </section>
 
       {/* Run History & Replay */}
-      <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
-        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+      <section className="bg-card border border-outline-variant rounded-card overflow-hidden shadow-xs">
+        <div className="px-5 py-4 border-b border-outline-variant flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Activity className="h-4 w-4 text-primary" />
-            <h2 className="text-sm font-bold text-slate-900">
+            <h2 className="text-sm font-bold text-foreground">
               Run History ({total_runs_count})
             </h2>
           </div>
         </div>
 
         {runs.length === 0 ? (
-          <div className="p-8 text-center text-xs text-slate-500">
+          <div className="p-8 text-center text-xs text-muted-foreground">
             No runs recorded in this window. Click <strong>Run</strong> above to execute a test run.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider">
+              <thead className="bg-surface-container border-b border-outline-variant text-muted-foreground uppercase tracking-wider">
                 <tr>
-                  <th className="px-4 py-3 font-semibold">Status</th>
-                  <th className="px-4 py-3 font-semibold">Trace ID</th>
-                  <th className="px-4 py-3 font-semibold">Source</th>
-                  <th className="px-4 py-3 font-semibold">Latency</th>
-                  <th className="px-4 py-3 font-semibold">Steps</th>
-                  <th className="px-4 py-3 font-semibold text-right">Actions</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">Status</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">Trace ID</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">Source</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">Latency</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">Steps</th>
+                  <th scope="col" className="px-4 py-3 font-semibold text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-outline-variant">
                 {runs.map((run) => {
                   // Disable Stop/Replay with explanatory tooltip when a non-admin views another user's run
                   const isOwnRun = Boolean(userId) && String(run.user_id || '') === String(userId);
@@ -369,15 +369,15 @@ export default function StudioAssetProfilePage() {
                       : 'Stop running execution';
 
                   return (
-                    <tr key={run.trace_id} className="hover:bg-slate-50/70">
+                    <tr key={run.trace_id} className="hover:bg-surface-container/70">
                       <td className="px-4 py-3 whitespace-nowrap">
                         <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold capitalize ${
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold capitalize ${
                             run.status === 'completed'
-                              ? 'bg-emerald-50 text-emerald-700'
+                              ? 'bg-success-container text-on-success-container'
                               : run.status === 'running'
-                                ? 'bg-blue-50 text-blue-700'
-                                : 'bg-rose-50 text-rose-700'
+                                ? 'bg-info-container text-on-info-container'
+                                : 'bg-error-container text-destructive'
                           }`}
                         >
                           {run.status === 'completed' ? (
@@ -390,20 +390,20 @@ export default function StudioAssetProfilePage() {
                           {run.status}
                         </span>
                       </td>
-                      <td className="px-4 py-3 font-mono text-slate-600">
+                      <td className="px-4 py-3 font-mono text-muted-foreground">
                         {run.trace_id.slice(0, 14)}…
                       </td>
-                      <td className="px-4 py-3 uppercase text-[11px] text-slate-500">{run.source}</td>
-                      <td className="px-4 py-3 font-mono text-slate-700">
+                      <td className="px-4 py-3 uppercase text-xs text-muted-foreground">{run.source}</td>
+                      <td className="px-4 py-3 font-mono text-foreground">
                         {Math.round(run.latency_ms)}ms
                       </td>
-                      <td className="px-4 py-3 text-slate-600">{run.nodes_executed}</td>
+                      <td className="px-4 py-3 text-muted-foreground">{run.nodes_executed}</td>
                       <td className="px-4 py-3 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => inspectTrace(run)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 text-slate-700 font-semibold hover:bg-primary/5 hover:text-primary cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-field border border-outline-variant text-foreground font-semibold hover:bg-primary/5 hover:text-primary cursor-pointer"
                           >
                             <Eye className="h-3 w-3" /> Inspect
                           </button>
@@ -414,7 +414,7 @@ export default function StudioAssetProfilePage() {
                                 disabled={!canControlRun || stopMutation.isPending}
                                 onClick={() => stopMutation.mutate(run.trace_id)}
                                 title={stopTooltip}
-                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-rose-200 text-rose-600 font-semibold hover:bg-rose-50 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-field border border-destructive/30 text-destructive font-semibold hover:bg-error-container disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
                               >
                                 <Square className="h-3 w-3" /> Stop
                               </button>
@@ -426,7 +426,7 @@ export default function StudioAssetProfilePage() {
                                 disabled={!canControlRun || restartMutation.isPending}
                                 onClick={() => restartMutation.mutate(run.trace_id)}
                                 title={replayTooltip}
-                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 text-slate-600 font-semibold hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-field border border-outline-variant text-muted-foreground font-semibold hover:bg-surface-container disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
                               >
                                 <RefreshCw className="h-3 w-3" /> Replay
                               </button>

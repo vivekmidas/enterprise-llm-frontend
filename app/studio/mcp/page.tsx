@@ -186,7 +186,7 @@ export default function StudioMcpPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-foreground flex items-center gap-2">
+          <h1 className="type-headline-small text-foreground flex items-center gap-2">
             <Plug className="h-5 w-5 text-primary" />
             <span>MCP Server Exposure</span>
           </h1>
@@ -199,7 +199,7 @@ export default function StudioMcpPage() {
             <button
               type="button"
               onClick={() => setOauthAppsDrawerOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-outline-variant/60 bg-surface-container text-foreground text-xs font-semibold hover:bg-surface-container-high cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-field border border-outline-variant/60 bg-surface-container text-foreground text-xs font-semibold hover:bg-surface-container-high cursor-pointer"
             >
               <KeyRound className="h-4 w-4 text-primary" />
               OAuth Apps
@@ -210,7 +210,7 @@ export default function StudioMcpPage() {
                 setEditingServer(null);
                 setServerDrawerOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-field bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 cursor-pointer"
             >
               <Plus className="h-4 w-4" />
               Add MCP Server
@@ -219,7 +219,7 @@ export default function StudioMcpPage() {
         )}
       </div>
 
-      <div className="rounded-xl border border-outline-variant/50 bg-surface-container-low p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div className="rounded-card border border-outline-variant/50 bg-surface-container-low p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div className="space-y-0.5">
           <div className="font-semibold text-foreground">Gateway Streamable HTTP Endpoint</div>
           <div className="font-mono text-muted-foreground">
@@ -227,34 +227,34 @@ export default function StudioMcpPage() {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <span className="px-2.5 py-1 rounded-lg border border-outline-variant/60 bg-surface-container font-mono">
+          <span className="px-2.5 py-1 rounded-field border border-outline-variant/60 bg-surface-container font-mono">
             external ({externalServers.length})
           </span>
-          <span className="px-2.5 py-1 rounded-lg border border-outline-variant/60 bg-surface-container font-mono">
+          <span className="px-2.5 py-1 rounded-field border border-outline-variant/60 bg-surface-container font-mono">
             tools/* ({exposedToolsCount})
           </span>
-          <span className="px-2.5 py-1 rounded-lg border border-outline-variant/60 bg-surface-container font-mono">
+          <span className="px-2.5 py-1 rounded-field border border-outline-variant/60 bg-surface-container font-mono">
             resources/* ({exposedResourcesCount})
           </span>
         </div>
       </div>
 
       {/* External MCP Servers (EPIC-MCP-001 / STORY-MCP-002 / Issue #11) */}
-      <section className="rounded-xl border border-outline-variant/50 bg-surface-container-low p-4 space-y-3">
+      <section className="rounded-card border border-outline-variant/50 bg-surface-container-low p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
               <Server className="h-4 w-4 text-primary" />
               External MCP Servers
             </h2>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Generic servers start disabled (OFF) per tenant until opted in. Secrets are encrypted at rest.
             </p>
           </div>
           <select
             value={scopeFilter}
             onChange={(e) => setScopeFilter(e.target.value as 'all' | McpServerScope)}
-            className="px-2.5 py-1.5 rounded-lg border border-outline-variant/60 bg-surface-container text-xs"
+            className="px-2.5 py-1.5 rounded-field border border-outline-variant/60 bg-surface-container text-xs"
           >
             <option value="all">Scope: All</option>
             <option value="generic">Generic (Shared)</option>
@@ -263,7 +263,7 @@ export default function StudioMcpPage() {
         </div>
 
         {actionError && (
-          <div className="rounded-lg border border-error/40 bg-error/10 p-2.5 text-xs text-error">
+          <div className="rounded-field border border-error/40 bg-error/10 p-2.5 text-xs text-error">
             {actionError}
           </div>
         )}
@@ -271,7 +271,7 @@ export default function StudioMcpPage() {
         {mcpServersQuery.isLoading ? (
           <p className="text-xs text-muted-foreground py-4">Loading external MCP servers...</p>
         ) : externalServers.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-outline-variant/60 p-6 text-center space-y-2 text-xs">
+          <div className="rounded-card border border-dashed border-outline-variant/60 p-6 text-center space-y-2 text-xs">
             <div className="font-semibold text-foreground">No external MCP servers connected yet</div>
             <p className="text-muted-foreground">
               Add an external HTTP MCP server so admins can review, configure credentials, and enable it.
@@ -283,7 +283,7 @@ export default function StudioMcpPage() {
                   setEditingServer(null);
                   setServerDrawerOpen(true);
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground font-semibold hover:opacity-90 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-field bg-primary text-primary-foreground font-semibold hover:opacity-90 cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Add MCP Server
@@ -309,25 +309,25 @@ export default function StudioMcpPage() {
               return (
                 <div
                   key={srv.id}
-                  className="rounded-lg border border-outline-variant/40 bg-surface-container p-3 space-y-2 text-xs"
+                  className="rounded-field border border-outline-variant/40 bg-surface-container p-3 space-y-2 text-xs"
                 >
                   <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="font-semibold text-foreground">{srv.name}</span>
-                      <span className="px-1.5 py-0.5 rounded bg-primary/10 text-primary text-[11px] font-medium">
+                      <span className="px-1.5 py-0.5 rounded bg-primary/10 text-primary text-xs font-medium">
                         {isGeneric ? 'Generic' : srv.customer_name || 'Tenant'}
                       </span>
                       {srv.disabled_globally ? (
-                        <span className="px-1.5 py-0.5 rounded border border-outline-variant/60 text-muted-foreground text-[11px]">
+                        <span className="px-1.5 py-0.5 rounded border border-outline-variant/60 text-muted-foreground text-xs">
                           Disabled globally by System Admin
                         </span>
                       ) : srv.effective_enabled ? (
-                        <span className="px-1.5 py-0.5 rounded border border-primary/40 text-primary text-[11px]">
+                        <span className="px-1.5 py-0.5 rounded border border-primary/40 text-primary text-xs">
                           Enabled
                         </span>
                       ) : (
-                        <span className="px-1.5 py-0.5 rounded border border-warning/40 text-warning text-[11px]">
+                        <span className="px-1.5 py-0.5 rounded border border-warning/40 text-warning text-xs">
                           {isGeneric ? 'Not Enabled for Tenant' : 'Off'}
                         </span>
                       )}
@@ -338,7 +338,7 @@ export default function StudioMcpPage() {
                             ? `Last synced: ${new Date(srv.tenant_last_synced_at || srv.last_synced_at || '').toLocaleString()}`
                             : 'Not synced yet')
                         }
-                        className={`px-1.5 py-0.5 rounded border text-[11px] capitalize ${
+                        className={`px-1.5 py-0.5 rounded border text-xs capitalize ${
                           (srv.tenant_health_status || srv.health_status) === 'healthy'
                             ? 'border-primary/40 bg-primary/10 text-primary'
                             : (srv.tenant_health_status || srv.health_status) === 'degraded'
@@ -351,18 +351,18 @@ export default function StudioMcpPage() {
                         Health: {srv.tenant_health_status || srv.health_status}
                       </span>
                       {srv.auto_sync_enabled && (
-                        <span className="px-1.5 py-0.5 rounded bg-secondary text-foreground text-[11px]">
+                        <span className="px-1.5 py-0.5 rounded bg-secondary text-foreground text-xs">
                           Auto-sync {srv.auto_sync_interval_hours || 24}h
                         </span>
                       )}
                       {srv.auth_mode === 'override' && (
-                        <span className="px-1.5 py-0.5 rounded bg-secondary text-foreground text-[11px]">
+                        <span className="px-1.5 py-0.5 rounded bg-secondary text-foreground text-xs">
                           Tenant Override
                         </span>
                       )}
                       {((srv.auth_mode === 'override' ? srv.override_auth_type : srv.auth_type) === 'oauth2') && (
                         <span
-                          className={`px-1.5 py-0.5 rounded border text-[11px] ${
+                          className={`px-1.5 py-0.5 rounded border text-xs ${
                             srv.oauth_connection_status === 'connected'
                               ? 'border-primary/40 bg-primary/10 text-primary'
                               : srv.oauth_connection_status === 'needs_reauth'
@@ -381,11 +381,11 @@ export default function StudioMcpPage() {
                         </span>
                       )}
                     </div>
-                    <div className="font-mono text-[11px] text-muted-foreground truncate">
+                    <div className="font-mono text-xs text-muted-foreground truncate">
                       {srv.slug} · {srv.endpoint_url}
                     </div>
                     {canManage && (
-                      <div className="text-[11px] text-muted-foreground flex flex-wrap gap-3">
+                      <div className="text-xs text-muted-foreground flex flex-wrap gap-3">
                         <span>
                           Auth: {srv.auth_type || 'none'}
                           {srv.has_secret ? ' (secret set)' : ''}
@@ -395,7 +395,7 @@ export default function StudioMcpPage() {
                         )}
                       </div>
                     )}
-                    <div className="text-[11px] text-muted-foreground flex flex-wrap gap-3">
+                    <div className="text-xs text-muted-foreground flex flex-wrap gap-3">
                       <span>
                         Last tested:{' '}
                         {(sysGlobalView ? srv.last_tested_at : srv.tenant_last_tested_at || srv.last_tested_at)
@@ -414,7 +414,7 @@ export default function StudioMcpPage() {
                       </span>
                     </div>
                     {activeHealth === 'error' && activeError && (
-                      <div className="text-[11px] text-error break-all">
+                      <div className="text-xs text-error break-all">
                         Failed: {activeError}
                       </div>
                     )}
@@ -426,7 +426,7 @@ export default function StudioMcpPage() {
                         type="button"
                         disabled={testServerConn.isPending || (isGeneric && !isSystemAdmin && srv.disabled_globally)}
                         onClick={() => testServerConn.mutate(srv.id)}
-                        className="px-2.5 py-1 rounded border border-outline-variant/60 hover:bg-surface-container-high text-[11px] cursor-pointer disabled:opacity-40"
+                        className="px-2.5 py-1 rounded border border-outline-variant/60 hover:bg-surface-container-high text-xs cursor-pointer disabled:opacity-40"
                       >
                         Test Connection
                       </button>
@@ -434,7 +434,7 @@ export default function StudioMcpPage() {
                         type="button"
                         disabled={syncServerMut.isPending || (isGeneric && !isSystemAdmin && srv.disabled_globally)}
                         onClick={() => syncServerMut.mutate(srv.id)}
-                        className="px-2.5 py-1 rounded border border-outline-variant/60 hover:bg-surface-container-high text-[11px] cursor-pointer disabled:opacity-40"
+                        className="px-2.5 py-1 rounded border border-outline-variant/60 hover:bg-surface-container-high text-xs cursor-pointer disabled:opacity-40"
                       >
                         Sync Tools/Resources
                       </button>
@@ -444,7 +444,7 @@ export default function StudioMcpPage() {
                           setToolsDrawerCustomerId(null);
                           setToolsDrawerServer(srv);
                         }}
-                        className="px-2.5 py-1 rounded border border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 text-[11px] font-medium cursor-pointer"
+                        className="px-2.5 py-1 rounded border border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 text-xs font-medium cursor-pointer"
                       >
                         View Tools
                       </button>
@@ -454,7 +454,7 @@ export default function StudioMcpPage() {
                             type="button"
                             disabled={connectOAuthMut.isPending}
                             onClick={() => connectOAuthMut.mutate(srv)}
-                            className="px-2.5 py-1 rounded border border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 text-[11px] font-medium cursor-pointer disabled:opacity-40"
+                            className="px-2.5 py-1 rounded border border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 text-xs font-medium cursor-pointer disabled:opacity-40"
                           >
                             {srv.oauth_connection_status === 'connected'
                               ? 'Reconnect'
@@ -471,7 +471,7 @@ export default function StudioMcpPage() {
                                   disconnectOAuthMut.mutate(srv);
                                 }
                               }}
-                              className="px-2.5 py-1 rounded border border-warning/40 text-warning hover:bg-warning/10 text-[11px] cursor-pointer disabled:opacity-40"
+                              className="px-2.5 py-1 rounded border border-warning/40 text-warning hover:bg-warning/10 text-xs cursor-pointer disabled:opacity-40"
                             >
                               Disconnect
                             </button>
@@ -482,7 +482,7 @@ export default function StudioMcpPage() {
                         <button
                           type="button"
                           onClick={() => setTenantsDrawerServer(srv)}
-                          className="px-2.5 py-1 rounded border border-outline-variant/60 hover:bg-surface-container-high text-[11px] cursor-pointer"
+                          className="px-2.5 py-1 rounded border border-outline-variant/60 hover:bg-surface-container-high text-xs cursor-pointer"
                         >
                           Tenants{srv.opted_in_tenants_count !== null && srv.opted_in_tenants_count !== undefined ? ` (${srv.opted_in_tenants_count})` : ''}
                         </button>
@@ -491,7 +491,7 @@ export default function StudioMcpPage() {
                         <button
                           type="button"
                           onClick={() => setOverrideServer(srv)}
-                          className="px-2.5 py-1 rounded border border-outline-variant/60 hover:bg-surface-container-high text-[11px] cursor-pointer"
+                          className="px-2.5 py-1 rounded border border-outline-variant/60 hover:bg-surface-container-high text-xs cursor-pointer"
                         >
                           Override Creds
                         </button>
@@ -507,7 +507,7 @@ export default function StudioMcpPage() {
                           }
                           toggleExternalServer.mutate(srv);
                         }}
-                        className={`px-2.5 py-1 rounded border text-[11px] font-medium cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                        className={`px-2.5 py-1 rounded border text-xs font-medium cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                           (sysGlobalView ? srv.is_enabled : isGeneric ? isTenantOn : srv.is_enabled)
                             ? 'border-primary/40 bg-primary/10 text-primary'
                             : 'border-outline-variant/60 text-muted-foreground'
@@ -533,7 +533,7 @@ export default function StudioMcpPage() {
                               setEditingServer(srv);
                               setServerDrawerOpen(true);
                             }}
-                            className="px-2.5 py-1 rounded border border-outline-variant/60 hover:bg-surface-container-high text-[11px] cursor-pointer"
+                            className="px-2.5 py-1 rounded border border-outline-variant/60 hover:bg-surface-container-high text-xs cursor-pointer"
                           >
                             Edit
                           </button>
@@ -544,7 +544,7 @@ export default function StudioMcpPage() {
                                 deleteExternalServer.mutate(srv.id);
                               }
                             }}
-                            className="px-2.5 py-1 rounded border border-error/40 text-error hover:bg-error/10 text-[11px] cursor-pointer"
+                            className="px-2.5 py-1 rounded border border-error/40 text-error hover:bg-error/10 text-xs cursor-pointer"
                           >
                             Delete
                           </button>
@@ -555,7 +555,7 @@ export default function StudioMcpPage() {
                     <button
                       type="button"
                       onClick={() => setToolsDrawerServer(srv)}
-                      className="px-2.5 py-1 rounded border border-outline-variant/60 hover:bg-surface-container-high text-[11px] shrink-0 cursor-pointer"
+                      className="px-2.5 py-1 rounded border border-outline-variant/60 hover:bg-surface-container-high text-xs shrink-0 cursor-pointer"
                     >
                       View Tools
                     </button>
@@ -563,7 +563,7 @@ export default function StudioMcpPage() {
                   </div>
 
                   {serverStageInfo && serverStageInfo.stages.length > 0 && (
-                    <div className="rounded border border-outline-variant/50 bg-surface-container-low p-2.5 space-y-1 text-[11px]">
+                    <div className="rounded border border-outline-variant/50 bg-surface-container-low p-2.5 space-y-1 text-xs">
                       <div className="flex items-center justify-between">
                         <span className="font-semibold text-foreground">{serverStageInfo.label}</span>
                         <button
@@ -575,7 +575,7 @@ export default function StudioMcpPage() {
                               return next;
                             })
                           }
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-outline-variant/70 bg-surface-container hover:bg-surface-container-high text-foreground text-[11px] font-medium cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-outline-variant/70 bg-surface-container hover:bg-surface-container-high text-foreground text-xs font-medium cursor-pointer"
                         >
                           Hide ▲
                         </button>
@@ -584,7 +584,7 @@ export default function StudioMcpPage() {
                         <div key={`${st.stage}-${idx}`} className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <span
-                              className={`font-semibold mr-1.5 uppercase text-[10px] ${
+                              className={`font-semibold mr-1.5 uppercase text-xs ${
                                 st.status === 'passed'
                                   ? 'text-primary'
                                   : st.status === 'failed'
@@ -603,7 +603,7 @@ export default function StudioMcpPage() {
                               </span>
                             )}
                           </div>
-                          <span className="font-mono text-[10px] text-muted-foreground shrink-0">
+                          <span className="font-mono text-xs text-muted-foreground shrink-0">
                             {st.latency_ms > 0 ? `${st.latency_ms}ms` : ''}
                           </span>
                         </div>
@@ -619,14 +619,14 @@ export default function StudioMcpPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Exposed Tools */}
-        <section className="rounded-xl border border-outline-variant/50 bg-surface-container-low p-4 space-y-3">
+        <section className="rounded-card border border-outline-variant/50 bg-surface-container-low p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
                 <Wrench className="h-4 w-4 text-primary" />
                 Exposed Tools
               </h2>
-              <p className="text-[11px] font-mono text-muted-foreground">tools/list · tools/call (Model-Controlled)</p>
+              <p className="text-xs font-mono text-muted-foreground">tools/list · tools/call (Model-Controlled)</p>
             </div>
           </div>
 
@@ -639,11 +639,11 @@ export default function StudioMcpPage() {
               {tools.map((t) => (
                 <div
                   key={t.id}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-outline-variant/40 bg-surface-container p-2.5 text-xs"
+                  className="flex items-center justify-between gap-2 rounded-field border border-outline-variant/40 bg-surface-container p-2.5 text-xs"
                 >
                   <div className="min-w-0">
                     <div className="font-medium text-foreground truncate">{t.name}</div>
-                    <div className="font-mono text-[11px] text-muted-foreground truncate">
+                    <div className="font-mono text-xs text-muted-foreground truncate">
                       {t.slug} · {t.risk_level}
                     </div>
                   </div>
@@ -659,14 +659,14 @@ export default function StudioMcpPage() {
                           mcp_tool_spec: { name: t.slug, description: t.description || '' },
                         })
                       }
-                      className="px-2 py-1 rounded border border-outline-variant/60 hover:bg-surface-container-high text-[11px]"
+                      className="px-2 py-1 rounded border border-outline-variant/60 hover:bg-surface-container-high text-xs"
                     >
                       Spec
                     </button>
                     <button
                       type="button"
                       onClick={() => toggleToolMcp.mutate(t)}
-                      className={`px-2 py-1 rounded border text-[11px] font-medium ${
+                      className={`px-2 py-1 rounded border text-xs font-medium ${
                         t.is_mcp_exposed
                           ? 'border-primary/40 bg-primary/10 text-primary'
                           : 'border-outline-variant/60 text-muted-foreground'
@@ -682,14 +682,14 @@ export default function StudioMcpPage() {
         </section>
 
         {/* Exposed Resources */}
-        <section className="rounded-xl border border-outline-variant/50 bg-surface-container-low p-4 space-y-3">
+        <section className="rounded-card border border-outline-variant/50 bg-surface-container-low p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
                 <BookOpen className="h-4 w-4 text-primary" />
                 Exposed Resources
               </h2>
-              <p className="text-[11px] font-mono text-muted-foreground">resources/list · resources/read (Host-Controlled)</p>
+              <p className="text-xs font-mono text-muted-foreground">resources/list · resources/read (Host-Controlled)</p>
             </div>
           </div>
 
@@ -702,16 +702,16 @@ export default function StudioMcpPage() {
               {resources.map((r) => (
                 <div
                   key={r.id}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-outline-variant/40 bg-surface-container p-2.5 text-xs"
+                  className="flex items-center justify-between gap-2 rounded-field border border-outline-variant/40 bg-surface-container p-2.5 text-xs"
                 >
                   <div className="min-w-0">
                     <div className="font-medium text-foreground truncate">{r.name}</div>
-                    <div className="font-mono text-[11px] text-primary truncate">{r.uri}</div>
+                    <div className="font-mono text-xs text-primary truncate">{r.uri}</div>
                   </div>
                   <button
                     type="button"
                     onClick={() => toggleResourceMcp.mutate(r)}
-                    className={`px-2 py-1 rounded border text-[11px] font-medium shrink-0 ${
+                    className={`px-2 py-1 rounded border text-xs font-medium shrink-0 ${
                       r.is_mcp_exposed
                         ? 'border-primary/40 bg-primary/10 text-primary'
                         : 'border-outline-variant/60 text-muted-foreground'

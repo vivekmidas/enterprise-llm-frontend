@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
@@ -12,6 +12,7 @@ import {
   ChevronRight,
   Key,
   LayoutDashboard,
+  MoreHorizontal,
   Plug,
   Shield,
   ShieldCheck,
@@ -43,6 +44,16 @@ export default function StudioSidebar({
   const pathname = usePathname() || '/studio';
   const { userPermissions, isSystemAdmin, isTenantAdmin, selectedCustomerId } = useStudio();
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
+
+  useEffect(() => {
+    if (!mobileMoreOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileMoreOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileMoreOpen]);
   const approvalsBadgeQuery = useQuery({
     ...studioQueries.approvals({ status: 'PENDING', customerId: selectedCustomerId }),
     staleTime: 30_000,
@@ -180,7 +191,7 @@ export default function StudioSidebar({
                     href={item.href}
                     title={item.label}
                     aria-current={active ? 'page' : undefined}
-                    className={`flex items-center gap-3 px-2.5 py-2.5 rounded-field text-sm font-medium transition-all ${
+                    className={`flex items-center gap-3 px-2.5 py-2 min-h-11 rounded-field text-sm font-medium transition-all ${
                       active
                         ? 'bg-primary/10 text-primary border border-primary/20 shadow-xs'
                         : 'text-on-surface-variant hover:bg-secondary hover:text-on-surface border border-transparent'
@@ -228,7 +239,7 @@ export default function StudioSidebar({
                       key={item.href}
                       href={item.href}
                       title={item.label}
-                      className={`flex items-center gap-3 px-2.5 py-2 rounded-field text-sm font-medium text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors ${
+                      className={`flex items-center gap-3 px-2.5 py-2 min-h-11 rounded-field text-sm font-medium text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors ${
                         isCollapsed ? 'justify-center' : 'justify-center xl:justify-start'
                       }`}
                     >
@@ -249,7 +260,7 @@ export default function StudioSidebar({
           <button
             type="button"
             onClick={() => setIsCollapsed((prev) => !prev)}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-field text-xs font-medium text-muted-foreground hover:bg-surface-container-high hover:text-on-surface transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 px-2.5 py-2 min-h-10 rounded-field text-xs font-medium text-muted-foreground hover:bg-surface-container-high hover:text-on-surface transition-colors cursor-pointer"
             aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
             {isCollapsed ? (
@@ -264,12 +275,12 @@ export default function StudioSidebar({
         </div>
       </aside>
 
-      {/* Mobile (<768px) Sticky Bottom Navigation */}
+      {/* Mobile (<768px) Sticky Bottom Navigation: 4 primary destinations + More */}
       <nav
         aria-label="Mobile Studio navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface-container-low/95 backdrop-blur border-t border-outline-variant px-1 py-1.5 flex items-center justify-around shadow-lg"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface-container-low/95 backdrop-blur border-t border-outline-variant px-1 py-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] flex items-stretch justify-around shadow-lg"
       >
-        {coreItems.map((item) => {
+        {coreItems.slice(0, 4).map((item) => {
           const active = item.match(pathname);
           const Icon = item.icon;
           return (
@@ -277,38 +288,131 @@ export default function StudioSidebar({
               key={item.id}
               href={item.href}
               aria-current={active ? 'page' : undefined}
-              className={`flex flex-col items-center gap-0.5 px-2 py-1 rounded-field text-label-small font-semibold transition-colors ${
+              className={`flex flex-1 flex-col items-center justify-center gap-0.5 px-1 min-h-12 rounded-field text-xs font-semibold transition-colors ${
                 active
                   ? 'text-primary bg-primary/10'
                   : 'text-muted-foreground hover:text-on-surface'
               }`}
             >
-              <Icon className="h-4 w-4" />
-              <span className="truncate max-w-[60px]">
-                {item.id === 'runs' ? 'Runs' : item.id === 'tools' ? 'Tools' : item.label}
+              <Icon className="h-4 w-4" aria-hidden="true" />
+              <span className="truncate max-w-full">
+                {item.id === 'tools' ? 'Tools' : item.label}
               </span>
             </Link>
           );
         })}
+        <button
+          type="button"
+          onClick={() => setMobileMoreOpen(true)}
+          aria-haspopup="dialog"
+          aria-expanded={mobileMoreOpen}
+          className="flex flex-1 flex-col items-center justify-center gap-0.5 px-1 min-h-12 rounded-field text-xs font-semibold text-muted-foreground hover:text-on-surface cursor-pointer"
+        >
+          <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+          <span>More</span>
+        </button>
       </nav>
+
+      {/* Mobile "More" sheet: full navigation without cramming 8 items into the tab bar */}
+      {mobileMoreOpen && (
+        <div className="md:hidden fixed inset-0 z-50 flex flex-col justify-end">
+          <div
+            className="fixed inset-0 bg-scrim backdrop-blur-xs"
+            onClick={() => setMobileMoreOpen(false)}
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="All Studio destinations"
+            className="relative z-10 max-h-[80vh] overflow-y-auto rounded-t-card bg-surface-container-low border-t border-outline-variant shadow-2xl p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-outline-variant">
+              <span className="type-title-medium text-on-surface">Studio</span>
+              <button
+                type="button"
+                onClick={() => setMobileMoreOpen(false)}
+                aria-label="Close navigation menu"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-field text-muted-foreground hover:text-foreground hover:bg-surface-container-high cursor-pointer"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <nav aria-label="All Studio pages" className="mt-3 grid gap-1">
+              {coreItems.map((item) => {
+                const active = item.match(pathname);
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.id}
+                    href={item.href}
+                    onClick={() => setMobileMoreOpen(false)}
+                    aria-current={active ? 'page' : undefined}
+                    className={`flex items-center gap-3 px-3 min-h-11 rounded-field text-sm font-medium ${
+                      active
+                        ? 'bg-primary/10 text-primary'
+                        : 'text-on-surface hover:bg-surface-container-high'
+                    }`}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span className="flex-1 truncate">{item.label}</span>
+                    {item.badge !== undefined && (
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded-chip bg-secondary text-on-surface-variant">
+                        {item.badge}
+                      </span>
+                    )}
+                  </Link>
+                );
+              })}
+            </nav>
+
+            {governanceItems.length > 0 && (
+              <nav
+                aria-label="Workspace governance"
+                className="mt-4 pt-4 border-t border-outline-variant grid gap-1"
+              >
+                {governanceItems.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setMobileMoreOpen(false)}
+                      className="flex items-center gap-3 px-3 min-h-11 rounded-field text-sm font-medium text-on-surface hover:bg-surface-container-high"
+                    >
+                      <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      <span>{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </nav>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Mobile Slide-Over Drawer for Admin Governance */}
       {mobileGovernanceOpen && governanceItems.length > 0 && (
         <div className="md:hidden fixed inset-0 z-50 flex">
           <div
-            className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs"
+            className="fixed inset-0 bg-scrim backdrop-blur-xs"
             onClick={onCloseMobileGovernance}
           />
-          <div className="relative z-10 w-72 max-w-[85vw] bg-surface-container-low h-full shadow-2xl p-5 flex flex-col">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Workspace governance"
+            className="relative z-10 w-72 max-w-[85vw] bg-surface-container-low h-full shadow-2xl p-5 flex flex-col"
+          >
             <div className="flex items-center justify-between pb-4 border-b border-outline-variant">
               <span className="text-sm font-bold text-on-surface">Workspace Governance</span>
               <button
                 type="button"
                 onClick={onCloseMobileGovernance}
                 aria-label="Close governance menu"
-                className="p-1.5 rounded-field text-muted-foreground hover:text-slate-700 hover:bg-surface-container-high"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-field text-muted-foreground hover:text-foreground hover:bg-surface-container-high cursor-pointer"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
             <nav className="mt-4 space-y-1">
@@ -319,9 +423,9 @@ export default function StudioSidebar({
                     key={item.href}
                     href={item.href}
                     onClick={onCloseMobileGovernance}
-                    className="flex items-center gap-3 px-3 py-2.5 rounded-field text-sm font-medium text-slate-700 hover:bg-surface-container-high"
+                    className="flex items-center gap-3 px-3 min-h-11 rounded-field text-sm font-medium text-foreground hover:bg-surface-container-high"
                   >
-                    <Icon className="h-4 w-4 text-muted-foreground" />
+                    <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                     <span>{item.label}</span>
                   </Link>
                 );

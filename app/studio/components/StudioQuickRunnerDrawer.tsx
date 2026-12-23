@@ -17,6 +17,7 @@ import { studioQueries } from '@/lib/queries';
 import { JsonTreeView } from '@/app/components/JsonTreeView';
 import FormattedMarkdown from '@/app/components/FormattedMarkdown';
 import type { StudioAssetType } from '@/lib/types/studio';
+import { useModalFocus } from './useModalFocus';
 
 interface StudioQuickRunnerDrawerProps {
   asset: {
@@ -45,6 +46,7 @@ export default function StudioQuickRunnerDrawer({
   onClose,
   onInspectTrace,
 }: StudioQuickRunnerDrawerProps) {
+  const dialogRef = useModalFocus<HTMLDivElement>(Boolean(asset), onClose);
   const queryClient = useQueryClient();
   const [jsonInput, setJsonInput] = useState('{}');
   const [jsonError, setJsonError] = useState<string | null>(null);
@@ -122,22 +124,23 @@ export default function StudioQuickRunnerDrawer({
 
   return (
     <div
+      ref={dialogRef}
       className="fixed inset-0 z-50 flex justify-end"
       role="dialog"
       aria-modal="true"
       aria-label={`Run ${asset.name}`}
     >
-      <div className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs" onClick={onClose} />
+      <div className="fixed inset-0 bg-scrim backdrop-blur-xs" onClick={onClose} />
       {/* Half-viewport desktop drawer so nested JSON keys and toolbar actions never clip */}
-      <div className="relative z-10 w-full md:w-1/2 bg-white h-full shadow-2xl flex flex-col border-l border-slate-200">
+      <div className="relative z-10 w-full md:w-1/2 bg-card h-full shadow-2xl flex flex-col border-l border-outline-variant">
         {/* Drawer Header */}
-        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
+        <div className="px-5 py-4 border-b border-outline-variant flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <div
-              className={`h-9 w-9 rounded-xl flex items-center justify-center shrink-0 ${
+              className={`h-9 w-9 rounded-card flex items-center justify-center shrink-0 ${
                 asset.asset_type === 'agent'
                   ? 'bg-primary/10 text-primary'
-                  : 'bg-cyan-100 text-cyan-700'
+                  : 'bg-info-container text-on-info-container'
               }`}
             >
               {asset.asset_type === 'agent' ? (
@@ -147,11 +150,11 @@ export default function StudioQuickRunnerDrawer({
               )}
             </div>
             <div className="min-w-0">
-              <h2 className="text-sm font-bold text-slate-900 truncate">{asset.name}</h2>
-              <div className="flex items-center gap-2 text-xs text-slate-500">
+              <h2 className="text-sm font-bold text-foreground truncate">{asset.name}</h2>
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <span className="capitalize">{asset.asset_type} Runner</span>
                 <span>·</span>
-                <span className={canRun ? 'text-emerald-600 font-medium' : 'text-amber-600 font-medium'}>
+                <span className={canRun ? 'text-success font-medium' : 'text-warning font-medium'}>
                   {canRun ? 'Ready' : !asset.is_enabled ? 'Disabled' : 'Not Runnable'}
                 </span>
               </div>
@@ -161,7 +164,7 @@ export default function StudioQuickRunnerDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close runner drawer"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+            className="p-1.5 rounded-field text-muted-foreground hover:text-foreground hover:bg-surface-container-high cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
@@ -169,7 +172,7 @@ export default function StudioQuickRunnerDrawer({
 
         {/* Disabled Warning */}
         {!canRun && (
-          <div className="mx-5 mt-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-start gap-2 shrink-0">
+          <div className="mx-5 mt-4 p-3 rounded-card bg-warning-container border border-warning/40 text-on-warning-container text-xs flex items-start gap-2 shrink-0">
             <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
             <span>
               {!asset.is_enabled
@@ -185,7 +188,7 @@ export default function StudioQuickRunnerDrawer({
             <div className="flex items-center justify-between gap-2 shrink-0">
               <label
                 htmlFor="studio-runner-json"
-                className="text-xs font-bold uppercase tracking-wider text-slate-500"
+                className="text-xs font-bold uppercase tracking-wider text-muted-foreground"
               >
                 Input Payload (JSON)
               </label>
@@ -212,7 +215,7 @@ export default function StudioQuickRunnerDrawer({
                       setJsonError(null);
                     }
                   }}
-                  className="text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
+                  className="text-xs font-semibold text-muted-foreground hover:text-foreground cursor-pointer"
                 >
                   Reset Sample
                 </button>
@@ -223,29 +226,29 @@ export default function StudioQuickRunnerDrawer({
               id="studio-runner-json"
               value={jsonInput}
               onChange={(e) => setJsonInput(e.target.value)}
-              className="flex-1 w-full min-h-[220px] resize-y font-mono text-xs p-3.5 rounded-xl border border-slate-200 bg-secondary text-slate-900 focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
+              className="flex-1 w-full min-h-[220px] resize-y font-mono text-xs p-3.5 rounded-card border border-outline-variant bg-secondary text-foreground focus:bg-card focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
               spellCheck={false}
             />
-            {jsonError && <p className="text-xs text-rose-600 font-medium shrink-0">{jsonError}</p>}
+            {jsonError && <p className="text-xs text-destructive font-medium shrink-0">{jsonError}</p>}
           </div>
 
           {runError && (
-            <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2 shrink-0">
+            <div className="p-3.5 rounded-card bg-error-container border border-destructive/30 text-destructive text-xs flex items-start gap-2 shrink-0">
               <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
               <span>{runError}</span>
             </div>
           )}
 
           {lastResult && (
-            <div className="rounded-2xl border border-slate-200 bg-slate-50/60 overflow-hidden shrink-0">
-              <div className="px-4 py-3 bg-white border-b border-slate-200 flex items-center justify-between gap-2">
+            <div className="rounded-card border border-outline-variant bg-surface-container/60 overflow-hidden shrink-0">
+              <div className="px-4 py-3 bg-card border-b border-outline-variant flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                  <span className="text-xs font-bold text-slate-800 uppercase">
+                  <CheckCircle2 className="h-4 w-4 text-success" />
+                  <span className="text-xs font-bold text-foreground uppercase">
                     {lastResult.status || 'Completed'}
                   </span>
                   {lastResult.latency_ms !== undefined && (
-                    <span className="text-xs font-mono text-slate-500">
+                    <span className="text-xs font-mono text-muted-foreground">
                       {Math.round(lastResult.latency_ms)}ms
                     </span>
                   )}
@@ -280,12 +283,12 @@ export default function StudioQuickRunnerDrawer({
         </div>
 
         {/* Sticky Bottom-Aligned Execute Bar */}
-        <div className="px-5 py-4 border-t border-slate-200 bg-white shrink-0">
+        <div className="px-5 py-4 border-t border-outline-variant bg-card shrink-0">
           <button
             type="button"
             disabled={!canRun || executeMutation.isPending}
             onClick={handleRunJson}
-            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-primary-foreground bg-primary hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer shadow-sm"
+            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-card text-sm font-semibold text-primary-foreground bg-primary hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer shadow-sm"
           >
             {executeMutation.isPending ? (
               <>

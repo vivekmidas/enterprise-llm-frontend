@@ -22,6 +22,7 @@ import type {
   ToolPropertyField,
 } from '@/lib/types/studio';
 import type { ToolTestTarget } from './StudioToolTestDrawer';
+import { useModalFocus } from './useModalFocus';
 
 interface StudioToolConfigDrawerProps {
   isOpen: boolean;
@@ -55,6 +56,7 @@ export default function StudioToolConfigDrawer({
   onSaved,
   onOpenTestDraft,
 }: StudioToolConfigDrawerProps) {
+  const dialogRef = useModalFocus<HTMLDivElement>(isOpen, onClose);
   const queryClient = useQueryClient();
 
   const [baseNodeName, setBaseNodeName] = useState<string>(initialBaseNodeName || '');
@@ -331,6 +333,7 @@ export default function StudioToolConfigDrawer({
 
   return (
     <div
+      ref={dialogRef}
       className="fixed inset-0 z-50 flex justify-end"
       role="dialog"
       aria-modal="true"
@@ -342,7 +345,7 @@ export default function StudioToolConfigDrawer({
         {/* Header */}
         <div className="px-5 py-4 border-b border-border flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="p-2 rounded-xl bg-primary/10 text-primary shrink-0">
+            <div className="p-2 rounded-card bg-primary/10 text-primary shrink-0">
               <Wrench className="h-4 w-4" aria-hidden="true" />
             </div>
             <div className="min-w-0">
@@ -362,7 +365,7 @@ export default function StudioToolConfigDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close configure tool drawer"
-            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary cursor-pointer"
+            className="p-1.5 rounded-field text-muted-foreground hover:text-foreground hover:bg-secondary cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
@@ -371,7 +374,7 @@ export default function StudioToolConfigDrawer({
         {/* Scrollable Form */}
         <div className="flex-1 overflow-y-auto p-5 space-y-6 text-xs">
           {/* Section 1: Base Node, Identity, Category & Purpose */}
-          <section className="space-y-4 rounded-2xl border border-border p-4 bg-secondary/30">
+          <section className="space-y-4 rounded-card border border-border p-4 bg-secondary/30">
             <div className="font-bold uppercase tracking-wider text-muted-foreground">
               1. Base Node &amp; Tool Purpose
             </div>
@@ -386,7 +389,7 @@ export default function StudioToolConfigDrawer({
                   disabled={!canEdit}
                   value={category}
                   onChange={(e) => handleCategoryChange(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-border bg-card text-foreground outline-none focus:border-primary disabled:opacity-60"
+                  className="w-full px-3 py-2 rounded-card border border-border bg-card text-foreground outline-none focus:border-primary disabled:opacity-60"
                 >
                   {mode === 'create' && <option value="all">All Categories</option>}
                   {categories.map((cat) => (
@@ -411,7 +414,7 @@ export default function StudioToolConfigDrawer({
                       setDescription('');
                       if (!slugTouched) setToolSlug('');
                     }}
-                    className="w-full px-3 py-2 rounded-xl border border-border bg-card text-foreground outline-none focus:border-primary"
+                    className="w-full px-3 py-2 rounded-card border border-border bg-card text-foreground outline-none focus:border-primary"
                   >
                     <option value="" disabled>
                       {filteredBaseTools.length === 0
@@ -430,7 +433,7 @@ export default function StudioToolConfigDrawer({
                     type="text"
                     readOnly
                     value={detailQuery.data?.tool.parent_base_label || baseNodeName}
-                    className="w-full px-3 py-2 rounded-xl border border-border bg-secondary text-muted-foreground font-mono"
+                    className="w-full px-3 py-2 rounded-card border border-border bg-secondary text-muted-foreground font-mono"
                   />
                 )}
               </div>
@@ -445,7 +448,7 @@ export default function StudioToolConfigDrawer({
                   id="tool-scope"
                   value={scope}
                   onChange={(e) => setScope(e.target.value as 'tenant' | 'system')}
-                  className="w-full px-3 py-2 rounded-xl border border-border bg-card text-foreground outline-none focus:border-primary"
+                  className="w-full px-3 py-2 rounded-card border border-border bg-card text-foreground outline-none focus:border-primary"
                 >
                   <option
                     value="tenant"
@@ -478,7 +481,7 @@ export default function StudioToolConfigDrawer({
                     }
                   }}
                   placeholder="e.g. Get Customer Tickets"
-                  className="w-full px-3 py-2 rounded-xl border border-border bg-card text-foreground outline-none focus:border-primary disabled:opacity-60"
+                  className="w-full px-3 py-2 rounded-card border border-border bg-card text-foreground outline-none focus:border-primary disabled:opacity-60"
                 />
               </div>
 
@@ -496,7 +499,7 @@ export default function StudioToolConfigDrawer({
                     setToolSlug(e.target.value);
                   }}
                   placeholder="e.g. get_customer_tickets"
-                  className="w-full px-3 py-2 rounded-xl border border-border bg-card text-foreground font-mono outline-none focus:border-primary disabled:bg-secondary disabled:text-muted-foreground"
+                  className="w-full px-3 py-2 rounded-card border border-border bg-card text-foreground font-mono outline-none focus:border-primary disabled:bg-secondary disabled:text-muted-foreground"
                 />
               </div>
             </div>
@@ -512,7 +515,7 @@ export default function StudioToolConfigDrawer({
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Describe what this tool does and when an Agent should invoke it..."
-                className="w-full px-3 py-2 rounded-xl border border-border bg-card text-foreground outline-none focus:border-primary resize-y disabled:opacity-60"
+                className="w-full px-3 py-2 rounded-card border border-border bg-card text-foreground outline-none focus:border-primary resize-y disabled:opacity-60"
               />
             </div>
 
@@ -542,7 +545,7 @@ export default function StudioToolConfigDrawer({
           ) : (
             <>
               {/* Section 2: Node Properties */}
-              <section className="space-y-3 rounded-2xl border border-border p-4">
+              <section className="space-y-3 rounded-card border border-border p-4">
                 <div className="font-bold uppercase tracking-wider text-muted-foreground">
                   2. Node Configuration Properties
                 </div>
@@ -567,7 +570,7 @@ export default function StudioToolConfigDrawer({
                           >
                             <span>{prop.label}</span>
                             {lockedSecret && (
-                              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+                              <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
                                 <Lock className="h-3 w-3" />
                                 Tenant Locked
                               </span>
@@ -580,7 +583,7 @@ export default function StudioToolConfigDrawer({
                               type="text"
                               readOnly
                               value="Inherited from Tenant Base Tool (••••••••)"
-                              className="w-full px-3 py-2 rounded-xl border border-border bg-secondary text-muted-foreground"
+                              className="w-full px-3 py-2 rounded-card border border-border bg-secondary text-muted-foreground"
                             />
                           ) : prop.options && prop.options.length > 0 && !prop.multiple ? (
                             <select
@@ -590,7 +593,7 @@ export default function StudioToolConfigDrawer({
                               onChange={(e) =>
                                 setPropValues((prev) => ({ ...prev, [prop.key]: e.target.value }))
                               }
-                              className="w-full px-3 py-2 rounded-xl border border-border bg-card text-foreground outline-none focus:border-primary"
+                              className="w-full px-3 py-2 rounded-card border border-border bg-card text-foreground outline-none focus:border-primary"
                             >
                               {prop.options.map((opt) => (
                                 <option key={opt} value={opt}>
@@ -624,7 +627,7 @@ export default function StudioToolConfigDrawer({
                               onChange={(e) =>
                                 setPropValues((prev) => ({ ...prev, [prop.key]: e.target.value }))
                               }
-                              className="w-full px-3 py-2 rounded-xl border border-border bg-card text-foreground outline-none focus:border-primary resize-y"
+                              className="w-full px-3 py-2 rounded-card border border-border bg-card text-foreground outline-none focus:border-primary resize-y"
                             />
                           ) : (
                             <input
@@ -641,7 +644,7 @@ export default function StudioToolConfigDrawer({
                                       : e.target.value,
                                 }))
                               }
-                              className="w-full px-3 py-2 rounded-xl border border-border bg-card text-foreground outline-none focus:border-primary"
+                              className="w-full px-3 py-2 rounded-card border border-border bg-card text-foreground outline-none focus:border-primary"
                             />
                           )}
                         </div>
@@ -652,7 +655,7 @@ export default function StudioToolConfigDrawer({
               </section>
 
               {/* Section 3: Input Parameter Bindings (Locked vs Dynamic) */}
-              <section className="space-y-3 rounded-2xl border border-border p-4">
+              <section className="space-y-3 rounded-card border border-border p-4">
                 <div>
                   <div className="font-bold uppercase tracking-wider text-muted-foreground">
                     3. Input Parameter Bindings
@@ -673,20 +676,20 @@ export default function StudioToolConfigDrawer({
                       return (
                       <div
                         key={b.field_name}
-                        className="rounded-xl border border-border p-3 bg-secondary/25 space-y-2.5"
+                        className="rounded-card border border-border p-3 bg-secondary/25 space-y-2.5"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
                             <span className="font-mono font-bold text-foreground">
                               {b.field_name}
                             </span>
-                            <span className="px-2 py-0.5 rounded-full bg-secondary text-muted-foreground text-[11px] font-semibold">
+                            <span className="px-2 py-0.5 rounded-full bg-secondary text-muted-foreground text-xs font-semibold">
                               {b.field_type}
                             </span>
                             {isManifestRequired && (
                               <span
                                 title="Required by Base Node input_contract (cannot be removed or made optional)"
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-semibold"
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 text-primary text-xs font-semibold"
                               >
                                 <Lock className="h-2.5 w-2.5" />
                                 Manifest Required
@@ -695,7 +698,7 @@ export default function StudioToolConfigDrawer({
                           </div>
 
                           <div
-                            className="inline-flex rounded-lg border border-border bg-card p-0.5"
+                            className="inline-flex rounded-field border border-border bg-card p-0.5"
                             role="group"
                             aria-label={`Binding mode for ${b.field_name}`}
                           >
@@ -769,7 +772,7 @@ export default function StudioToolConfigDrawer({
                                     ),
                                   )
                                 }
-                                className="w-full px-3 py-1.5 rounded-xl border border-border bg-card text-foreground"
+                                className="w-full px-3 py-1.5 rounded-card border border-border bg-card text-foreground"
                               >
                                 {b.allowed_values.map((av) => (
                                   <option key={String(av)} value={String(av)}>
@@ -795,7 +798,7 @@ export default function StudioToolConfigDrawer({
                                   )
                                 }
                                 placeholder={`Fixed value for ${b.field_name}`}
-                                className="w-full px-3 py-1.5 rounded-xl border border-border bg-card text-foreground font-mono"
+                                className="w-full px-3 py-1.5 rounded-card border border-border bg-card text-foreground font-mono"
                               />
                             )}
                           </div>
@@ -821,7 +824,7 @@ export default function StudioToolConfigDrawer({
                                   )
                                 }
                                 placeholder={`Explain ${b.field_name} for the Agent...`}
-                                className="w-full px-3 py-1.5 rounded-xl border border-border bg-card text-foreground"
+                                className="w-full px-3 py-1.5 rounded-card border border-border bg-card text-foreground"
                               />
                             </div>
 
@@ -867,7 +870,7 @@ export default function StudioToolConfigDrawer({
         {formError && (
           <div
             role="alert"
-            className="mx-5 mt-3 flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+            className="mx-5 mt-3 flex items-start gap-2 rounded-field border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive"
           >
             <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
             <span className="break-words">{formError}</span>
@@ -890,7 +893,7 @@ export default function StudioToolConfigDrawer({
                 customerId: selectedCustomerId,
               })
             }
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-button border border-border bg-card text-xs font-semibold text-foreground hover:bg-secondary disabled:opacity-50 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-field border border-border bg-card text-xs font-semibold text-foreground hover:bg-secondary disabled:opacity-50 cursor-pointer"
           >
             <FlaskConical className="h-3.5 w-3.5 text-primary" />
             <span>Test Tool</span>
@@ -900,7 +903,7 @@ export default function StudioToolConfigDrawer({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-button border border-border bg-card text-xs font-semibold text-foreground hover:bg-secondary cursor-pointer"
+              className="px-4 py-2 rounded-field border border-border bg-card text-xs font-semibold text-foreground hover:bg-secondary cursor-pointer"
             >
               {canEdit ? 'Cancel' : 'Close'}
             </button>
@@ -909,7 +912,7 @@ export default function StudioToolConfigDrawer({
                 type="button"
                 disabled={saveMutation.isPending || isLoadingMeta}
                 onClick={() => saveMutation.mutate()}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-button bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-field bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 disabled:opacity-50 cursor-pointer"
               >
                 {saveMutation.isPending ? (
                   <>

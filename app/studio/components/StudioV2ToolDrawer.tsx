@@ -15,6 +15,7 @@ import type {
 } from '@/lib/types/studio';
 import StudioCategorySelect from './StudioCategorySelect';
 import { ContractFieldBadges } from './StudioResourceDrawer';
+import { useModalFocus } from './useModalFocus';
 
 interface StudioV2ToolDrawerProps {
   open: boolean;
@@ -56,9 +57,10 @@ export default function StudioV2ToolDrawer({
   isAdmin,
   customerId,
   zIndexClass = 'z-50',
-  backdropClassName = 'bg-black/40 backdrop-blur-[1px]',
+  backdropClassName = 'bg-scrim backdrop-blur-[1px]',
   onOpenParentResource,
 }: StudioV2ToolDrawerProps) {
+  const dialogRef = useModalFocus<HTMLDivElement>(open, onClose);
   const queryClient = useQueryClient();
   const isEdit = Boolean(toolId);
 
@@ -353,7 +355,11 @@ export default function StudioV2ToolDrawer({
 
   return (
     <div
+      ref={dialogRef}
       className={`fixed inset-0 ${zIndexClass} flex justify-end ${backdropClassName}`}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Tool details"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -362,7 +368,7 @@ export default function StudioV2ToolDrawer({
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border px-5 py-4">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <span className="flex h-8 w-8 items-center justify-center rounded-field bg-primary/10 text-primary">
               <Wrench className="h-4 w-4" />
             </span>
             <div>
@@ -380,7 +386,7 @@ export default function StudioV2ToolDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close drawer"
-            className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-field text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -395,7 +401,7 @@ export default function StudioV2ToolDrawer({
               value={parentResourceId}
               disabled={isEdit}
               onChange={(e) => setParentResourceId(e.target.value)}
-              className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground disabled:opacity-60"
+              className="w-full rounded-field border border-border bg-background px-3 py-2 text-xs text-foreground disabled:opacity-60"
             >
               {resources.map((r) => (
                 <option key={r.id} value={r.id}>
@@ -404,7 +410,7 @@ export default function StudioV2ToolDrawer({
               ))}
             </select>
             {parentResource && (
-              <div className="flex items-center gap-1.5 rounded-md border border-border bg-muted/30 px-2.5 py-1.5 text-[11px] text-muted-foreground">
+              <div className="flex items-center gap-1.5 rounded-md border border-border bg-muted/30 px-2.5 py-1.5 text-xs text-muted-foreground">
                 <Lock className="h-3 w-3 shrink-0" />
                 <span>
                   Inheriting locked <code className="font-mono">system_properties</code> live from{' '}
@@ -436,7 +442,7 @@ export default function StudioV2ToolDrawer({
                   if (!slugEdited) setSlug(slugify(e.target.value));
                 }}
                 placeholder="e.g. Retrieve Customer Tickets"
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground"
+                className="w-full rounded-field border border-border bg-background px-3 py-2 text-xs text-foreground"
               />
             </div>
             <div className="space-y-1">
@@ -449,7 +455,7 @@ export default function StudioV2ToolDrawer({
                   setSlug(slugify(e.target.value));
                 }}
                 placeholder="retrieve_customer_tickets"
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs text-foreground disabled:opacity-60"
+                className="w-full rounded-field border border-border bg-background px-3 py-2 font-mono text-xs text-foreground disabled:opacity-60"
               />
             </div>
           </div>
@@ -467,7 +473,7 @@ export default function StudioV2ToolDrawer({
               <select
                 value={riskLevel}
                 onChange={(e) => setRiskLevel(e.target.value as ToolRiskLevel)}
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground"
+                className="w-full rounded-field border border-border bg-background px-3 py-2 text-xs text-foreground"
               >
                 <option value="READ_ONLY">Read-Only (Safe)</option>
                 <option value="MUTATING">Mutating (Write / Action)</option>
@@ -489,7 +495,7 @@ export default function StudioV2ToolDrawer({
                       setPreviousDescription(null);
                       setDescNotice(null);
                     }}
-                    className="inline-flex items-center gap-1 rounded border border-border bg-card px-2 py-0.5 text-[11px] font-medium text-foreground hover:bg-muted cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded border border-border bg-card px-2 py-0.5 text-xs font-medium text-foreground hover:bg-muted cursor-pointer"
                   >
                     <Undo2 className="h-3 w-3" /> Undo
                   </button>
@@ -498,7 +504,7 @@ export default function StudioV2ToolDrawer({
                   type="button"
                   disabled={rephraseDescriptionMutation.isPending}
                   onClick={() => rephraseDescriptionMutation.mutate()}
-                  className="inline-flex items-center gap-1 rounded border border-primary/40 bg-primary/5 px-2 py-0.5 text-[11px] font-semibold text-primary hover:bg-primary/10 disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded border border-primary/40 bg-primary/5 px-2 py-0.5 text-xs font-semibold text-primary hover:bg-primary/10 disabled:opacity-50 cursor-pointer"
                 >
                   {rephraseDescriptionMutation.isPending ? (
                     <Loader2 className="h-3 w-3 animate-spin" />
@@ -517,15 +523,15 @@ export default function StudioV2ToolDrawer({
                 if (descNotice) setDescNotice(null);
               }}
               placeholder="Fetch open support tickets for a given customer ID and priority..."
-              className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground"
+              className="w-full rounded-field border border-border bg-background px-3 py-2 text-xs text-foreground"
             />
             {descNotice && (
-              <p className="text-[11px] text-muted-foreground">{descNotice}</p>
+              <p className="text-xs text-muted-foreground">{descNotice}</p>
             )}
           </div>
 
           {/* 3. Locked Functional Config + Auto-Detected Parameters */}
-          <div className="rounded-lg border border-border bg-muted/20 p-3.5 space-y-3">
+          <div className="rounded-field border border-border bg-muted/20 p-3.5 space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-foreground">
                 2. Locked Manifest Inputs (use <code className="font-mono">:param</code> or{' '}
@@ -557,7 +563,6 @@ export default function StudioV2ToolDrawer({
                         next[idx] = { ...next[idx], key: e.target.value };
                         setLockedEntries(next);
                       }}
-                      tooltip={fieldMeta?.description || ''}
                       placeholder="manifest_field (e.g. query)"
                       title={
                         isRequiredManifestField
@@ -597,7 +602,7 @@ export default function StudioV2ToolDrawer({
                         type="button"
                         onClick={() => setLockedEntries(lockedEntries.filter((_, i) => i !== idx))}
                         aria-label={`Remove ${row.key || 'field'}`}
-                        className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-destructive cursor-pointer"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-field text-muted-foreground hover:bg-muted hover:text-destructive cursor-pointer"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -613,12 +618,12 @@ export default function StudioV2ToolDrawer({
                 <span className="font-semibold text-primary">
                   Exposed Runtime Parameters ({effectiveParams.length})
                 </span>
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   Mapped in DAGs or filled by LLM
                 </span>
               </div>
               {effectiveParams.length === 0 ? (
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   No template placeholders detected. Add <code className="font-mono">:customer_id</code> or{' '}
                   <code className="font-mono">{'{{order_id}}'}</code> above to expose runtime inputs.
                 </p>
@@ -638,7 +643,7 @@ export default function StudioV2ToolDrawer({
                             [p.name]: { ...p, type: e.target.value as ExposedParamSpec['type'] },
                           })
                         }
-                        className="rounded border border-border bg-card px-1.5 py-0.5 text-[11px]"
+                        className="rounded border border-border bg-card px-1.5 py-0.5 text-xs"
                       >
                         <option value="string">string</option>
                         <option value="integer">integer</option>
@@ -654,7 +659,7 @@ export default function StudioV2ToolDrawer({
                           })
                         }
                         placeholder="Plain-English description for LLM..."
-                        className="flex-1 min-w-[140px] rounded border border-border bg-card px-2 py-0.5 text-[11px]"
+                        className="flex-1 min-w-[140px] rounded border border-border bg-card px-2 py-0.5 text-xs"
                       />
                     </div>
                   ))}
@@ -664,9 +669,9 @@ export default function StudioV2ToolDrawer({
           </div>
 
           {/* 4. HITL & SLA */}
-          <div className="rounded-lg border border-border p-3.5 space-y-2.5 text-xs">
+          <div className="rounded-field border border-border p-3.5 space-y-2.5 text-xs">
             <div className="flex items-center gap-1.5 font-semibold text-foreground">
-              <ShieldAlert className="h-3.5 w-3.5 text-amber-500" />
+              <ShieldAlert className="h-3.5 w-3.5 text-warning" />
               3. Governance, HITL &amp; SLA
             </div>
             <label className={`flex items-center gap-2 ${isAdmin ? 'cursor-pointer' : 'opacity-60'}`}>
@@ -740,7 +745,7 @@ export default function StudioV2ToolDrawer({
                 value={changelog}
                 onChange={(e) => setChangelog(e.target.value)}
                 placeholder="Describe what changed in this version..."
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground"
+                className="w-full rounded-field border border-border bg-background px-3 py-2 text-xs text-foreground"
               />
             </div>
           )}
@@ -750,7 +755,7 @@ export default function StudioV2ToolDrawer({
         {errorMsg && (
           <div
             role="alert"
-            className="mx-5 mt-3 flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+            className="mx-5 mt-3 flex items-start gap-2 rounded-field border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive"
           >
             <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
             <span className="break-words">{errorMsg}</span>
@@ -760,7 +765,7 @@ export default function StudioV2ToolDrawer({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-border px-3.5 py-2 text-xs font-medium text-foreground hover:bg-muted"
+            className="rounded-field border border-border px-3.5 py-2 text-xs font-medium text-foreground hover:bg-muted"
           >
             Cancel
           </button>
@@ -768,7 +773,7 @@ export default function StudioV2ToolDrawer({
             type="button"
             disabled={!name.trim() || !parentResourceId || saveMutation.isPending}
             onClick={() => saveMutation.mutate()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-field bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
           >
             {saveMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             {isEdit ? 'Publish New Version' : 'Publish v1'}

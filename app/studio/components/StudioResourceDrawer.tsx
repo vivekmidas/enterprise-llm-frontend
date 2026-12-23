@@ -12,6 +12,7 @@ import type {
   TenantResourceMode,
 } from '@/lib/types/studio';
 import StudioCategorySelect from './StudioCategorySelect';
+import { useModalFocus } from './useModalFocus';
 
 interface StudioResourceDrawerProps {
   open: boolean;
@@ -60,10 +61,10 @@ export function ContractFieldBadges({
   }
 
   return (
-    <div className="rounded-lg border border-border bg-muted/20 p-3 space-y-2">
+    <div className="rounded-field border border-border bg-muted/20 p-3 space-y-2">
       <div className="flex items-center justify-between text-xs">
         <span className="font-mono font-semibold text-foreground">{title}</span>
-        <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 font-medium">
+        <span className="inline-flex items-center gap-1 text-warning font-medium">
           <Lock className="h-3 w-3" /> Sacrosanct · Manifest Locked
         </span>
       </div>
@@ -77,14 +78,14 @@ export function ContractFieldBadges({
                 <span className="font-mono font-semibold text-foreground">{item.name}</span>
                 <span className="ml-1.5 font-mono text-muted-foreground">({item.type})</span>
                 {item.description && (
-                  <p className="text-[11px] text-muted-foreground truncate">{item.description}</p>
+                  <p className="text-xs text-muted-foreground truncate">{item.description}</p>
                 )}
               </div>
               <span
                 className={
                   item.required
-                    ? 'shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium border border-destructive/40 text-destructive'
-                    : 'shrink-0 rounded px-1.5 py-0.5 text-[11px] bg-muted text-muted-foreground'
+                    ? 'shrink-0 rounded px-1.5 py-0.5 text-xs font-medium border border-destructive/40 text-destructive'
+                    : 'shrink-0 rounded px-1.5 py-0.5 text-xs bg-muted text-muted-foreground'
                 }
               >
                 {item.required ? 'Required *' : 'Optional'}
@@ -106,8 +107,9 @@ export default function StudioResourceDrawer({
   categories,
   customerId,
   zIndexClass = 'z-50',
-  backdropClassName = 'bg-black/40 backdrop-blur-[1px]',
+  backdropClassName = 'bg-scrim backdrop-blur-[1px]',
 }: StudioResourceDrawerProps) {
+  const dialogRef = useModalFocus<HTMLDivElement>(open, onClose);
   const queryClient = useQueryClient();
   const isEdit = Boolean(resourceId);
 
@@ -301,7 +303,11 @@ export default function StudioResourceDrawer({
 
   return (
     <div
+      ref={dialogRef}
       className={`fixed inset-0 ${zIndexClass} flex justify-end ${backdropClassName}`}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Resource details"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -310,7 +316,7 @@ export default function StudioResourceDrawer({
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border px-5 py-4">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <span className="flex h-8 w-8 items-center justify-center rounded-field bg-primary/10 text-primary">
               <Database className="h-4 w-4" />
             </span>
             <div>
@@ -326,7 +332,7 @@ export default function StudioResourceDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close drawer"
-            className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="rounded-field p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <X className="h-4 w-4" />
           </button>
@@ -350,7 +356,7 @@ export default function StudioResourceDrawer({
                   value={isEdit ? selectedBaseTool?.category || 'all' : nodeCategoryFilter}
                   disabled={isEdit}
                   onChange={(e) => handleNodeCategoryChange(e.target.value)}
-                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground disabled:opacity-60"
+                  className="w-full rounded-field border border-border bg-background px-3 py-2 text-xs text-foreground disabled:opacity-60"
                 >
                   <option value="all">All Categories</option>
                   {categories.map((c) => (
@@ -372,7 +378,7 @@ export default function StudioResourceDrawer({
                   value={baseNodeName}
                   disabled={isEdit}
                   onChange={(e) => setBaseNodeName(e.target.value)}
-                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground disabled:opacity-60"
+                  className="w-full rounded-field border border-border bg-background px-3 py-2 text-xs text-foreground disabled:opacity-60"
                 >
                   {filteredBaseTools.length === 0 ? (
                     <option value="" disabled>
@@ -401,7 +407,7 @@ export default function StudioResourceDrawer({
                   if (!slugEdited) setSlug(slugify(e.target.value));
                 }}
                 placeholder="e.g. Customer Tickets DB"
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground"
+                className="w-full rounded-field border border-border bg-background px-3 py-2 text-xs text-foreground"
               />
             </div>
             <div className="space-y-1">
@@ -414,7 +420,7 @@ export default function StudioResourceDrawer({
                   setSlug(slugify(e.target.value));
                 }}
                 placeholder="customer_tickets_db"
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs text-foreground disabled:opacity-60"
+                className="w-full rounded-field border border-border bg-background px-3 py-2 font-mono text-xs text-foreground disabled:opacity-60"
               />
             </div>
           </div>
@@ -432,7 +438,7 @@ export default function StudioResourceDrawer({
               <select
                 value={resourceMode}
                 onChange={(e) => setResourceMode(e.target.value as TenantResourceMode)}
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground"
+                className="w-full rounded-field border border-border bg-background px-3 py-2 text-xs text-foreground"
               >
                 <option value="BASE_ONLY">Base Only (Extendable Parent)</option>
                 <option value="RUNNABLE">Runnable Tool (Usable in DAGs &amp; Agents)</option>
@@ -447,12 +453,12 @@ export default function StudioResourceDrawer({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Connection details & operational purpose..."
-              className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground"
+              className="w-full rounded-field border border-border bg-background px-3 py-2 text-xs text-foreground"
             />
           </div>
 
           {/* 3. Locked system_properties */}
-          <div className="rounded-lg border border-border bg-muted/20 p-3.5 space-y-2.5">
+          <div className="rounded-field border border-border bg-muted/20 p-3.5 space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-foreground">
                 2. Locked <code className="font-mono">system_properties</code> (Tenant Admin Only)
@@ -534,7 +540,7 @@ export default function StudioResourceDrawer({
                 })
               )}
             </div>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Secret keys (password, token, api_key) are automatically masked for Designers and inherited live by Tier-2 Tools.
             </p>
           </div>
@@ -550,7 +556,7 @@ export default function StudioResourceDrawer({
         {errorMsg && (
           <div
             role="alert"
-            className="mx-5 mt-3 flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+            className="mx-5 mt-3 flex items-start gap-2 rounded-field border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive"
           >
             <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
             <span className="break-words">{errorMsg}</span>
@@ -560,7 +566,7 @@ export default function StudioResourceDrawer({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-border px-3.5 py-2 text-xs font-medium text-foreground hover:bg-muted"
+            className="rounded-field border border-border px-3.5 py-2 text-xs font-medium text-foreground hover:bg-muted"
           >
             Cancel
           </button>
@@ -568,7 +574,7 @@ export default function StudioResourceDrawer({
             type="button"
             disabled={!name.trim() || !baseNodeName || saveMutation.isPending}
             onClick={() => saveMutation.mutate()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-field bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
           >
             {saveMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             {isEdit ? 'Save Config' : 'Create Config'}
