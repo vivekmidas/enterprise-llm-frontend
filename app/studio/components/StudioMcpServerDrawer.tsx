@@ -1,9 +1,11 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import { api } from '@/lib/api';
-import type { McpAuthType, McpServerScope, McpServerSummary } from '@/lib/types/studio';
+import { studioQueries } from '@/lib/queries';
+import type { McpAuthType, McpOAuthAppSummary, McpServerScope, McpServerSummary } from '@/lib/types/studio';
 
 interface StudioMcpServerDrawerProps {
   open: boolean;
@@ -32,12 +34,19 @@ export default function StudioMcpServerDrawer({
   const [authType, setAuthType] = useState<McpAuthType>('bearer');
   const [authHeaderName, setAuthHeaderName] = useState('X-API-Key');
   const [authSecret, setAuthSecret] = useState('');
+  const [oauthAppId, setOauthAppId] = useState('');
   const [isEnabled, setIsEnabled] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [jsonInput, setJsonInput] = useState('');
   const [jsonNotice, setJsonNotice] = useState<string | null>(null);
   const [showJsonImport, setShowJsonImport] = useState(false);
+
+  const oauthAppsQuery = useQuery({
+    ...studioQueries.mcpOAuthApps(selectedCustomerId),
+    enabled: open && authType === 'oauth2',
+  });
+  const oauthApps = (oauthAppsQuery.data?.items ?? []) as McpOAuthAppSummary[];
 
   useEffect(() => {
     if (!open) return;
@@ -55,6 +64,7 @@ export default function StudioMcpServerDrawer({
       setAllowedHostsText((server.allowed_hosts || []).join(', '));
       setAuthType((server.auth_type || 'none') as McpAuthType);
       setAuthHeaderName(server.auth_header_name || 'X-API-Key');
+      setOauthAppId(server.oauth_app_id || '');
       setIsEnabled(server.is_enabled);
     } else {
       setName('');
@@ -65,6 +75,7 @@ export default function StudioMcpServerDrawer({
       setAllowedHostsText('');
       setAuthType('bearer');
       setAuthHeaderName('X-API-Key');
+      setOauthAppId('');
       setIsEnabled(false);
     }
   }, [open, server, isSystemAdmin]);
@@ -136,8 +147,9 @@ export default function StudioMcpServerDrawer({
     }
 
     if (entry?.oauth) {
+      setAuthType('oauth2');
       notices.push(
-        'OAuth config detected (clientId/clientSecret). OAuth 2.0 sign-in flow is tracked in Issue #16 (MCP-007) — URL/name imported, auth remains manual until OAuth ships.',
+        'OAuth config detected. Save your clientId/clientSecret as a named app under "OAuth Apps" in /studio/mcp, select it below, then click Connect OAuth.',
       );
     }
     setJsonNotice(
@@ -178,7 +190,8 @@ export default function StudioMcpServerDrawer({
           allowed_hosts: allowedHosts,
           auth_type: authType,
           auth_header_name: authType === 'api_key_header' ? authHeaderName.trim() || 'X-API-Key' : null,
-          ...(authSecret.trim() ? { auth_secret: authSecret.trim() } : {}),
+          ...(authType === 'oauth2' ? { oauth_app_id: oauthAppId || null } : {}),
+          ...(authType !== 'none' && authType !== 'oauth2' && authSecret.trim() ? { auth_secret: authSecret.trim() } : {}),
           is_enabled: isEnabled,
         });
       } else {
@@ -195,7 +208,8 @@ export default function StudioMcpServerDrawer({
           allowed_hosts: allowedHosts,
           auth_type: authType,
           auth_header_name: authType === 'api_key_header' ? authHeaderName.trim() || 'X-API-Key' : null,
-          auth_secret: authType !== 'none' && authSecret.trim() ? authSecret.trim() : null,
+          auth_secret: authType !== 'none' && authType !== 'oauth2' && authSecret.trim() ? authSecret.trim() : null,
+          oauth_app_id: authType === 'oauth2' && oauthAppId ? oauthAppId : null,
           is_enabled: isEnabled,
         });
       }
@@ -381,6 +395,7 @@ export default function StudioMcpServerDrawer({
                   <option value="none">None</option>
                   <option value="bearer">Bearer Token</option>
                   <option value="api_key_header">API Key Header</option>
+                  <option value="oauth2">OAuth 2.0 (Browser Sign-in)</option>
                 </select>
               </label>
               {authType === 'api_key_header' && (
@@ -396,7 +411,28 @@ export default function StudioMcpServerDrawer({
               )}
             </div>
 
-            {authType !== 'none' && (
+            {authType === 'oauth2' && (
+              <label className="space-y-1 block">
+                <span className="font-medium">Tenant OAuth App</span>
+                <select
+                  value={oauthAppId}
+                  onChange={(e) => setOauthAppId(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-border bg-background"
+                >
+                  <option value="">Select a named OAuth app...</option>
+                  {oauthApps.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name} ({a.provider_preset} · {a.client_id_hint})
+                    </option>
+                  ))}
+                </select>
+                <span className="text-[11px] text-muted-foreground block">
+                  Create named OAuth apps in the <strong>OAuth Apps</strong> drawer on /studio/mcp, then click <strong>Connect OAuth</strong> on the server row.
+                </span>
+              </label>
+            )}
+
+            {authType !== 'none' && authType !== 'oauth2' && (
               <label className="space-y-1 block">
                 <span className="font-medium">Auth Secret / Token</span>
                 <input

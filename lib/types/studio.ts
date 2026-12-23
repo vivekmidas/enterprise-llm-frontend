@@ -888,8 +888,66 @@ export interface DraftToolDescriptionResponse {
 
 /* EPIC-MCP-001 / STORY-MCP-002 (Issue #11): External MCP Server Registry */
 export type McpServerScope = 'generic' | 'tenant';
-export type McpAuthType = 'none' | 'bearer' | 'api_key_header';
+export type McpAuthType = 'none' | 'bearer' | 'api_key_header' | 'oauth2';
 export type McpAuthMode = 'inherit' | 'override';
+export type McpOAuthPreset = 'google' | 'microsoft' | 'github' | 'custom';
+export type McpOAuthConnectionStatus = 'connected' | 'needs_reauth' | 'disconnected' | 'unconfigured';
+
+export interface McpOAuthPresetSummary {
+  key: McpOAuthPreset;
+  label: string;
+  auth_url: string;
+  token_url: string;
+  revocation_url: string;
+  default_scopes: string;
+  use_pkce: boolean;
+}
+
+export interface McpOAuthAppSummary {
+  id: string;
+  customer_id: string;
+  name: string;
+  provider_preset: McpOAuthPreset;
+  auth_url: string;
+  token_url: string;
+  revocation_url?: string | null;
+  scopes?: string | null;
+  use_pkce: boolean;
+  client_id_hint: string;
+  has_client_secret: boolean;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface McpOAuthAppListResponse {
+  items: McpOAuthAppSummary[];
+  total: number;
+}
+
+export interface CreateMcpOAuthAppPayload {
+  customer_id?: string | null;
+  name: string;
+  provider_preset: McpOAuthPreset;
+  auth_url: string;
+  token_url: string;
+  revocation_url?: string | null;
+  scopes?: string | null;
+  use_pkce?: boolean;
+  client_id: string;
+  client_secret?: string | null;
+}
+
+export interface UpdateMcpOAuthAppPayload {
+  name?: string;
+  provider_preset?: McpOAuthPreset;
+  auth_url?: string;
+  token_url?: string;
+  revocation_url?: string | null;
+  scopes?: string | null;
+  use_pkce?: boolean;
+  client_id?: string | null;
+  client_secret?: string | null;
+}
 
 export interface McpServerSummary {
   id: string;
@@ -904,6 +962,11 @@ export interface McpServerSummary {
   auth_type?: McpAuthType | null;
   auth_header_name?: string | null;
   has_secret?: boolean | null;
+  oauth_app_id?: string | null;
+  oauth_app_name?: string | null;
+  oauth_connection_status?: McpOAuthConnectionStatus | null;
+  oauth_expires_at?: string | null;
+  oauth_has_refresh_token?: boolean | null;
   is_enabled: boolean;
   tenant_enabled?: boolean | null;
   effective_enabled: boolean;
@@ -912,6 +975,7 @@ export interface McpServerSummary {
   override_auth_type?: McpAuthType | null;
   override_auth_header_name?: string | null;
   override_has_secret?: boolean | null;
+  override_oauth_app_id?: string | null;
   opted_in_tenants_count?: number | null;
   health_status: string;
   tenant_health_status?: string | null;
@@ -944,6 +1008,7 @@ export interface CreateMcpServerPayload {
   auth_type: McpAuthType;
   auth_header_name?: string | null;
   auth_secret?: string | null;
+  oauth_app_id?: string | null;
   is_enabled?: boolean;
 }
 
@@ -955,6 +1020,7 @@ export interface UpdateMcpServerPayload {
   auth_type?: McpAuthType;
   auth_header_name?: string | null;
   auth_secret?: string | null;
+  oauth_app_id?: string | null;
   is_enabled?: boolean;
   reason?: string | null;
 }
@@ -972,6 +1038,7 @@ export interface McpTenantOverridePayload {
   auth_type?: McpAuthType | null;
   auth_header_name?: string | null;
   auth_secret?: string | null;
+  oauth_app_id?: string | null;
   reason?: string | null;
 }
 

@@ -2649,6 +2649,92 @@ export const api = {
     return handleResponse(res, 'Failed to delete MCP server');
   },
 
+  /* STORY-MCP-007 (Issue #16): Tenant-scoped named OAuth 2.0 apps & server connect/disconnect */
+  listMcpOAuthPresets: async (signal?: AbortSignal) => {
+    const res = await fetch(`${BACKEND_URL}/api/studio/mcp-oauth-apps/presets`, {
+      credentials: 'include',
+      headers: getHeaders(),
+      signal,
+    });
+    return handleResponse(res, 'Failed to load OAuth presets');
+  },
+
+  listMcpOAuthApps: async (customerId?: string, signal?: AbortSignal) => {
+    const sp = new URLSearchParams();
+    if (customerId) sp.set('customer_id', customerId);
+    const qs = sp.toString();
+    const res = await fetch(`${BACKEND_URL}/api/studio/mcp-oauth-apps${qs ? `?${qs}` : ''}`, {
+      credentials: 'include',
+      headers: getHeaders(),
+      signal,
+    });
+    return handleResponse(res, 'Failed to load OAuth apps');
+  },
+
+  createMcpOAuthApp: async (payload: import('./types/studio').CreateMcpOAuthAppPayload) => {
+    const res = await fetch(`${BACKEND_URL}/api/studio/mcp-oauth-apps`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: getHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(payload),
+    });
+    return handleResponse(res, 'Failed to create OAuth app');
+  },
+
+  updateMcpOAuthApp: async (
+    appId: string,
+    payload: import('./types/studio').UpdateMcpOAuthAppPayload,
+  ) => {
+    const res = await fetch(`${BACKEND_URL}/api/studio/mcp-oauth-apps/${encodeURIComponent(appId)}`, {
+      method: 'PUT',
+      credentials: 'include',
+      headers: getHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(payload),
+    });
+    return handleResponse(res, 'Failed to update OAuth app');
+  },
+
+  deleteMcpOAuthApp: async (appId: string) => {
+    const res = await fetch(`${BACKEND_URL}/api/studio/mcp-oauth-apps/${encodeURIComponent(appId)}`, {
+      method: 'DELETE',
+      credentials: 'include',
+      headers: getHeaders(),
+    });
+    return handleResponse(res, 'Failed to delete OAuth app');
+  },
+
+  authorizeMcpServerOAuth: async (
+    serverId: string,
+    payload: { customer_id?: string | null; oauth_app_id?: string | null; reason?: string | null } = {},
+  ): Promise<{ authorize_url: string; redirect_uri: string; state_ttl_seconds: number }> => {
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/mcp-servers/${encodeURIComponent(serverId)}/oauth/authorize`,
+      {
+        method: 'POST',
+        credentials: 'include',
+        headers: getHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(payload),
+      },
+    );
+    return handleResponse(res, 'Failed to start OAuth authorization');
+  },
+
+  disconnectMcpServerOAuth: async (
+    serverId: string,
+    payload: { customer_id?: string | null; reason?: string | null } = {},
+  ) => {
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/mcp-servers/${encodeURIComponent(serverId)}/oauth/disconnect`,
+      {
+        method: 'POST',
+        credentials: 'include',
+        headers: getHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(payload),
+      },
+    );
+    return handleResponse(res, 'Failed to disconnect OAuth');
+  },
+
   /* STORY-MCP-003 (Issue #12): Discovery, Sync, Schedule & Tool Testing */
   testMcpServer: async (
     serverId: string,

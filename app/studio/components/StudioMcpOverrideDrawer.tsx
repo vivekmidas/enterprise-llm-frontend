@@ -1,9 +1,11 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import { api } from '@/lib/api';
-import type { McpAuthMode, McpAuthType, McpServerSummary } from '@/lib/types/studio';
+import { studioQueries } from '@/lib/queries';
+import type { McpAuthMode, McpAuthType, McpOAuthAppSummary, McpServerSummary } from '@/lib/types/studio';
 
 interface StudioMcpOverrideDrawerProps {
   server: McpServerSummary | null;
@@ -23,8 +25,15 @@ export default function StudioMcpOverrideDrawer({
   const [authType, setAuthType] = useState<McpAuthType>('bearer');
   const [authHeaderName, setAuthHeaderName] = useState('X-API-Key');
   const [authSecret, setAuthSecret] = useState('');
+  const [oauthAppId, setOauthAppId] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const oauthAppsQuery = useQuery({
+    ...studioQueries.mcpOAuthApps(selectedCustomerId),
+    enabled: Boolean(server) && authMode === 'override' && authType === 'oauth2',
+  });
+  const oauthApps = (oauthAppsQuery.data?.items ?? []) as McpOAuthAppSummary[];
 
   useEffect(() => {
     if (!server) return;
@@ -33,6 +42,7 @@ export default function StudioMcpOverrideDrawer({
     setAuthMode((server.auth_mode || 'inherit') as McpAuthMode);
     setAuthType((server.override_auth_type || server.auth_type || 'bearer') as McpAuthType);
     setAuthHeaderName(server.override_auth_header_name || server.auth_header_name || 'X-API-Key');
+    setOauthAppId(server.override_oauth_app_id || '');
     setAuthSecret('');
   }, [server]);
 
@@ -59,7 +69,8 @@ export default function StudioMcpOverrideDrawer({
           ? {
               auth_type: authType,
               auth_header_name: authType === 'api_key_header' ? authHeaderName.trim() || 'X-API-Key' : null,
-              ...(authSecret.trim() ? { auth_secret: authSecret.trim() } : {}),
+              ...(authType === 'oauth2' ? { oauth_app_id: oauthAppId || null } : {}),
+              ...(authType !== 'none' && authType !== 'oauth2' && authSecret.trim() ? { auth_secret: authSecret.trim() } : {}),
             }
           : {}),
       });
@@ -159,6 +170,7 @@ export default function StudioMcpOverrideDrawer({
                   >
                     <option value="bearer">Bearer Token</option>
                     <option value="api_key_header">API Key Header</option>
+                    <option value="oauth2">OAuth 2.0 (Browser Sign-in)</option>
                     {server.auth_type === 'none' && <option value="none">None</option>}
                   </select>
                 </label>
@@ -175,7 +187,25 @@ export default function StudioMcpOverrideDrawer({
                   </label>
                 )}
 
-                {authType !== 'none' && (
+                {authType === 'oauth2' && (
+                  <label className="space-y-1 block">
+                    <span className="font-medium">Tenant OAuth App</span>
+                    <select
+                      value={oauthAppId}
+                      onChange={(e) => setOauthAppId(e.target.value)}
+                      className="w-full px-3 py-2 rounded-lg border border-border bg-background"
+                    >
+                      <option value="">Select a named OAuth app...</option>
+                      {oauthApps.map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.name} ({a.provider_preset} · {a.client_id_hint})
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+
+                {authType !== 'none' && authType !== 'oauth2' && (
                   <label className="space-y-1 block">
                     <span className="font-medium">Override Secret / Token</span>
                     <input

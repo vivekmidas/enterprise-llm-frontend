@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BookOpen, Plug, Plus, Server, Wrench } from 'lucide-react';
+import { BookOpen, KeyRound, Plug, Plus, Server, Wrench } from 'lucide-react';
 import { api } from '@/lib/api';
 import { studioQueries } from '@/lib/queries';
 import { useStudio } from '../context/StudioContext';
@@ -11,6 +11,7 @@ import StudioMcpServerDrawer from '../components/StudioMcpServerDrawer';
 import StudioMcpOverrideDrawer from '../components/StudioMcpOverrideDrawer';
 import StudioMcpTenantsDrawer from '../components/StudioMcpTenantsDrawer';
 import StudioMcpToolsDrawer from '../components/StudioMcpToolsDrawer';
+import StudioMcpOAuthAppsDrawer from '../components/StudioMcpOAuthAppsDrawer';
 import type {
   ContextResourceSummary,
   McpServerScope,
@@ -27,6 +28,7 @@ export default function StudioMcpPage() {
   const [mcpModalTool, setMcpModalTool] = useState<McpModalTool | null>(null);
   const [scopeFilter, setScopeFilter] = useState<'all' | McpServerScope>('all');
   const [serverDrawerOpen, setServerDrawerOpen] = useState(false);
+  const [oauthAppsDrawerOpen, setOauthAppsDrawerOpen] = useState(false);
   const [editingServer, setEditingServer] = useState<McpServerSummary | null>(null);
   const [overrideServer, setOverrideServer] = useState<McpServerSummary | null>(null);
   const [tenantsDrawerServer, setTenantsDrawerServer] = useState<McpServerSummary | null>(null);
@@ -47,6 +49,44 @@ export default function StudioMcpPage() {
     queryClient.invalidateQueries({ queryKey: [...studioQueries.all(), 'agent-detail'] });
     queryClient.invalidateQueries({ queryKey: [...studioQueries.all(), 'overview'] });
   };
+
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      if (event.data?.type === 'MCP_OAUTH_CONNECTED') {
+        setActionError(event.data.status === 'error' ? event.data.message || 'OAuth authorization failed.' : null);
+        refreshMcpServers();
+      }
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, []);
+
+  const connectOAuthMut = useMutation({
+    mutationFn: (srv: McpServerSummary) =>
+      api.authorizeMcpServerOAuth(srv.id, {
+        customer_id:
+          selectedCustomerId && selectedCustomerId !== 'all' ? selectedCustomerId : undefined,
+      }),
+    onSuccess: (res) => {
+      setActionError(null);
+      window.open(res.authorize_url, 'mcp_oauth_popup', 'width=540,height=680,noopener=no');
+    },
+    onError: (err: any) => setActionError(err?.message || 'Failed to start OAuth sign-in.'),
+  });
+
+  const disconnectOAuthMut = useMutation({
+    mutationFn: (srv: McpServerSummary) =>
+      api.disconnectMcpServerOAuth(srv.id, {
+        customer_id:
+          selectedCustomerId && selectedCustomerId !== 'all' ? selectedCustomerId : undefined,
+      }),
+    onSuccess: () => {
+      setActionError(null);
+      refreshMcpServers();
+    },
+    onError: (err: any) => setActionError(err?.message || 'Failed to disconnect OAuth.'),
+  });
 
   const toggleToolMcp = useMutation({
     mutationFn: (tool: TenantToolSummary) =>
@@ -155,17 +195,27 @@ export default function StudioMcpPage() {
           </p>
         </div>
         {canManage && (
-          <button
-            type="button"
-            onClick={() => {
-              setEditingServer(null);
-              setServerDrawerOpen(true);
-            }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 cursor-pointer"
-          >
-            <Plus className="h-4 w-4" />
-            Add MCP Server
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setOauthAppsDrawerOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-outline-variant/60 bg-surface-container text-foreground text-xs font-semibold hover:bg-surface-container-high cursor-pointer"
+            >
+              <KeyRound className="h-4 w-4 text-primary" />
+              OAuth Apps
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEditingServer(null);
+                setServerDrawerOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 cursor-pointer"
+            >
+              <Plus className="h-4 w-4" />
+              Add MCP Server
+            </button>
+          </div>
         )}
       </div>
 
@@ -310,6 +360,26 @@ export default function StudioMcpPage() {
                           Tenant Override
                         </span>
                       )}
+                      {((srv.auth_mode === 'override' ? srv.override_auth_type : srv.auth_type) === 'oauth2') && (
+                        <span
+                          className={`px-1.5 py-0.5 rounded border text-[11px] ${
+                            srv.oauth_connection_status === 'connected'
+                              ? 'border-primary/40 bg-primary/10 text-primary'
+                              : srv.oauth_connection_status === 'needs_reauth'
+                                ? 'border-warning/40 bg-warning/10 text-warning'
+                                : 'border-outline-variant/60 text-muted-foreground'
+                          }`}
+                        >
+                          OAuth:{' '}
+                          {srv.oauth_connection_status === 'connected'
+                            ? 'Connected'
+                            : srv.oauth_connection_status === 'needs_reauth'
+                              ? 'Needs Re-auth'
+                              : srv.oauth_connection_status === 'unconfigured'
+                                ? 'Select App'
+                                : 'Disconnected'}
+                        </span>
+                      )}
                     </div>
                     <div className="font-mono text-[11px] text-muted-foreground truncate">
                       {srv.slug} · {srv.endpoint_url}
@@ -378,6 +448,36 @@ export default function StudioMcpPage() {
                       >
                         View Tools
                       </button>
+                      {((srv.auth_mode === 'override' ? srv.override_auth_type : srv.auth_type) === 'oauth2') && (
+                        <>
+                          <button
+                            type="button"
+                            disabled={connectOAuthMut.isPending}
+                            onClick={() => connectOAuthMut.mutate(srv)}
+                            className="px-2.5 py-1 rounded border border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 text-[11px] font-medium cursor-pointer disabled:opacity-40"
+                          >
+                            {srv.oauth_connection_status === 'connected'
+                              ? 'Reconnect'
+                              : srv.oauth_connection_status === 'needs_reauth'
+                                ? 'Re-auth OAuth'
+                                : 'Connect OAuth'}
+                          </button>
+                          {srv.oauth_connection_status === 'connected' && (
+                            <button
+                              type="button"
+                              disabled={disconnectOAuthMut.isPending}
+                              onClick={() => {
+                                if (confirm(`Disconnect OAuth for "${srv.name}"? Stored tokens will be purged immediately.`)) {
+                                  disconnectOAuthMut.mutate(srv);
+                                }
+                              }}
+                              className="px-2.5 py-1 rounded border border-warning/40 text-warning hover:bg-warning/10 text-[11px] cursor-pointer disabled:opacity-40"
+                            >
+                              Disconnect
+                            </button>
+                          )}
+                        </>
+                      )}
                       {isSystemAdmin && isGeneric && (
                         <button
                           type="button"
@@ -689,6 +789,11 @@ export default function StudioMcpPage() {
           initialStagesLabel={rowStages[toolsDrawerServer.id]?.label}
         />
       )}
+      <StudioMcpOAuthAppsDrawer
+        open={oauthAppsDrawerOpen}
+        selectedCustomerId={selectedCustomerId}
+        onClose={() => setOauthAppsDrawerOpen(false)}
+      />
     </div>
   );
 }
