@@ -1,7 +1,12 @@
 import { LoginPayload, RegisterPayload } from '@/lib/types/login';
 
 import type {
+  AvailableMcpToolsResponse,
   BaseToolBlueprintResponse,
+  BulkAssignMcpTenantsPayload,
+  BulkAssignMcpTenantsResponse,
+  BulkToggleMcpToolsPayload,
+  BulkToggleMcpToolsResponse,
   ConfiguredToolDetailResponse,
   CreateConfiguredToolPayload,
   DeleteConfiguredToolResponse,
@@ -21,6 +26,7 @@ import type {
   McpServerListResponse,
   McpServerResourceListResponse,
   McpServerSummary,
+  McpServerTenantAssignmentsResponse,
   McpServerToolListResponse,
   McpServerToolSummary,
   McpTenantOverridePayload,
@@ -2728,6 +2734,22 @@ export const api = {
     return handleResponse(res, 'Failed to update MCP tool toggle');
   },
 
+  bulkToggleMcpServerTools: async (
+    serverId: string,
+    payload: BulkToggleMcpToolsPayload,
+  ): Promise<BulkToggleMcpToolsResponse> => {
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/mcp-servers/${encodeURIComponent(serverId)}/tools/bulk-toggle`,
+      {
+        method: 'POST',
+        credentials: 'include',
+        headers: getHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(payload),
+      },
+    );
+    return handleResponse(res, 'Failed to bulk update MCP tools');
+  },
+
   deleteStaleMcpTool: async (
     serverId: string,
     toolId: string,
@@ -2777,6 +2799,56 @@ export const api = {
       },
     );
     return handleResponse(res, 'Failed to load discovered MCP resources');
+  },
+
+  /* STORY-MCP-004 (Issue #13): Picker API for Agent-Enabled External MCP Tools */
+  listAvailableMcpTools: async (
+    customerId?: string,
+    signal?: AbortSignal,
+  ): Promise<AvailableMcpToolsResponse> => {
+    const sp = new URLSearchParams();
+    if (customerId && customerId !== 'all') sp.set('customer_id', customerId);
+    const qs = sp.toString();
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/mcp-tools/available${qs ? `?${qs}` : ''}`,
+      {
+        credentials: 'include',
+        headers: getHeaders(),
+        signal,
+      },
+    );
+    return handleResponse(res, 'Failed to load available MCP tools');
+  },
+
+  listMcpServerTenants: async (
+    serverId: string,
+    signal?: AbortSignal,
+  ): Promise<McpServerTenantAssignmentsResponse> => {
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/mcp-servers/${encodeURIComponent(serverId)}/tenants`,
+      {
+        credentials: 'include',
+        headers: getHeaders(),
+        signal,
+      },
+    );
+    return handleResponse(res, 'Failed to load tenant assignments');
+  },
+
+  bulkAssignMcpServerTenants: async (
+    serverId: string,
+    payload: BulkAssignMcpTenantsPayload,
+  ): Promise<BulkAssignMcpTenantsResponse> => {
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/mcp-servers/${encodeURIComponent(serverId)}/tenants`,
+      {
+        method: 'PUT',
+        credentials: 'include',
+        headers: getHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(payload),
+      },
+    );
+    return handleResponse(res, 'Failed to update tenant assignments');
   },
 
   listResourceKnowledgeBases: async (

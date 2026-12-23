@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  AlertTriangle,
   ArrowLeft,
   BookOpen,
   Bot,
@@ -14,6 +15,7 @@ import {
   Lock,
   Pencil,
   Pin,
+  Plug,
   Plus,
   Save,
   Send,
@@ -59,6 +61,7 @@ interface LocalBinding extends AgentToolBindingInput {
   author_name?: string | null;
   tool_hitl_policy: string;
   exposed_param_names: string[];
+  is_available?: boolean;
   sla_unit: 'sec' | 'min' | 'hr';
   sla_display: string;
 }
@@ -100,6 +103,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
   const [bindings, setBindings] = useState<LocalBinding[]>([]);
   const [resourceBindings, setResourceBindings] = useState<LocalResourceBinding[]>([]);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerTab, setPickerTab] = useState<'v2' | 'mcp'>('v2');
   const [resourcePickerOpen, setResourcePickerOpen] = useState(false);
   const [createToolOpen, setCreateToolOpen] = useState(false);
   const [contextResDrawer, setContextResDrawer] = useState<{ open: boolean; editId: string | null }>({
@@ -150,9 +154,14 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
   );
 
   const agentQuery = useQuery(studioQueries.agentDetail(agentId, selectedCustomerId));
-  const v2ToolsQuery = useQuery(studioQueries.v2Tools({ customerId: selectedCustomerId }));
+  const effectiveCustomerId = agentQuery.data?.customer_id ?? selectedCustomerId;
+  const v2ToolsQuery = useQuery(studioQueries.v2Tools({ customerId: effectiveCustomerId }));
+  const availableMcpToolsQuery = useQuery({
+    ...studioQueries.availableMcpTools(effectiveCustomerId),
+    enabled: !isSystemAdmin || Boolean(effectiveCustomerId),
+  });
   const runnableResQuery = useQuery(
-    studioQueries.resources({ customerId: selectedCustomerId, resourceMode: 'RUNNABLE' }),
+    studioQueries.resources({ customerId: effectiveCustomerId, resourceMode: 'RUNNABLE' }),
   );
   const contextResourcesQuery = useQuery(
     studioQueries.contextResources({ customerId: selectedCustomerId }),
@@ -219,6 +228,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
           author_name: b.author_name,
           tool_hitl_policy: b.tool_hitl_policy,
           exposed_param_names: b.exposed_param_names || [],
+          is_available: b.is_available,
           sla_unit,
           sla_display,
         };
@@ -417,6 +427,9 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
   );
   const availableTools = (v2ToolsQuery.data?.items ?? []).filter(
     (t) => !attachedKeys.has(`TENANT_TOOL:${t.id}`),
+  );
+  const availableMcpTools = (availableMcpToolsQuery.data?.items ?? []).filter(
+    (m) => !attachedKeys.has(`MCP_TOOL:${m.id}`),
   );
   const availableResources = (runnableResQuery.data?.items ?? []).filter(
     (r) => !attachedKeys.has(`TENANT_RESOURCE:${r.id}`),
@@ -761,15 +774,30 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                 {bindings.map((b, idx) => {
                   const isLockedByAdmin = b.tool_hitl_policy === 'ADMIN_REQUIRED';
                   const pinnedKeys = Object.keys(b.agent_locked_inputs || {});
+                  const isUnavailable = b.is_available === false;
+                  const canEditBinding =
+                    b.target_type === 'TENANT_TOOL' ||
+                    (b.target_type !== 'MCP_TOOL' && b.target_type !== 'WORKFLOW_AS_TOOL' && isAdmin);
                   return (
                     <div
                       key={`${b.target_type}:${b.target_id}`}
-                      className="rounded-xl border border-border bg-background p-3.5 space-y-2.5 text-xs"
+                      className={`rounded-xl border bg-background p-3.5 space-y-2.5 text-xs ${
+                        isUnavailable ? 'border-amber-500/40' : 'border-border'
+                      }`}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
-                          <Wrench className="h-3.5 w-3.5 text-primary" />
+                          {b.target_type === 'MCP_TOOL' ? (
+                            <Plug className="h-3.5 w-3.5 text-primary" />
+                          ) : (
+                            <Wrench className="h-3.5 w-3.5 text-primary" />
+                          )}
                           <span className="font-semibold text-foreground">{b.display_name}</span>
+                          {b.target_type === 'MCP_TOOL' && (
+                            <span className="rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[11px] font-medium text-primary">
+                              MCP
+                            </span>
+                          )}
                           {b.pinned_version_number && (
                             <span className="rounded bg-secondary px-1.5 py-0.5 font-mono text-[11px]">
                               v{b.pinned_version_number}
@@ -780,9 +808,14 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                               {b.category_label}
                             </span>
                           )}
+                          {isUnavailable && (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                              <AlertTriangle className="h-3 w-3" /> Unavailable
+                            </span>
+                          )}
                         </div>
                         <div className="flex items-center gap-1.5">
-                          {(b.target_type === 'TENANT_TOOL' || isAdmin) && (
+                          {canEditBinding && (
                             <button
                               type="button"
                               onClick={() => {
@@ -1013,14 +1046,20 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                             bindings.some(
                               (b) =>
                                 b.display_slug === slug &&
-                                (b.target_type === 'TENANT_TOOL' || isAdmin),
+                                (b.target_type === 'TENANT_TOOL' ||
+                                  (b.target_type !== 'MCP_TOOL' &&
+                                    b.target_type !== 'WORKFLOW_AS_TOOL' &&
+                                    isAdmin)),
                             )
                           }
                           onEditTool={(slug) => {
                             const matched = bindings.find(
                               (b) =>
                                 b.display_slug === slug &&
-                                (b.target_type === 'TENANT_TOOL' || isAdmin),
+                                (b.target_type === 'TENANT_TOOL' ||
+                                  (b.target_type !== 'MCP_TOOL' &&
+                                    b.target_type !== 'WORKFLOW_AS_TOOL' &&
+                                    isAdmin)),
                             );
                             if (!matched) return;
                             if (matched.target_type === 'TENANT_TOOL') {
@@ -1077,9 +1116,9 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
           <div className="flex h-full w-full md:w-1/2 flex-col border-l border-border bg-card p-5 shadow-2xl space-y-4 overflow-y-auto">
             <div className="flex items-center justify-between border-b border-border pb-3">
               <div>
-                <h3 className="text-sm font-semibold text-foreground">Attach Tools &amp; Runnable Resources</h3>
+                <h3 className="text-sm font-semibold text-foreground">Attach Tools &amp; External MCP</h3>
                 <p className="text-xs text-muted-foreground">
-                  Shows Description, Category, Author, Version &amp; HITL policy.
+                  Equip this Agent with Versioned Tier-2 Tools or approved External MCP Tools.
                 </p>
               </div>
               <button type="button" onClick={() => setPickerOpen(false)} className="rounded p-1 hover:bg-muted">
@@ -1087,70 +1126,192 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
               </button>
             </div>
 
-            <div className="space-y-2">
-              <div className="text-xs font-semibold text-muted-foreground uppercase">Versioned Tools (Tier 2)</div>
-              {availableTools.length === 0 ? (
-                <p className="text-xs text-muted-foreground">No unattached Tier-2 Tools available.</p>
-              ) : (
-                availableTools.map((t) => (
-                  <div key={t.id} className="rounded-xl border border-border bg-background p-3 flex items-start justify-between gap-3 text-xs">
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-semibold text-foreground">{t.name}</span>
-                        <span className="rounded bg-secondary px-1.5 py-0.5 font-mono text-[11px]">
-                          v{t.active_version_number}
-                        </span>
-                        {t.category_label && (
-                          <span className="rounded-full border border-border px-2 py-0.5 text-[11px]">
-                            {t.category_label}
-                          </span>
-                        )}
-                        {t.hitl_policy === 'ADMIN_REQUIRED' && (
-                          <span className="inline-flex items-center gap-0.5 text-amber-600 font-medium">
-                            <ShieldAlert className="h-3 w-3" /> HITL
-                          </span>
-                        )}
-                      </div>
-                      {t.description && <p className="text-muted-foreground">{t.description}</p>}
-                      <div className="text-[11px] text-muted-foreground">
-                        {t.author_name ? `Author: ${t.author_name} · ` : ''}
-                        Inputs: {t.exposed_param_names.join(', ') || 'None'}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setBindings((prev) => [
-                          ...prev,
-                          {
-                            target_type: 'TENANT_TOOL',
-                            target_id: t.id,
-                            pinned_version_number: t.active_version_number,
-                            pin_strategy: 'EXACT_VERSION',
-                            agent_locked_inputs: {},
-                            require_hitl: t.hitl_policy === 'ADMIN_REQUIRED',
-                            sla_seconds_override: t.default_sla_seconds,
-                            is_enabled: true,
-                            display_name: t.name,
-                            display_slug: t.slug,
-                            description: t.description,
-                            category_label: t.category_label,
-                            author_name: t.author_name,
-                            tool_hitl_policy: t.hitl_policy,
-                            exposed_param_names: t.exposed_param_names,
-                            sla_unit: 'min',
-                            sla_display: String(Math.round((t.default_sla_seconds || 1800) / 60)),
-                          },
-                        ]);
-                      }}
-                      className="shrink-0 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground cursor-pointer"
-                    >
-                      Attach
-                    </button>
-                  </div>
-                ))
-              )}
+            {/* Picker Source Tabs */}
+            <div role="tablist" aria-label="Tool source" className="flex items-center gap-1.5 border-b border-border pb-2">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={pickerTab === 'v2'}
+                onClick={() => setPickerTab('v2')}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+                  pickerTab === 'v2'
+                    ? 'bg-primary text-primary-foreground'
+                    : 'border border-border bg-background text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                <Wrench className="h-3.5 w-3.5" />
+                Tier-2 Tools ({availableTools.length})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={pickerTab === 'mcp'}
+                onClick={() => setPickerTab('mcp')}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+                  pickerTab === 'mcp'
+                    ? 'bg-primary text-primary-foreground'
+                    : 'border border-border bg-background text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                <Plug className="h-3.5 w-3.5" />
+                External MCP ({availableMcpTools.length})
+              </button>
             </div>
+
+            {pickerTab === 'v2' ? (
+              <div className="space-y-2">
+                <div className="text-xs font-semibold text-muted-foreground uppercase">Versioned Tools (Tier 2)</div>
+                {availableTools.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">No unattached Tier-2 Tools available.</p>
+                ) : (
+                  availableTools.map((t) => (
+                    <div key={t.id} className="rounded-xl border border-border bg-background p-3 flex items-start justify-between gap-3 text-xs">
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-semibold text-foreground">{t.name}</span>
+                          <span className="rounded bg-secondary px-1.5 py-0.5 font-mono text-[11px]">
+                            v{t.active_version_number}
+                          </span>
+                          {t.category_label && (
+                            <span className="rounded-full border border-border px-2 py-0.5 text-[11px]">
+                              {t.category_label}
+                            </span>
+                          )}
+                          {t.hitl_policy === 'ADMIN_REQUIRED' && (
+                            <span className="inline-flex items-center gap-0.5 text-amber-600 font-medium">
+                              <ShieldAlert className="h-3 w-3" /> HITL
+                            </span>
+                          )}
+                        </div>
+                        {t.description && <p className="text-muted-foreground">{t.description}</p>}
+                        <div className="text-[11px] text-muted-foreground">
+                          {t.author_name ? `Author: ${t.author_name} · ` : ''}
+                          Inputs: {t.exposed_param_names.join(', ') || 'None'}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBindings((prev) => [
+                            ...prev,
+                            {
+                              target_type: 'TENANT_TOOL',
+                              target_id: t.id,
+                              pinned_version_number: t.active_version_number,
+                              pin_strategy: 'EXACT_VERSION',
+                              agent_locked_inputs: {},
+                              require_hitl: t.hitl_policy === 'ADMIN_REQUIRED',
+                              sla_seconds_override: t.default_sla_seconds,
+                              is_enabled: true,
+                              display_name: t.name,
+                              display_slug: t.slug,
+                              description: t.description,
+                              category_label: t.category_label,
+                              author_name: t.author_name,
+                              tool_hitl_policy: t.hitl_policy,
+                              exposed_param_names: t.exposed_param_names,
+                              is_available: true,
+                              sla_unit: 'min',
+                              sla_display: String(Math.round((t.default_sla_seconds || 1800) / 60)),
+                            },
+                          ]);
+                        }}
+                        className="shrink-0 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground cursor-pointer"
+                      >
+                        Attach
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <div className="text-xs font-semibold text-muted-foreground uppercase">
+                  Approved External MCP Tools
+                </div>
+                {isSystemAdmin && !effectiveCustomerId ? (
+                  <p className="text-xs text-muted-foreground">
+                    Select a tenant in the top bar to browse External MCP tools enabled for that tenant.
+                  </p>
+                ) : availableMcpToolsQuery.isLoading ? (
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground py-3">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading External MCP tools…
+                  </div>
+                ) : availableMcpToolsQuery.isError ? (
+                  <p className="text-xs text-destructive">
+                    {(availableMcpToolsQuery.error as any)?.message || 'Failed to load External MCP tools.'}
+                  </p>
+                ) : availableMcpTools.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-border p-4 text-xs text-muted-foreground space-y-1">
+                    <p>No enabled External MCP tools available for this tenant.</p>
+                    <p>
+                      Admins can connect, sync, and enable MCP tools for Agents in{' '}
+                      <Link href="/studio/mcp" className="font-semibold text-primary hover:underline">
+                        Studio → MCP Server
+                      </Link>
+                      .
+                    </p>
+                  </div>
+                ) : (
+                  availableMcpTools.map((m) => (
+                    <div
+                      key={m.id}
+                      className="rounded-xl border border-border bg-background p-3 flex items-start justify-between gap-3 text-xs"
+                    >
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Plug className="h-3.5 w-3.5 text-primary shrink-0" />
+                          <span className="font-semibold text-foreground">{m.name}</span>
+                          <span className="rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground">
+                            MCP · {m.server_name}
+                          </span>
+                          <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-secondary-foreground">
+                            {m.server_scope === 'generic' ? 'Generic' : 'Tenant'}
+                          </span>
+                        </div>
+                        <div className="font-mono text-[11px] text-muted-foreground truncate">
+                          {m.llm_tool_name}
+                        </div>
+                        {m.description && <p className="text-muted-foreground">{m.description}</p>}
+                        <div className="text-[11px] text-muted-foreground">
+                          Inputs: {m.exposed_param_names.join(', ') || 'None'}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBindings((prev) => [
+                            ...prev,
+                            {
+                              target_type: 'MCP_TOOL',
+                              target_id: m.id,
+                              pin_strategy: 'EXACT_VERSION',
+                              agent_locked_inputs: {},
+                              require_hitl: false,
+                              sla_seconds_override: null,
+                              is_enabled: true,
+                              display_name: m.name,
+                              display_slug: m.llm_tool_name,
+                              description: m.description,
+                              category_label: `MCP · ${m.server_name}`,
+                              author_name: m.server_scope === 'generic' ? 'Generic MCP' : 'Tenant MCP',
+                              tool_hitl_policy: 'OPTIONAL',
+                              exposed_param_names: m.exposed_param_names,
+                              is_available: true,
+                              sla_unit: 'min',
+                              sla_display: '30',
+                            },
+                          ]);
+                        }}
+                        className="shrink-0 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground cursor-pointer"
+                      >
+                        Attach
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
 
           </div>
         </div>

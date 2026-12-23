@@ -9,6 +9,7 @@ import { useStudio } from '../context/StudioContext';
 import StudioToolMcpModal, { type McpModalTool } from '../components/StudioToolMcpModal';
 import StudioMcpServerDrawer from '../components/StudioMcpServerDrawer';
 import StudioMcpOverrideDrawer from '../components/StudioMcpOverrideDrawer';
+import StudioMcpTenantsDrawer from '../components/StudioMcpTenantsDrawer';
 import StudioMcpToolsDrawer from '../components/StudioMcpToolsDrawer';
 import type {
   ContextResourceSummary,
@@ -28,7 +29,9 @@ export default function StudioMcpPage() {
   const [serverDrawerOpen, setServerDrawerOpen] = useState(false);
   const [editingServer, setEditingServer] = useState<McpServerSummary | null>(null);
   const [overrideServer, setOverrideServer] = useState<McpServerSummary | null>(null);
+  const [tenantsDrawerServer, setTenantsDrawerServer] = useState<McpServerSummary | null>(null);
   const [toolsDrawerServer, setToolsDrawerServer] = useState<McpServerSummary | null>(null);
+  const [toolsDrawerCustomerId, setToolsDrawerCustomerId] = useState<string | null>(null);
   const [rowStages, setRowStages] = useState<Record<string, { label: string; stages: McpStageResult[] }>>({});
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -40,6 +43,8 @@ export default function StudioMcpPage() {
 
   const refreshMcpServers = () => {
     queryClient.invalidateQueries({ queryKey: [...studioQueries.all(), 'mcp-servers'] });
+    queryClient.invalidateQueries({ queryKey: [...studioQueries.all(), 'mcp-tools-available'] });
+    queryClient.invalidateQueries({ queryKey: [...studioQueries.all(), 'agent-detail'] });
     queryClient.invalidateQueries({ queryKey: [...studioQueries.all(), 'overview'] });
   };
 
@@ -353,7 +358,7 @@ export default function StudioMcpPage() {
                         onClick={() => testServerConn.mutate(srv.id)}
                         className="px-2.5 py-1 rounded border border-outline-variant/60 hover:bg-surface-container-high text-[11px] cursor-pointer disabled:opacity-40"
                       >
-                        Test
+                        Test Connection
                       </button>
                       <button
                         type="button"
@@ -361,15 +366,27 @@ export default function StudioMcpPage() {
                         onClick={() => syncServerMut.mutate(srv.id)}
                         className="px-2.5 py-1 rounded border border-outline-variant/60 hover:bg-surface-container-high text-[11px] cursor-pointer disabled:opacity-40"
                       >
-                        Sync
+                        Sync Tools/Resources
                       </button>
                       <button
                         type="button"
-                        onClick={() => setToolsDrawerServer(srv)}
+                        onClick={() => {
+                          setToolsDrawerCustomerId(null);
+                          setToolsDrawerServer(srv);
+                        }}
                         className="px-2.5 py-1 rounded border border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 text-[11px] font-medium cursor-pointer"
                       >
-                        Tools
+                        View Tools
                       </button>
+                      {isSystemAdmin && isGeneric && (
+                        <button
+                          type="button"
+                          onClick={() => setTenantsDrawerServer(srv)}
+                          className="px-2.5 py-1 rounded border border-outline-variant/60 hover:bg-surface-container-high text-[11px] cursor-pointer"
+                        >
+                          Tenants{srv.opted_in_tenants_count !== null && srv.opted_in_tenants_count !== undefined ? ` (${srv.opted_in_tenants_count})` : ''}
+                        </button>
+                      )}
                       {isGeneric && !sysGlobalView && (
                         <button
                           type="button"
@@ -383,7 +400,13 @@ export default function StudioMcpPage() {
                         type="button"
                         disabled={(isGeneric && !isSystemAdmin && srv.disabled_globally) || blockedByHealth}
                         title={blockedByHealth ? 'Health check failed — run Test Connection and pass before enabling' : undefined}
-                        onClick={() => toggleExternalServer.mutate(srv)}
+                        onClick={() => {
+                          if (isSystemAdmin && isGeneric && !sysGlobalView && !isTenantOn) {
+                            setTenantsDrawerServer(srv);
+                            return;
+                          }
+                          toggleExternalServer.mutate(srv);
+                        }}
                         className={`px-2.5 py-1 rounded border text-[11px] font-medium cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                           (sysGlobalView ? srv.is_enabled : isGeneric ? isTenantOn : srv.is_enabled)
                             ? 'border-primary/40 bg-primary/10 text-primary'
@@ -626,15 +649,31 @@ export default function StudioMcpPage() {
         onSaved={refreshMcpServers}
       />
 
+      <StudioMcpTenantsDrawer
+        server={tenantsDrawerServer}
+        onClose={() => setTenantsDrawerServer(null)}
+        onManageTools={(cid) => {
+          const srv = tenantsDrawerServer;
+          setTenantsDrawerServer(null);
+          if (srv) {
+            setToolsDrawerCustomerId(cid);
+            setToolsDrawerServer(srv);
+          }
+        }}
+      />
+
       {toolsDrawerServer && (
         <StudioMcpToolsDrawer
           server={
             externalServers.find((s) => s.id === toolsDrawerServer.id) || toolsDrawerServer
           }
-          customerId={selectedCustomerId}
+          customerId={toolsDrawerCustomerId ?? selectedCustomerId}
           isSystemAdmin={isSystemAdmin}
           isTenantAdmin={isTenantAdmin}
-          onClose={() => setToolsDrawerServer(null)}
+          onClose={() => {
+            setToolsDrawerServer(null);
+            setToolsDrawerCustomerId(null);
+          }}
           onEditCredentials={() => {
             const srv = externalServers.find((s) => s.id === toolsDrawerServer.id) || toolsDrawerServer;
             setToolsDrawerServer(null);
