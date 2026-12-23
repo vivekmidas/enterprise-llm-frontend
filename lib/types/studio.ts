@@ -915,8 +915,15 @@ export interface McpServerSummary {
   opted_in_tenants_count?: number | null;
   health_status: string;
   tenant_health_status?: string | null;
+  last_error?: string | null;
+  tenant_last_error?: string | null;
+  last_tested_at?: string | null;
+  tenant_last_tested_at?: string | null;
   last_synced_at?: string | null;
   tenant_last_synced_at?: string | null;
+  auto_sync_enabled?: boolean;
+  auto_sync_interval_hours?: number;
+  next_sync_at?: string | null;
   created_at?: string | null;
   updated_at?: string | null;
 }
@@ -966,4 +973,116 @@ export interface McpTenantOverridePayload {
   auth_header_name?: string | null;
   auth_secret?: string | null;
   reason?: string | null;
+}
+
+/* STORY-MCP-003 (Issue #12): Discovery, Sync, Schedule & In-UI Tool Testing */
+export interface McpStageResult {
+  stage: string;
+  label: string;
+  status: 'passed' | 'failed' | 'skipped' | 'warning';
+  latency_ms: number;
+  detail?: string | null;
+}
+
+export interface TestMcpConnectionResponse {
+  server_id: string;
+  health_status: string;
+  latency_ms: number;
+  protocol_version?: string | null;
+  capabilities: Record<string, unknown>;
+  last_tested_at: string;
+  error?: string | null;
+  error_code?: string | null;
+  stages: McpStageResult[];
+}
+
+export interface SyncMcpServerResponse {
+  server_id: string;
+  scope_mode: 'global' | 'tenant' | 'tenant_connectivity_only';
+  health_status: string;
+  added: number;
+  updated: number;
+  schema_changed: number;
+  marked_stale: number;
+  resources_count: number;
+  last_synced_at?: string | null;
+  last_tested_at: string;
+  warnings: string[];
+  error?: string | null;
+  error_code?: string | null;
+  stages: McpStageResult[];
+}
+
+export interface UpdateMcpSchedulePayload {
+  auto_sync_enabled: boolean;
+  auto_sync_interval_hours: number;
+}
+
+export interface McpServerToolSummary {
+  id: string;
+  server_id: string;
+  name: string;
+  description?: string | null;
+  input_schema: Record<string, unknown>;
+  schema_hash: string;
+  global_enabled_for_agent: boolean;
+  global_exposed_via_gateway: boolean;
+  tenant_enabled_for_agent?: boolean | null;
+  tenant_exposed_via_gateway?: boolean | null;
+  enabled_for_agent: boolean;
+  exposed_via_gateway: boolean;
+  is_stale: boolean;
+  schema_changed_at?: string | null;
+  removed_at?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface McpServerToolListResponse {
+  items: McpServerToolSummary[];
+  total: number;
+  context_mode: 'global' | 'tenant';
+  customer_id?: string | null;
+  customer_name?: string | null;
+}
+
+export interface ToggleMcpToolPayload {
+  customer_id?: string | null;
+  enabled_for_agent?: boolean;
+  exposed_via_gateway?: boolean;
+}
+
+export interface McpServerResourceSummary {
+  id: string;
+  server_id: string;
+  uri: string;
+  name: string;
+  mime_type?: string | null;
+  description?: string | null;
+  is_stale: boolean;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface McpServerResourceListResponse {
+  items: McpServerResourceSummary[];
+  total: number;
+}
+
+export interface TestMcpToolPayload {
+  customer_id?: string | null;
+  arguments: Record<string, unknown>;
+  reason?: string | null;
+}
+
+export interface TestMcpToolResponse {
+  tool_id: string;
+  tool_name: string;
+  content: Array<Record<string, unknown>>;
+  is_error: boolean;
+  protocol_error?: string | null;
+  error_code?: string | null;
+  latency_ms: number;
+  trace_id: string;
+  truncated: boolean;
 }

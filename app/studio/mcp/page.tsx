@@ -9,10 +9,12 @@ import { useStudio } from '../context/StudioContext';
 import StudioToolMcpModal, { type McpModalTool } from '../components/StudioToolMcpModal';
 import StudioMcpServerDrawer from '../components/StudioMcpServerDrawer';
 import StudioMcpOverrideDrawer from '../components/StudioMcpOverrideDrawer';
+import StudioMcpToolsDrawer from '../components/StudioMcpToolsDrawer';
 import type {
   ContextResourceSummary,
   McpServerScope,
   McpServerSummary,
+  McpStageResult,
   TenantToolSummary,
 } from '@/lib/types/studio';
 
@@ -26,6 +28,8 @@ export default function StudioMcpPage() {
   const [serverDrawerOpen, setServerDrawerOpen] = useState(false);
   const [editingServer, setEditingServer] = useState<McpServerSummary | null>(null);
   const [overrideServer, setOverrideServer] = useState<McpServerSummary | null>(null);
+  const [toolsDrawerServer, setToolsDrawerServer] = useState<McpServerSummary | null>(null);
+  const [rowStages, setRowStages] = useState<Record<string, { label: string; stages: McpStageResult[] }>>({});
   const [actionError, setActionError] = useState<string | null>(null);
 
   const toolsQuery = useQuery(studioQueries.v2Tools({ customerId: selectedCustomerId }));
@@ -91,6 +95,40 @@ export default function StudioMcpPage() {
       refreshMcpServers();
     },
     onError: (err: any) => setActionError(err?.message || 'Failed to delete MCP server.'),
+  });
+
+  const testServerConn = useMutation({
+    mutationFn: (serverId: string) =>
+      api.testMcpServer(
+        serverId,
+        selectedCustomerId && selectedCustomerId !== 'all' ? selectedCustomerId : undefined,
+      ),
+    onSuccess: (res, serverId) => {
+      setRowStages((prev) => ({
+        ...prev,
+        [serverId]: { label: 'Connection Test Stages', stages: res.stages || [] },
+      }));
+      setActionError(res.health_status === 'error' ? res.error || 'Connection test failed.' : null);
+      refreshMcpServers();
+    },
+    onError: (err: any) => setActionError(err?.message || 'Connection test failed.'),
+  });
+
+  const syncServerMut = useMutation({
+    mutationFn: (serverId: string) =>
+      api.syncMcpServer(
+        serverId,
+        selectedCustomerId && selectedCustomerId !== 'all' ? selectedCustomerId : undefined,
+      ),
+    onSuccess: (res, serverId) => {
+      setRowStages((prev) => ({
+        ...prev,
+        [serverId]: { label: 'Sync Discovery Stages', stages: res.stages || [] },
+      }));
+      setActionError(res.health_status === 'error' ? res.error || 'Sync failed.' : null);
+      refreshMcpServers();
+    },
+    onError: (err: any) => setActionError(err?.message || 'Sync failed.'),
   });
 
   const tools = toolsQuery.data?.items ?? [];
@@ -203,12 +241,22 @@ export default function StudioMcpPage() {
               const isGeneric = srv.scope === 'generic';
               const sysGlobalView = isSystemAdmin && isGeneric && (!selectedCustomerId || selectedCustomerId === 'all');
               const isTenantOn = Boolean(srv.tenant_enabled);
+              const activeHealth = sysGlobalView
+                ? srv.health_status
+                : srv.tenant_health_status || srv.health_status;
+              const activeError = sysGlobalView
+                ? srv.last_error
+                : srv.tenant_last_error || srv.last_error;
+              const toggleOn = sysGlobalView ? srv.is_enabled : isGeneric ? isTenantOn : srv.is_enabled;
+              const blockedByHealth = !toggleOn && activeHealth === 'error';
+              const serverStageInfo = rowStages[srv.id];
 
               return (
                 <div
                   key={srv.id}
-                  className="rounded-lg border border-outline-variant/40 bg-surface-container p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs"
+                  className="rounded-lg border border-outline-variant/40 bg-surface-container p-3 space-y-2 text-xs"
                 >
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="font-semibold text-foreground">{srv.name}</span>
@@ -228,9 +276,30 @@ export default function StudioMcpPage() {
                           {isGeneric ? 'Not Enabled for Tenant' : 'Off'}
                         </span>
                       )}
-                      <span className="px-1.5 py-0.5 rounded border border-outline-variant/60 text-muted-foreground text-[11px]">
+                      <span
+                        title={
+                          (sysGlobalView ? srv.last_error : srv.tenant_last_error || srv.last_error) ||
+                          (srv.tenant_last_synced_at || srv.last_synced_at
+                            ? `Last synced: ${new Date(srv.tenant_last_synced_at || srv.last_synced_at || '').toLocaleString()}`
+                            : 'Not synced yet')
+                        }
+                        className={`px-1.5 py-0.5 rounded border text-[11px] capitalize ${
+                          (srv.tenant_health_status || srv.health_status) === 'healthy'
+                            ? 'border-primary/40 bg-primary/10 text-primary'
+                            : (srv.tenant_health_status || srv.health_status) === 'degraded'
+                              ? 'border-warning/40 bg-warning/10 text-warning'
+                              : (srv.tenant_health_status || srv.health_status) === 'error'
+                                ? 'border-error/40 bg-error/10 text-error'
+                                : 'border-outline-variant/60 text-muted-foreground'
+                        }`}
+                      >
                         Health: {srv.tenant_health_status || srv.health_status}
                       </span>
+                      {srv.auto_sync_enabled && (
+                        <span className="px-1.5 py-0.5 rounded bg-secondary text-foreground text-[11px]">
+                          Auto-sync {srv.auto_sync_interval_hours || 24}h
+                        </span>
+                      )}
                       {srv.auth_mode === 'override' && (
                         <span className="px-1.5 py-0.5 rounded bg-secondary text-foreground text-[11px]">
                           Tenant Override
@@ -251,10 +320,56 @@ export default function StudioMcpPage() {
                         )}
                       </div>
                     )}
+                    <div className="text-[11px] text-muted-foreground flex flex-wrap gap-3">
+                      <span>
+                        Last tested:{' '}
+                        {(sysGlobalView ? srv.last_tested_at : srv.tenant_last_tested_at || srv.last_tested_at)
+                          ? new Date(
+                              (sysGlobalView ? srv.last_tested_at : srv.tenant_last_tested_at || srv.last_tested_at) || '',
+                            ).toLocaleString()
+                          : 'Never'}
+                      </span>
+                      <span>
+                        Last synced:{' '}
+                        {(sysGlobalView ? srv.last_synced_at : srv.tenant_last_synced_at || srv.last_synced_at)
+                          ? new Date(
+                              (sysGlobalView ? srv.last_synced_at : srv.tenant_last_synced_at || srv.last_synced_at) || '',
+                            ).toLocaleString()
+                          : 'Never'}
+                      </span>
+                    </div>
+                    {activeHealth === 'error' && activeError && (
+                      <div className="text-[11px] text-error break-all">
+                        Failed: {activeError}
+                      </div>
+                    )}
                   </div>
 
                   {canManage ? (
                     <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        disabled={testServerConn.isPending || (isGeneric && !isSystemAdmin && srv.disabled_globally)}
+                        onClick={() => testServerConn.mutate(srv.id)}
+                        className="px-2.5 py-1 rounded border border-outline-variant/60 hover:bg-surface-container-high text-[11px] cursor-pointer disabled:opacity-40"
+                      >
+                        Test
+                      </button>
+                      <button
+                        type="button"
+                        disabled={syncServerMut.isPending || (isGeneric && !isSystemAdmin && srv.disabled_globally)}
+                        onClick={() => syncServerMut.mutate(srv.id)}
+                        className="px-2.5 py-1 rounded border border-outline-variant/60 hover:bg-surface-container-high text-[11px] cursor-pointer disabled:opacity-40"
+                      >
+                        Sync
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setToolsDrawerServer(srv)}
+                        className="px-2.5 py-1 rounded border border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 text-[11px] font-medium cursor-pointer"
+                      >
+                        Tools
+                      </button>
                       {isGeneric && !sysGlobalView && (
                         <button
                           type="button"
@@ -266,7 +381,8 @@ export default function StudioMcpPage() {
                       )}
                       <button
                         type="button"
-                        disabled={isGeneric && !isSystemAdmin && srv.disabled_globally}
+                        disabled={(isGeneric && !isSystemAdmin && srv.disabled_globally) || blockedByHealth}
+                        title={blockedByHealth ? 'Health check failed — run Test Connection and pass before enabling' : undefined}
                         onClick={() => toggleExternalServer.mutate(srv)}
                         className={`px-2.5 py-1 rounded border text-[11px] font-medium cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                           (sysGlobalView ? srv.is_enabled : isGeneric ? isTenantOn : srv.is_enabled)
@@ -313,7 +429,63 @@ export default function StudioMcpPage() {
                       )}
                     </div>
                   ) : (
-                    <span className="text-[11px] text-muted-foreground shrink-0">Read-only</span>
+                    <button
+                      type="button"
+                      onClick={() => setToolsDrawerServer(srv)}
+                      className="px-2.5 py-1 rounded border border-outline-variant/60 hover:bg-surface-container-high text-[11px] shrink-0 cursor-pointer"
+                    >
+                      View Tools
+                    </button>
+                  )}
+                  </div>
+
+                  {serverStageInfo && serverStageInfo.stages.length > 0 && (
+                    <div className="rounded border border-outline-variant/50 bg-surface-container-low p-2.5 space-y-1 text-[11px]">
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-foreground">{serverStageInfo.label}</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setRowStages((prev) => {
+                              const next = { ...prev };
+                              delete next[srv.id];
+                              return next;
+                            })
+                          }
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-outline-variant/70 bg-surface-container hover:bg-surface-container-high text-foreground text-[11px] font-medium cursor-pointer"
+                        >
+                          Hide ▲
+                        </button>
+                      </div>
+                      {serverStageInfo.stages.map((st, idx) => (
+                        <div key={`${st.stage}-${idx}`} className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <span
+                              className={`font-semibold mr-1.5 uppercase text-[10px] ${
+                                st.status === 'passed'
+                                  ? 'text-primary'
+                                  : st.status === 'failed'
+                                    ? 'text-error'
+                                    : st.status === 'warning'
+                                      ? 'text-warning'
+                                      : 'text-muted-foreground'
+                              }`}
+                            >
+                              [{st.status}]
+                            </span>
+                            <span className="font-medium text-foreground">{st.label}</span>
+                            {st.detail && (
+                              <span className={st.status === 'failed' ? ' text-error break-all' : ' text-muted-foreground break-all'}>
+                                {' — '}{st.detail}
+                              </span>
+                            )}
+                          </div>
+                          <span className="font-mono text-[10px] text-muted-foreground shrink-0">
+                            {st.latency_ms > 0 ? `${st.latency_ms}ms` : ''}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
                   )}
                 </div>
               );
@@ -453,6 +625,31 @@ export default function StudioMcpPage() {
         onClose={() => setOverrideServer(null)}
         onSaved={refreshMcpServers}
       />
+
+      {toolsDrawerServer && (
+        <StudioMcpToolsDrawer
+          server={
+            externalServers.find((s) => s.id === toolsDrawerServer.id) || toolsDrawerServer
+          }
+          customerId={selectedCustomerId}
+          isSystemAdmin={isSystemAdmin}
+          isTenantAdmin={isTenantAdmin}
+          onClose={() => setToolsDrawerServer(null)}
+          onEditCredentials={() => {
+            const srv = externalServers.find((s) => s.id === toolsDrawerServer.id) || toolsDrawerServer;
+            setToolsDrawerServer(null);
+            setEditingServer(srv);
+            setServerDrawerOpen(true);
+          }}
+          onOverrideCredentials={() => {
+            const srv = externalServers.find((s) => s.id === toolsDrawerServer.id) || toolsDrawerServer;
+            setToolsDrawerServer(null);
+            setOverrideServer(srv);
+          }}
+          initialStages={rowStages[toolsDrawerServer.id]?.stages}
+          initialStagesLabel={rowStages[toolsDrawerServer.id]?.label}
+        />
+      )}
     </div>
   );
 }
