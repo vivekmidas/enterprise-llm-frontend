@@ -17,6 +17,12 @@ import type {
   TestConfiguredToolResponse,
   UpdateConfiguredToolPayload,
   ContextResourceDetailResponse,
+  CreateMcpServerPayload,
+  McpServerListResponse,
+  McpServerSummary,
+  McpTenantOverridePayload,
+  ToggleMcpServerPayload,
+  UpdateMcpServerPayload,
   ContextResourceListResponse,
   CreateContextResourcePayload,
   KnowledgeBaseOptionListResponse,
@@ -2545,6 +2551,87 @@ export const api = {
       { method: 'DELETE', credentials: 'include', headers: getHeaders() },
     );
     return handleResponse(res, 'Failed to delete Resource');
+  },
+
+  /* EPIC-MCP-001 / STORY-MCP-002 (Issue #11): External MCP Server Registry */
+  listMcpServers: async (
+    params: { scope?: 'all' | 'generic' | 'tenant'; customerId?: string } = {},
+    signal?: AbortSignal,
+  ): Promise<McpServerListResponse> => {
+    const sp = new URLSearchParams();
+    if (params.scope) sp.set('scope', params.scope);
+    if (params.customerId && params.customerId !== 'all') sp.set('customer_id', params.customerId);
+    const qs = sp.toString();
+    const res = await fetch(`${BACKEND_URL}/api/studio/mcp-servers${qs ? `?${qs}` : ''}`, {
+      credentials: 'include',
+      headers: getHeaders(),
+      signal,
+    });
+    return handleResponse(res, 'Failed to load MCP servers');
+  },
+
+  createMcpServer: async (payload: CreateMcpServerPayload): Promise<McpServerSummary> => {
+    const res = await fetch(`${BACKEND_URL}/api/studio/mcp-servers`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: getHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(payload),
+    });
+    return handleResponse(res, 'Failed to create MCP server');
+  },
+
+  updateMcpServer: async (
+    serverId: string,
+    payload: UpdateMcpServerPayload,
+  ): Promise<McpServerSummary> => {
+    const res = await fetch(`${BACKEND_URL}/api/studio/mcp-servers/${encodeURIComponent(serverId)}`, {
+      method: 'PUT',
+      credentials: 'include',
+      headers: getHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(payload),
+    });
+    return handleResponse(res, 'Failed to update MCP server');
+  },
+
+  toggleMcpServer: async (
+    serverId: string,
+    payload: ToggleMcpServerPayload,
+  ): Promise<McpServerSummary> => {
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/mcp-servers/${encodeURIComponent(serverId)}/toggle`,
+      {
+        method: 'POST',
+        credentials: 'include',
+        headers: getHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(payload),
+      },
+    );
+    return handleResponse(res, 'Failed to toggle MCP server');
+  },
+
+  upsertMcpServerOverride: async (
+    serverId: string,
+    payload: McpTenantOverridePayload,
+  ): Promise<McpServerSummary> => {
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/mcp-servers/${encodeURIComponent(serverId)}/override`,
+      {
+        method: 'PUT',
+        credentials: 'include',
+        headers: getHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(payload),
+      },
+    );
+    return handleResponse(res, 'Failed to update tenant override');
+  },
+
+  deleteMcpServer: async (serverId: string): Promise<{ id: string; deleted: boolean }> => {
+    const res = await fetch(`${BACKEND_URL}/api/studio/mcp-servers/${encodeURIComponent(serverId)}`, {
+      method: 'DELETE',
+      credentials: 'include',
+      headers: getHeaders(),
+    });
+    return handleResponse(res, 'Failed to delete MCP server');
   },
 
   listResourceKnowledgeBases: async (

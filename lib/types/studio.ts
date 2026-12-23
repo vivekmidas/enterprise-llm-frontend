@@ -885,3 +885,85 @@ export interface DraftToolDescriptionResponse {
   description: string;
   llm_mode: 'llm' | 'deterministic_fallback';
 }
+
+/* EPIC-MCP-001 / STORY-MCP-002 (Issue #11): External MCP Server Registry */
+export type McpServerScope = 'generic' | 'tenant';
+export type McpAuthType = 'none' | 'bearer' | 'api_key_header';
+export type McpAuthMode = 'inherit' | 'override';
+
+export interface McpServerSummary {
+  id: string;
+  scope: McpServerScope;
+  customer_id?: string | null;
+  customer_name?: string | null;
+  slug: string;
+  name: string;
+  description?: string | null;
+  endpoint_url: string;
+  allowed_hosts?: string[] | null;
+  auth_type?: McpAuthType | null;
+  auth_header_name?: string | null;
+  has_secret?: boolean | null;
+  is_enabled: boolean;
+  tenant_enabled?: boolean | null;
+  effective_enabled: boolean;
+  disabled_globally: boolean;
+  auth_mode?: McpAuthMode | null;
+  override_auth_type?: McpAuthType | null;
+  override_auth_header_name?: string | null;
+  override_has_secret?: boolean | null;
+  opted_in_tenants_count?: number | null;
+  health_status: string;
+  tenant_health_status?: string | null;
+  last_synced_at?: string | null;
+  tenant_last_synced_at?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface McpServerListResponse {
+  items: McpServerSummary[];
+  total: number;
+}
+
+export interface CreateMcpServerPayload {
+  name: string;
+  slug: string;
+  description?: string | null;
+  scope: McpServerScope;
+  customer_id?: string | null;
+  endpoint_url: string;
+  allowed_hosts?: string[];
+  auth_type: McpAuthType;
+  auth_header_name?: string | null;
+  auth_secret?: string | null;
+  is_enabled?: boolean;
+}
+
+export interface UpdateMcpServerPayload {
+  name?: string;
+  description?: string | null;
+  endpoint_url?: string;
+  allowed_hosts?: string[];
+  auth_type?: McpAuthType;
+  auth_header_name?: string | null;
+  auth_secret?: string | null;
+  is_enabled?: boolean;
+  reason?: string | null;
+}
+
+export interface ToggleMcpServerPayload {
+  is_enabled: boolean;
+  customer_id?: string | null;
+  reason?: string | null;
+}
+
+export interface McpTenantOverridePayload {
+  customer_id?: string | null;
+  is_enabled?: boolean;
+  auth_mode: McpAuthMode;
+  auth_type?: McpAuthType | null;
+  auth_header_name?: string | null;
+  auth_secret?: string | null;
+  reason?: string | null;
+}

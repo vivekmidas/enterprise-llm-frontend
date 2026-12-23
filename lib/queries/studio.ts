@@ -263,6 +263,28 @@ export const studioQueries = {
       staleTime: 15 * 1000,
     }),
 
+  mcpServers: (params: { scope?: 'all' | 'generic' | 'tenant'; customerId?: string | null } = {}) =>
+    queryOptions({
+      queryKey: [
+        ...studioQueries.all(),
+        'mcp-servers',
+        {
+          scope: params.scope ?? 'all',
+          customerId: params.customerId ?? 'default',
+        },
+      ] as const,
+      queryFn: ({ signal }) =>
+        api.listMcpServers(
+          {
+            scope: params.scope ?? 'all',
+            customerId: params.customerId && params.customerId !== 'all' ? params.customerId : undefined,
+          },
+          signal,
+        ),
+      staleTime: 30 * 1000,
+      placeholderData: keepPreviousData,
+    }),
+
   resourceKnowledgeBases: (customerId?: string | null) =>
     queryOptions({
       queryKey: [

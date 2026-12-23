@@ -1121,15 +1121,13 @@ export default function StudioToolsPage() {
                 Connected External MCP Servers ({mcpServers.length})
               </h2>
               {(isSystemAdmin || isTenantAdmin) && (
-                <button
-                  type="button"
-                  disabled
-                  title="External MCP Server client registration unlocks in STORY-AGENT-005"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-secondary text-muted-foreground text-xs font-semibold cursor-not-allowed"
+                <Link
+                  href="/studio/mcp"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary/10 text-primary hover:bg-primary/15 text-xs font-semibold"
                 >
                   <Plug className="h-3.5 w-3.5" />
-                  Connect MCP Server (005)
-                </button>
+                  Manage in MCP Server
+                </Link>
               )}
             </div>
 

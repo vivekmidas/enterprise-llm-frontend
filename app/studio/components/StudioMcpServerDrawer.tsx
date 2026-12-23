@@ -1,0 +1,446 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import { X } from 'lucide-react';
+import { api } from '@/lib/api';
+import type { McpAuthType, McpServerScope, McpServerSummary } from '@/lib/types/studio';
+
+interface StudioMcpServerDrawerProps {
+  open: boolean;
+  server?: McpServerSummary | null;
+  isSystemAdmin: boolean;
+  selectedCustomerId?: string | null;
+  onClose: () => void;
+  onSaved: () => void;
+}
+
+export default function StudioMcpServerDrawer({
+  open,
+  server,
+  isSystemAdmin,
+  selectedCustomerId,
+  onClose,
+  onSaved,
+}: StudioMcpServerDrawerProps) {
+  const isEdit = Boolean(server);
+  const [name, setName] = useState('');
+  const [slug, setSlug] = useState('');
+  const [description, setDescription] = useState('');
+  const [scope, setScope] = useState<McpServerScope>(isSystemAdmin ? 'generic' : 'tenant');
+  const [endpointUrl, setEndpointUrl] = useState('');
+  const [allowedHostsText, setAllowedHostsText] = useState('');
+  const [authType, setAuthType] = useState<McpAuthType>('bearer');
+  const [authHeaderName, setAuthHeaderName] = useState('X-API-Key');
+  const [authSecret, setAuthSecret] = useState('');
+  const [isEnabled, setIsEnabled] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [jsonInput, setJsonInput] = useState('');
+  const [jsonNotice, setJsonNotice] = useState<string | null>(null);
+  const [showJsonImport, setShowJsonImport] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    setError(null);
+    setAuthSecret('');
+    setJsonInput('');
+    setJsonNotice(null);
+    setShowJsonImport(false);
+    if (server) {
+      setName(server.name);
+      setSlug(server.slug);
+      setDescription(server.description || '');
+      setScope(server.scope);
+      setEndpointUrl(server.endpoint_url);
+      setAllowedHostsText((server.allowed_hosts || []).join(', '));
+      setAuthType((server.auth_type || 'none') as McpAuthType);
+      setAuthHeaderName(server.auth_header_name || 'X-API-Key');
+      setIsEnabled(server.is_enabled);
+    } else {
+      setName('');
+      setSlug('');
+      setDescription('');
+      setScope(isSystemAdmin ? 'generic' : 'tenant');
+      setEndpointUrl('');
+      setAllowedHostsText('');
+      setAuthType('bearer');
+      setAuthHeaderName('X-API-Key');
+      setIsEnabled(false);
+    }
+  }, [open, server, isSystemAdmin]);
+
+  if (!open) return null;
+
+  // Simple client-side parser for standard `mcpServers` JSON snippets (paste or upload .json)
+  const applyMcpJson = (rawText: string) => {
+    setError(null);
+    setJsonNotice(null);
+    let parsed: any;
+    try {
+      parsed = JSON.parse(rawText);
+    } catch {
+      setError('Invalid JSON file or snippet.');
+      return;
+    }
+
+    let entryKey = '';
+    let entry: any = parsed;
+    const notices: string[] = [];
+    if (parsed && typeof parsed.mcpServers === 'object' && parsed.mcpServers !== null) {
+      const keys = Object.keys(parsed.mcpServers);
+      if (keys.length === 0) {
+        setError('No server entry found inside "mcpServers".');
+        return;
+      }
+      entryKey = keys[0];
+      entry = parsed.mcpServers[entryKey];
+      if (keys.length > 1) {
+        notices.push(`Found ${keys.length} servers; imported "${entryKey}".`);
+      }
+    }
+
+    const url = entry?.serverUrl || entry?.url;
+    const hasCommand = typeof entry?.command === 'string' && entry.command.trim().length > 0;
+
+    if (!url && hasCommand) {
+      const cmdPreview = [entry.command, ...(Array.isArray(entry.args) ? entry.args : [])].join(' ');
+      setError(
+        `Local stdio MCP servers (command: "${cmdPreview}") are not supported in v1 (tracked in Issue #17 / MCP-008). Only remote HTTP MCP servers with "serverUrl" or "url" are supported.`,
+      );
+      return;
+    }
+    if (typeof url !== 'string' || !url.trim()) {
+      setError('Missing "serverUrl" or "url" in MCP JSON.');
+      return;
+    }
+
+    setEndpointUrl(url.trim());
+    if (entryKey) {
+      const safeSlug = entryKey.toLowerCase().replace(/[^a-z0-9_-]/g, '_').replace(/^[^a-z]+/, 'mcp_');
+      setSlug(safeSlug);
+      setName(entryKey.replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()));
+    }
+
+    // Map simple headers (Authorization: Bearer ... or custom API key header)
+    if (entry?.headers && typeof entry.headers === 'object') {
+      const headerEntries = Object.entries(entry.headers as Record<string, string>);
+      const authEntry = headerEntries.find(([k]) => k.toLowerCase() === 'authorization');
+      if (authEntry && typeof authEntry[1] === 'string' && authEntry[1].toLowerCase().startsWith('bearer ')) {
+        setAuthType('bearer');
+        setAuthSecret(authEntry[1].slice(7).trim());
+      } else if (headerEntries.length > 0) {
+        setAuthType('api_key_header');
+        setAuthHeaderName(headerEntries[0][0]);
+        setAuthSecret(String(headerEntries[0][1] || ''));
+      }
+    }
+
+    if (entry?.oauth) {
+      notices.push(
+        'OAuth config detected (clientId/clientSecret). OAuth 2.0 sign-in flow is tracked in Issue #16 (MCP-007) — URL/name imported, auth remains manual until OAuth ships.',
+      );
+    }
+    setJsonNotice(
+      notices.length > 0
+        ? notices.join(' ')
+        : 'MCP JSON imported into form fields below. Review and click Add Server.',
+    );
+    setShowJsonImport(false);
+  };
+
+  const handleJsonFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      setJsonInput(text);
+      applyMcpJson(text);
+    } finally {
+      e.target.value = '';
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    const allowedHosts = allowedHostsText
+      .split(',')
+      .map((h) => h.trim())
+      .filter(Boolean);
+
+    setSaving(true);
+    try {
+      if (isEdit && server) {
+        await api.updateMcpServer(server.id, {
+          name: name.trim(),
+          description: description.trim() || null,
+          endpoint_url: endpointUrl.trim(),
+          allowed_hosts: allowedHosts,
+          auth_type: authType,
+          auth_header_name: authType === 'api_key_header' ? authHeaderName.trim() || 'X-API-Key' : null,
+          ...(authSecret.trim() ? { auth_secret: authSecret.trim() } : {}),
+          is_enabled: isEnabled,
+        });
+      } else {
+        await api.createMcpServer({
+          name: name.trim(),
+          slug: slug.trim().toLowerCase(),
+          description: description.trim() || null,
+          scope,
+          customer_id:
+            scope === 'tenant' && selectedCustomerId && selectedCustomerId !== 'all'
+              ? selectedCustomerId
+              : undefined,
+          endpoint_url: endpointUrl.trim(),
+          allowed_hosts: allowedHosts,
+          auth_type: authType,
+          auth_header_name: authType === 'api_key_header' ? authHeaderName.trim() || 'X-API-Key' : null,
+          auth_secret: authType !== 'none' && authSecret.trim() ? authSecret.trim() : null,
+          is_enabled: isEnabled,
+        });
+      }
+      onSaved();
+      onClose();
+    } catch (err: any) {
+      setError(err?.message || 'Failed to save MCP server.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true">
+      <div className="fixed inset-0 bg-foreground/40 backdrop-blur-xs" onClick={onClose} />
+      <form
+        onSubmit={handleSubmit}
+        className="relative z-10 w-full max-w-md bg-card text-card-foreground border-l border-border h-full flex flex-col"
+      >
+        <div className="px-5 py-4 border-b border-border flex items-center justify-between">
+          <div>
+            <h2 className="text-sm font-semibold">{isEdit ? `Edit ${server?.name}` : 'Add External MCP Server'}</h2>
+            <p className="text-xs text-muted-foreground">Remote HTTP MCP server (HTTPS required with auth)</p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close drawer"
+            className="p-1.5 rounded-lg hover:bg-secondary cursor-pointer"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-5 space-y-3.5 text-xs">
+          {error && (
+            <div className="rounded-lg border border-error/40 bg-error/10 p-2.5 text-error">
+              {error}
+            </div>
+          )}
+
+          {jsonNotice && (
+            <div className="rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-foreground">
+              {jsonNotice}
+            </div>
+          )}
+
+          {!isEdit && (
+            <div className="rounded-lg border border-border bg-background p-3 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-semibold">Import MCP JSON (optional)</span>
+                <div className="flex items-center gap-2">
+                  <label className="px-2.5 py-1 rounded border border-border hover:bg-secondary cursor-pointer font-medium">
+                    Upload .json
+                    <input
+                      type="file"
+                      accept=".json,application/json"
+                      onChange={handleJsonFileUpload}
+                      className="hidden"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setShowJsonImport((v) => !v)}
+                    className="px-2.5 py-1 rounded border border-border hover:bg-secondary cursor-pointer font-medium"
+                  >
+                    {showJsonImport ? 'Hide' : 'Paste JSON'}
+                  </button>
+                </div>
+              </div>
+              {showJsonImport && (
+                <div className="space-y-2 pt-1">
+                  <textarea
+                    rows={5}
+                    value={jsonInput}
+                    onChange={(e) => setJsonInput(e.target.value)}
+                    placeholder={'{\n  "mcpServers": {\n    "gmail": {\n      "serverUrl": "https://gmailmcp.googleapis.com/mcp/v1"\n    }\n  }\n}'}
+                    className="w-full px-2.5 py-2 rounded-lg border border-border bg-card font-mono text-[11px]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => applyMcpJson(jsonInput)}
+                    className="px-3 py-1.5 rounded-lg bg-primary text-primary-foreground font-semibold hover:opacity-90 cursor-pointer"
+                  >
+                    Apply JSON to Form
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label className="space-y-1 block">
+              <span className="font-medium">Name *</span>
+              <input
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Atlassian Jira"
+                className="w-full px-3 py-2 rounded-lg border border-border bg-background"
+              />
+            </label>
+            <label className="space-y-1 block">
+              <span className="font-medium">Slug *</span>
+              <input
+                required
+                disabled={isEdit}
+                value={slug}
+                onChange={(e) => setSlug(e.target.value)}
+                placeholder="atlassian_jira"
+                className="w-full px-3 py-2 rounded-lg border border-border bg-background font-mono disabled:opacity-60"
+              />
+            </label>
+          </div>
+
+          <label className="space-y-1 block">
+            <span className="font-medium">Description</span>
+            <input
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Issue tracking and sprint tools"
+              className="w-full px-3 py-2 rounded-lg border border-border bg-background"
+            />
+          </label>
+
+          <label className="space-y-1 block">
+            <span className="font-medium">Scope *</span>
+            <select
+              disabled={isEdit || !isSystemAdmin}
+              value={scope}
+              onChange={(e) => setScope(e.target.value as McpServerScope)}
+              className="w-full px-3 py-2 rounded-lg border border-border bg-background disabled:opacity-60"
+            >
+              {isSystemAdmin && <option value="generic">Generic (System Shared)</option>}
+              <option value="tenant">Tenant Scoped</option>
+            </select>
+          </label>
+
+          {scope === 'generic' && !isEdit && (
+            <div className="rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-foreground">
+              New generic servers start <strong>disabled (OFF) per tenant</strong> until a Tenant Admin opts in.
+            </div>
+          )}
+
+          {scope === 'generic' && isEdit && (
+            <div className="rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-foreground">
+              Changing the Endpoint URL automatically pauses tenant opt-ins until each tenant re-confirms the new host.
+            </div>
+          )}
+
+          <label className="space-y-1 block">
+            <span className="font-medium">Endpoint URL *</span>
+            <input
+              required
+              type="url"
+              value={endpointUrl}
+              onChange={(e) => setEndpointUrl(e.target.value)}
+              placeholder="https://mcp.atlassian.com/v1/mcp"
+              className="w-full px-3 py-2 rounded-lg border border-border bg-background font-mono"
+            />
+          </label>
+
+          <label className="space-y-1 block">
+            <span className="font-medium">Allowed Hosts (comma-separated, optional)</span>
+            <input
+              value={allowedHostsText}
+              onChange={(e) => setAllowedHostsText(e.target.value)}
+              placeholder="Defaults to Endpoint URL host"
+              className="w-full px-3 py-2 rounded-lg border border-border bg-background font-mono"
+            />
+          </label>
+
+          <div className="border-t border-border pt-3 space-y-3">
+            <div className="font-semibold">Authentication</div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label className="space-y-1 block">
+                <span className="font-medium">Auth Type</span>
+                <select
+                  value={authType}
+                  onChange={(e) => setAuthType(e.target.value as McpAuthType)}
+                  className="w-full px-3 py-2 rounded-lg border border-border bg-background"
+                >
+                  <option value="none">None</option>
+                  <option value="bearer">Bearer Token</option>
+                  <option value="api_key_header">API Key Header</option>
+                </select>
+              </label>
+              {authType === 'api_key_header' && (
+                <label className="space-y-1 block">
+                  <span className="font-medium">Header Name</span>
+                  <input
+                    value={authHeaderName}
+                    onChange={(e) => setAuthHeaderName(e.target.value)}
+                    placeholder="X-API-Key"
+                    className="w-full px-3 py-2 rounded-lg border border-border bg-background font-mono"
+                  />
+                </label>
+              )}
+            </div>
+
+            {authType !== 'none' && (
+              <label className="space-y-1 block">
+                <span className="font-medium">Auth Secret / Token</span>
+                <input
+                  type="password"
+                  value={authSecret}
+                  onChange={(e) => setAuthSecret(e.target.value)}
+                  placeholder={isEdit && server?.has_secret ? 'Secret set — leave blank to keep' : 'Encrypted at rest'}
+                  className="w-full px-3 py-2 rounded-lg border border-border bg-background font-mono"
+                />
+                <span className="text-[11px] text-muted-foreground block">
+                  Encrypted at rest. Never shown in plain text after saving.
+                </span>
+              </label>
+            )}
+          </div>
+
+          <label className="flex items-center gap-2 pt-1 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={isEnabled}
+              onChange={(e) => setIsEnabled(e.target.checked)}
+              className="accent-primary"
+            />
+            <span>{scope === 'generic' ? 'Globally Enabled' : 'Enabled'}</span>
+          </label>
+        </div>
+
+        <div className="px-5 py-3.5 border-t border-border flex items-center justify-end gap-2 text-xs">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-3.5 py-2 rounded-lg border border-border hover:bg-secondary cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={saving}
+            className="px-3.5 py-2 rounded-lg bg-primary text-primary-foreground font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
+          >
+            {saving ? 'Saving...' : isEdit ? 'Save Changes' : 'Add Server'}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
