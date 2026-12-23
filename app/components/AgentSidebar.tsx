@@ -56,9 +56,9 @@ export default function AgentSidebar({
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
-    triggers: true,
-    guardrails: true,
-    agents: true,
+    triggers: false,
+    guardrails: false,
+    agents: false,
     saved_workflows: false,
   });
 
@@ -175,15 +175,6 @@ export default function AgentSidebar({
           };
         });
         setCategories(mappedCategories);
-
-        // Open first 2 functional categories by default
-        setOpenSections((prev) => {
-          const next = { ...prev };
-          mappedCategories.slice(0, 2).forEach((c) => {
-            if (next[`cat_${c.id}`] === undefined) next[`cat_${c.id}`] = true;
-          });
-          return next;
-        });
       })
       .catch(() => undefined)
       .finally(() => setLoading(false));
@@ -225,7 +216,10 @@ export default function AgentSidebar({
     const catById = new Map(categories.map((c) => [String(c.id), c]));
     const catByGroup = new Map(categories.map((c) => [String(c.group), c]));
 
-    const grouped = new Map<string, { id: string; label: string; color: string; items: any[] }>();
+    const grouped = new Map<
+      string,
+      { id: string; label: string; color: string; icon?: CategoryItem['icon']; items: any[] }
+    >();
     actionPool.forEach((node) => {
       const rawCat = String(node.category || 'general');
       const matched = catById.get(rawCat) || catByGroup.get(rawCat);
@@ -233,7 +227,13 @@ export default function AgentSidebar({
       const groupLabel = matched?.label || node.category_label || rawCat;
       const groupColor = matched?.color || '#3b82f6';
       if (!grouped.has(groupId)) {
-        grouped.set(groupId, { id: groupId, label: groupLabel, color: groupColor, items: [] });
+        grouped.set(groupId, {
+          id: groupId,
+          label: groupLabel,
+          color: groupColor,
+          icon: matched?.icon,
+          items: [],
+        });
       }
       grouped.get(groupId)!.items.push(node);
     });
@@ -308,8 +308,10 @@ export default function AgentSidebar({
     title: string,
     count: number,
     content: React.ReactNode,
+    headerIcon?: { component: CategoryItem['icon']; color?: string },
   ) => {
     const isOpen = query.length > 0 ? true : Boolean(openSections[sectionKey]);
+    const HeaderIcon = headerIcon?.component;
     return (
       <div
         key={sectionKey}
@@ -326,6 +328,12 @@ export default function AgentSidebar({
               <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
             ) : (
               <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+            )}
+            {HeaderIcon && (
+              <HeaderIcon
+                className="h-3.5 w-3.5 shrink-0"
+                style={headerIcon?.color ? { color: headerIcon.color } : undefined}
+              />
             )}
             <span className="truncate">{title}</span>
           </span>
@@ -403,6 +411,7 @@ export default function AgentSidebar({
                 grp.items.map((n, i) =>
                   renderDraggableItem(n, `cat-${grp.id}-${n.id || n.name}-${i}`, grp.color),
                 ),
+                grp.icon ? { component: grp.icon, color: grp.color } : undefined,
               ),
             )}
 

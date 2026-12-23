@@ -56,7 +56,13 @@ import {
   FileUp,
   Folder,
   UserCog,
+  UserCheck,
   Wrench,
+  Stamp,
+  Webhook,
+  Plug,
+  MailOpen,
+  Variable,
 } from 'lucide-react';
 import { Tooltip } from '@/app/components/Tooltip';
 
@@ -125,7 +131,13 @@ export const IconMap: Record<string, any> = {
   'file-up': FileUp,
   folder: Folder,
   'user-cog': UserCog,
+  'user-check': UserCheck,
   wrench: Wrench,
+  stamp: Stamp,
+  webhook: Webhook,
+  plug: Plug,
+  'mail-open': MailOpen,
+  variable: Variable,
   // BLOCK COMMENT: SYSTEM ADMIN MODULE ICONS
   permissions: Lock,
   backup: Database,
