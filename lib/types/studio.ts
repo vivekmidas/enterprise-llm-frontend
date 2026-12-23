@@ -1022,6 +1022,7 @@ export interface McpServerToolSummary {
   id: string;
   server_id: string;
   name: string;
+  category?: string | null;
   description?: string | null;
   input_schema: Record<string, unknown>;
   schema_hash: string;
@@ -1050,6 +1051,19 @@ export interface ToggleMcpToolPayload {
   customer_id?: string | null;
   enabled_for_agent?: boolean;
   exposed_via_gateway?: boolean;
+}
+
+export interface BulkToggleMcpToolsPayload {
+  tool_ids: string[];
+  customer_id?: string | null;
+  enabled_for_agent?: boolean;
+  exposed_via_gateway?: boolean;
+}
+
+export interface BulkToggleMcpToolsResponse {
+  server_id: string;
+  updated: number;
+  skipped: number;
 }
 
 export interface McpServerResourceSummary {
@@ -1085,4 +1099,59 @@ export interface TestMcpToolResponse {
   latency_ms: number;
   trace_id: string;
   truncated: boolean;
+}
+
+/* STORY-MCP-004 (Issue #13): Agent-Available External MCP Tools */
+export interface AvailableMcpToolSummary {
+  id: string;
+  server_id: string;
+  server_name: string;
+  server_slug: string;
+  server_scope: McpServerScope;
+  server_health_status: string;
+  name: string;
+  llm_tool_name: string;
+  category?: string | null;
+  description?: string | null;
+  input_schema: Record<string, unknown>;
+  exposed_param_names: string[];
+  schema_hash: string;
+  updated_at?: string | null;
+}
+
+export interface AvailableMcpToolsResponse {
+  items: AvailableMcpToolSummary[];
+  total: number;
+}
+
+export interface McpServerTenantAssignmentSummary {
+  customer_id: string;
+  customer_name: string;
+  customer_domain?: string | null;
+  is_enabled: boolean;
+  auth_mode: McpAuthMode;
+  has_override_secret: boolean;
+  health_status: string;
+  last_error?: string | null;
+  enabled_tools_count: number;
+  total_tools_count: number;
+}
+
+export interface McpServerTenantAssignmentsResponse {
+  server_id: string;
+  server_name: string;
+  global_enabled: boolean;
+  items: McpServerTenantAssignmentSummary[];
+  total: number;
+}
+
+export interface BulkAssignMcpTenantsPayload {
+  assignments: Array<{ customer_id: string; is_enabled: boolean }>;
+  reason?: string | null;
+}
+
+export interface BulkAssignMcpTenantsResponse {
+  server_id: string;
+  updated: number;
+  skipped: Array<{ customer_id: string; reason: string }>;
 }

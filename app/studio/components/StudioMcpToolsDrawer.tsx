@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
@@ -82,6 +83,7 @@ export default function StudioMcpToolsDrawer({
   const [tab, setTab] = useState<'tools' | 'resources'>('tools');
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<ToolFilter>('all');
+  const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [bannerMsg, setBannerMsg] = useState<{ kind: 'ok' | 'err'; text: string; code?: string | null } | null>(null);
   const [lastStages, setLastStages] = useState<McpStageResult[]>(initialStages ?? []);
   const [lastStagesLabel, setLastStagesLabel] = useState<string>(initialStagesLabel ?? '');
@@ -102,6 +104,8 @@ export default function StudioMcpToolsDrawer({
     queryClient.invalidateQueries({ queryKey: [...studioQueries.all(), 'mcp-servers'] });
     queryClient.invalidateQueries({ queryKey: [...studioQueries.all(), 'mcp-server-tools'] });
     queryClient.invalidateQueries({ queryKey: [...studioQueries.all(), 'mcp-server-resources'] });
+    queryClient.invalidateQueries({ queryKey: [...studioQueries.all(), 'mcp-tools-available'] });
+    queryClient.invalidateQueries({ queryKey: [...studioQueries.all(), 'agent-detail'] });
   };
 
   const testConnMutation = useMutation({
@@ -187,6 +191,25 @@ export default function StudioMcpToolsDrawer({
     onError: (err: any) => setBannerMsg({ kind: 'err', text: err?.message || 'Failed to update tool toggle.' }),
   });
 
+  const bulkToggleMutation = useMutation({
+    mutationFn: ({ toolIds, enabled }: { toolIds: string[]; enabled: boolean }) =>
+      api.bulkToggleMcpServerTools(server.id, {
+        tool_ids: toolIds,
+        customer_id: effectiveCustomerId,
+        enabled_for_agent: enabled,
+      }),
+    onSuccess: (res, vars) => {
+      const skippedText = res.skipped > 0 ? ` (${res.skipped} skipped)` : '';
+      setBannerMsg({
+        kind: 'ok',
+        text: `${vars.enabled ? 'Enabled' : 'Disabled'} ${res.updated} tool(s) for Designers${skippedText}.`,
+      });
+      invalidateAll();
+    },
+    onError: (err: any) =>
+      setBannerMsg({ kind: 'err', text: err?.message || 'Failed to bulk update tools.' }),
+  });
+
   const removeStaleMutation = useMutation({
     mutationFn: (toolId: string) => api.deleteStaleMcpTool(server.id, toolId),
     onSuccess: () => {
@@ -244,10 +267,21 @@ export default function StudioMcpToolsDrawer({
     ? server.last_synced_at
     : server.tenant_last_synced_at || server.last_synced_at;
 
+  const categories = useMemo(() => {
+    const set = new Set<string>();
+    for (const t of tools) {
+      if (t.category && t.category.trim()) set.add(t.category.trim());
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [tools]);
+
   const filteredTools = useMemo(() => {
     const q = search.trim().toLowerCase();
     return tools.filter((t) => {
       if (q && !t.name.toLowerCase().includes(q) && !(t.description || '').toLowerCase().includes(q)) {
+        return false;
+      }
+      if (categoryFilter !== 'all' && (t.category || '') !== categoryFilter) {
         return false;
       }
       if (filter === 'agent_on') return t.enabled_for_agent;
@@ -256,7 +290,35 @@ export default function StudioMcpToolsDrawer({
       if (filter === 'stale') return t.is_stale;
       return true;
     });
-  }, [tools, search, filter]);
+  }, [tools, search, filter, categoryFilter]);
+
+  const isTenantOnGenericView = isGeneric && !sysGlobalView;
+  const bulkEnableIds = useMemo(
+    () =>
+      filteredTools
+        .filter((t) => {
+          if (t.is_stale) return false;
+          if (isTenantOnGenericView && !t.global_enabled_for_agent) return false;
+          const currentlyOn = isTenantOnGenericView
+            ? Boolean(t.tenant_enabled_for_agent)
+            : t.global_enabled_for_agent;
+          return !currentlyOn;
+        })
+        .map((t) => t.id),
+    [filteredTools, isTenantOnGenericView],
+  );
+  const bulkDisableIds = useMemo(
+    () =>
+      filteredTools
+        .filter((t) => {
+          if (t.is_stale) return false;
+          return isTenantOnGenericView
+            ? Boolean(t.tenant_enabled_for_agent)
+            : t.global_enabled_for_agent;
+        })
+        .map((t) => t.id),
+    [filteredTools, isTenantOnGenericView],
+  );
 
   const openTester = (tool: McpServerToolSummary) => {
     setTestingTool(tool);
@@ -406,6 +468,12 @@ export default function StudioMcpToolsDrawer({
                   {isGeneric && !isSystemAdmin ? 'Override Creds' : 'Edit Credentials'}
                 </button>
               )}
+            </div>
+          )}
+
+          {sysGlobalView && (
+            <div className="rounded-lg border border-outline-variant/60 bg-surface-container p-2 text-[11px] text-muted-foreground">
+              Global defaults only — tools toggled ON here become eligible for tenants. Assign tenants and enable per-tenant access using the <strong className="text-foreground">Tenants</strong> button on this server.
             </div>
           )}
 
@@ -710,6 +778,7 @@ export default function StudioMcpToolsDrawer({
                 <select
                   value={filter}
                   onChange={(e) => setFilter(e.target.value as ToolFilter)}
+                  aria-label="Filter tools by status"
                   className="px-2.5 py-1.5 rounded-lg border border-outline-variant/60 bg-surface-container text-xs"
                 >
                   <option value="all">Filter: All</option>
@@ -718,7 +787,48 @@ export default function StudioMcpToolsDrawer({
                   <option value="schema_changed">Schema Changed</option>
                   <option value="stale">Missing</option>
                 </select>
+                {categories.length > 0 && (
+                  <select
+                    value={categoryFilter}
+                    onChange={(e) => setCategoryFilter(e.target.value)}
+                    aria-label="Filter tools by category"
+                    className="px-2.5 py-1.5 rounded-lg border border-outline-variant/60 bg-surface-container text-xs"
+                  >
+                    <option value="all">Category: All</option>
+                    {categories.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
+
+              {canManage && filteredTools.length > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                  <span className="text-muted-foreground">
+                    Showing {filteredTools.length} of {tools.length} tools
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={bulkEnableIds.length === 0 || bulkToggleMutation.isPending}
+                      onClick={() => bulkToggleMutation.mutate({ toolIds: bulkEnableIds, enabled: true })}
+                      className="px-2.5 py-1 rounded border border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 font-medium cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      Enable All{bulkEnableIds.length > 0 ? ` (${bulkEnableIds.length})` : ''}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={bulkDisableIds.length === 0 || bulkToggleMutation.isPending}
+                      onClick={() => bulkToggleMutation.mutate({ toolIds: bulkDisableIds, enabled: false })}
+                      className="px-2.5 py-1 rounded border border-outline-variant/60 bg-surface-container hover:bg-surface-container-high text-foreground font-medium cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      Disable All{bulkDisableIds.length > 0 ? ` (${bulkDisableIds.length})` : ''}
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {toolsQuery.isLoading ? (
                 <p className="text-muted-foreground py-6 text-center">Loading tools…</p>
@@ -746,6 +856,11 @@ export default function StudioMcpToolsDrawer({
                           <div className="min-w-0 space-y-0.5">
                             <div className="flex flex-wrap items-center gap-1.5">
                               <span className="font-mono font-semibold text-foreground">{tool.name}</span>
+                              {tool.category && (
+                                <span className="px-1.5 py-0.5 rounded bg-secondary text-foreground text-[10px]">
+                                  {tool.category}
+                                </span>
+                              )}
                               {tool.is_stale && (
                                 <span className="px-1.5 py-0.5 rounded border border-error/40 text-error text-[10px]">
                                   Missing from upstream
@@ -805,9 +920,17 @@ export default function StudioMcpToolsDrawer({
                                   })
                                 }
                               />
-                              <span>Agent</span>
+                              <span>{sysGlobalView ? 'Allow Globally for Designers' : 'Allow for Designers / Agents'}</span>
                               {isTenantOnGeneric && !tool.global_enabled_for_agent && (
                                 <span className="text-[10px] text-muted-foreground">(off globally)</span>
+                              )}
+                              {!tool.is_stale && tool.enabled_for_agent && (
+                                <Link
+                                  href="/studio/agents"
+                                  className="text-[10px] font-medium text-primary hover:underline ml-1"
+                                >
+                                  Use in Agents →
+                                </Link>
                               )}
                             </label>
 
