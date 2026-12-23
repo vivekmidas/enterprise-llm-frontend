@@ -2,20 +2,42 @@
 
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BookOpen, Plug, Wrench } from 'lucide-react';
+import { BookOpen, Plug, Plus, Server, Wrench } from 'lucide-react';
 import { api } from '@/lib/api';
 import { studioQueries } from '@/lib/queries';
 import { useStudio } from '../context/StudioContext';
 import StudioToolMcpModal, { type McpModalTool } from '../components/StudioToolMcpModal';
-import type { ContextResourceSummary, TenantToolSummary } from '@/lib/types/studio';
+import StudioMcpServerDrawer from '../components/StudioMcpServerDrawer';
+import StudioMcpOverrideDrawer from '../components/StudioMcpOverrideDrawer';
+import type {
+  ContextResourceSummary,
+  McpServerScope,
+  McpServerSummary,
+  TenantToolSummary,
+} from '@/lib/types/studio';
 
 export default function StudioMcpPage() {
   const queryClient = useQueryClient();
-  const { selectedCustomerId } = useStudio();
+  const { selectedCustomerId, isSystemAdmin, isTenantAdmin } = useStudio();
+  const canManage = isSystemAdmin || isTenantAdmin;
+
   const [mcpModalTool, setMcpModalTool] = useState<McpModalTool | null>(null);
+  const [scopeFilter, setScopeFilter] = useState<'all' | McpServerScope>('all');
+  const [serverDrawerOpen, setServerDrawerOpen] = useState(false);
+  const [editingServer, setEditingServer] = useState<McpServerSummary | null>(null);
+  const [overrideServer, setOverrideServer] = useState<McpServerSummary | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const toolsQuery = useQuery(studioQueries.v2Tools({ customerId: selectedCustomerId }));
   const resourcesQuery = useQuery(studioQueries.contextResources({ customerId: selectedCustomerId }));
+  const mcpServersQuery = useQuery(
+    studioQueries.mcpServers({ scope: scopeFilter, customerId: selectedCustomerId }),
+  );
+
+  const refreshMcpServers = () => {
+    queryClient.invalidateQueries({ queryKey: [...studioQueries.all(), 'mcp-servers'] });
+    queryClient.invalidateQueries({ queryKey: [...studioQueries.all(), 'overview'] });
+  };
 
   const toggleToolMcp = useMutation({
     mutationFn: (tool: TenantToolSummary) =>
@@ -41,21 +63,67 @@ export default function StudioMcpPage() {
     },
   });
 
+  const toggleExternalServer = useMutation({
+    mutationFn: (srv: McpServerSummary) => {
+      const nextEnabled =
+        isSystemAdmin && srv.scope === 'generic' && (!selectedCustomerId || selectedCustomerId === 'all')
+          ? !srv.is_enabled
+          : srv.scope === 'generic'
+            ? !srv.tenant_enabled
+            : !srv.is_enabled;
+      return api.toggleMcpServer(srv.id, {
+        is_enabled: nextEnabled,
+        customer_id:
+          selectedCustomerId && selectedCustomerId !== 'all' ? selectedCustomerId : undefined,
+      });
+    },
+    onSuccess: () => {
+      setActionError(null);
+      refreshMcpServers();
+    },
+    onError: (err: any) => setActionError(err?.message || 'Failed to update server status.'),
+  });
+
+  const deleteExternalServer = useMutation({
+    mutationFn: (serverId: string) => api.deleteMcpServer(serverId),
+    onSuccess: () => {
+      setActionError(null);
+      refreshMcpServers();
+    },
+    onError: (err: any) => setActionError(err?.message || 'Failed to delete MCP server.'),
+  });
+
   const tools = toolsQuery.data?.items ?? [];
   const resources = resourcesQuery.data?.items ?? [];
+  const externalServers = mcpServersQuery.data?.items ?? [];
   const exposedToolsCount = tools.filter((t) => t.is_mcp_exposed).length;
   const exposedResourcesCount = resources.filter((r) => r.is_mcp_exposed).length;
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-xl font-semibold text-foreground flex items-center gap-2">
-          <Plug className="h-5 w-5 text-primary" />
-          <span>MCP Server Exposure</span>
-        </h1>
-        <p className="text-xs text-muted-foreground mt-1">
-          Dedicated control plane separated from Base Nodes. Manage executable <span className="font-mono">tools/*</span> and read-only <span className="font-mono">resources/*</span> independently.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold text-foreground flex items-center gap-2">
+            <Plug className="h-5 w-5 text-primary" />
+            <span>MCP Server Exposure</span>
+          </h1>
+          <p className="text-xs text-muted-foreground mt-1">
+            Manage external HTTP MCP servers alongside internal <span className="font-mono">tools/*</span> and read-only <span className="font-mono">resources/*</span>.
+          </p>
+        </div>
+        {canManage && (
+          <button
+            type="button"
+            onClick={() => {
+              setEditingServer(null);
+              setServerDrawerOpen(true);
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 cursor-pointer"
+          >
+            <Plus className="h-4 w-4" />
+            Add MCP Server
+          </button>
+        )}
       </div>
 
       <div className="rounded-xl border border-outline-variant/50 bg-surface-container-low p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
@@ -67,6 +135,9 @@ export default function StudioMcpPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           <span className="px-2.5 py-1 rounded-lg border border-outline-variant/60 bg-surface-container font-mono">
+            external ({externalServers.length})
+          </span>
+          <span className="px-2.5 py-1 rounded-lg border border-outline-variant/60 bg-surface-container font-mono">
             tools/* ({exposedToolsCount})
           </span>
           <span className="px-2.5 py-1 rounded-lg border border-outline-variant/60 bg-surface-container font-mono">
@@ -74,6 +145,182 @@ export default function StudioMcpPage() {
           </span>
         </div>
       </div>
+
+      {/* External MCP Servers (EPIC-MCP-001 / STORY-MCP-002 / Issue #11) */}
+      <section className="rounded-xl border border-outline-variant/50 bg-surface-container-low p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+              <Server className="h-4 w-4 text-primary" />
+              External MCP Servers
+            </h2>
+            <p className="text-[11px] text-muted-foreground">
+              Generic servers start disabled (OFF) per tenant until opted in. Secrets are encrypted at rest.
+            </p>
+          </div>
+          <select
+            value={scopeFilter}
+            onChange={(e) => setScopeFilter(e.target.value as 'all' | McpServerScope)}
+            className="px-2.5 py-1.5 rounded-lg border border-outline-variant/60 bg-surface-container text-xs"
+          >
+            <option value="all">Scope: All</option>
+            <option value="generic">Generic (Shared)</option>
+            <option value="tenant">Tenant Scoped</option>
+          </select>
+        </div>
+
+        {actionError && (
+          <div className="rounded-lg border border-error/40 bg-error/10 p-2.5 text-xs text-error">
+            {actionError}
+          </div>
+        )}
+
+        {mcpServersQuery.isLoading ? (
+          <p className="text-xs text-muted-foreground py-4">Loading external MCP servers...</p>
+        ) : externalServers.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-outline-variant/60 p-6 text-center space-y-2 text-xs">
+            <div className="font-semibold text-foreground">No external MCP servers connected yet</div>
+            <p className="text-muted-foreground">
+              Add an external HTTP MCP server so admins can review, configure credentials, and enable it.
+            </p>
+            {canManage && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingServer(null);
+                  setServerDrawerOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground font-semibold hover:opacity-90 cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add MCP Server
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {externalServers.map((srv) => {
+              const isGeneric = srv.scope === 'generic';
+              const sysGlobalView = isSystemAdmin && isGeneric && (!selectedCustomerId || selectedCustomerId === 'all');
+              const isTenantOn = Boolean(srv.tenant_enabled);
+
+              return (
+                <div
+                  key={srv.id}
+                  className="rounded-lg border border-outline-variant/40 bg-surface-container p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs"
+                >
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-semibold text-foreground">{srv.name}</span>
+                      <span className="px-1.5 py-0.5 rounded bg-primary/10 text-primary text-[11px] font-medium">
+                        {isGeneric ? 'Generic' : srv.customer_name || 'Tenant'}
+                      </span>
+                      {srv.disabled_globally ? (
+                        <span className="px-1.5 py-0.5 rounded border border-outline-variant/60 text-muted-foreground text-[11px]">
+                          Disabled globally by System Admin
+                        </span>
+                      ) : srv.effective_enabled ? (
+                        <span className="px-1.5 py-0.5 rounded border border-primary/40 text-primary text-[11px]">
+                          Enabled
+                        </span>
+                      ) : (
+                        <span className="px-1.5 py-0.5 rounded border border-warning/40 text-warning text-[11px]">
+                          {isGeneric ? 'Not Enabled for Tenant' : 'Off'}
+                        </span>
+                      )}
+                      <span className="px-1.5 py-0.5 rounded border border-outline-variant/60 text-muted-foreground text-[11px]">
+                        Health: {srv.tenant_health_status || srv.health_status}
+                      </span>
+                      {srv.auth_mode === 'override' && (
+                        <span className="px-1.5 py-0.5 rounded bg-secondary text-foreground text-[11px]">
+                          Tenant Override
+                        </span>
+                      )}
+                    </div>
+                    <div className="font-mono text-[11px] text-muted-foreground truncate">
+                      {srv.slug} · {srv.endpoint_url}
+                    </div>
+                    {canManage && (
+                      <div className="text-[11px] text-muted-foreground flex flex-wrap gap-3">
+                        <span>
+                          Auth: {srv.auth_type || 'none'}
+                          {srv.has_secret ? ' (secret set)' : ''}
+                        </span>
+                        {isSystemAdmin && isGeneric && srv.opted_in_tenants_count !== null && (
+                          <span>Opted-in tenants: {srv.opted_in_tenants_count}</span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {canManage ? (
+                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                      {isGeneric && !sysGlobalView && (
+                        <button
+                          type="button"
+                          onClick={() => setOverrideServer(srv)}
+                          className="px-2.5 py-1 rounded border border-outline-variant/60 hover:bg-surface-container-high text-[11px] cursor-pointer"
+                        >
+                          Override Creds
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={isGeneric && !isSystemAdmin && srv.disabled_globally}
+                        onClick={() => toggleExternalServer.mutate(srv)}
+                        className={`px-2.5 py-1 rounded border text-[11px] font-medium cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                          (sysGlobalView ? srv.is_enabled : isGeneric ? isTenantOn : srv.is_enabled)
+                            ? 'border-primary/40 bg-primary/10 text-primary'
+                            : 'border-outline-variant/60 text-muted-foreground'
+                        }`}
+                      >
+                        {sysGlobalView
+                          ? srv.is_enabled
+                            ? 'Global: On'
+                            : 'Global: Off'
+                          : isGeneric
+                            ? isTenantOn
+                              ? 'Tenant: On'
+                              : 'Tenant: Off'
+                            : srv.is_enabled
+                              ? 'Enabled'
+                              : 'Off'}
+                      </button>
+                      {(isSystemAdmin || !isGeneric) && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingServer(srv);
+                              setServerDrawerOpen(true);
+                            }}
+                            className="px-2.5 py-1 rounded border border-outline-variant/60 hover:bg-surface-container-high text-[11px] cursor-pointer"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (confirm(`Delete "${srv.name}"? Secrets will be purged immediately.`)) {
+                                deleteExternalServer.mutate(srv.id);
+                              }
+                            }}
+                            className="px-2.5 py-1 rounded border border-error/40 text-error hover:bg-error/10 text-[11px] cursor-pointer"
+                          >
+                            Delete
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  ) : (
+                    <span className="text-[11px] text-muted-foreground shrink-0">Read-only</span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Exposed Tools */}
@@ -190,6 +437,22 @@ export default function StudioMcpPage() {
           onClose={() => setMcpModalTool(null)}
         />
       )}
+
+      <StudioMcpServerDrawer
+        open={serverDrawerOpen}
+        server={editingServer}
+        isSystemAdmin={isSystemAdmin}
+        selectedCustomerId={selectedCustomerId}
+        onClose={() => setServerDrawerOpen(false)}
+        onSaved={refreshMcpServers}
+      />
+
+      <StudioMcpOverrideDrawer
+        server={overrideServer}
+        selectedCustomerId={selectedCustomerId}
+        onClose={() => setOverrideServer(null)}
+        onSaved={refreshMcpServers}
+      />
     </div>
   );
 }
