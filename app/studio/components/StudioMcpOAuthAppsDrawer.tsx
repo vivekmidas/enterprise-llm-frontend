@@ -164,9 +164,9 @@ export default function StudioMcpOAuthAppsDrawer({
       aria-modal="true"
       aria-label="MCP OAuth apps"
     >
-      <div className="fixed inset-0 bg-foreground/40 backdrop-blur-xs" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-lg bg-card text-card-foreground border-l border-border h-full flex flex-col">
-        <div className="px-5 py-4 border-b border-border flex items-center justify-between">
+      <div className="fixed inset-0" onClick={onClose} />
+      <div className="relative z-10 w-full md:w-1/2 bg-card text-card-foreground border-l border-border h-full flex flex-col">
+        <div className="px-6 py-4 border-b border-border flex items-center justify-between">
           <div>
             <h2 className="text-sm font-semibold flex items-center gap-1.5">
               <KeyRound className="h-4 w-4 text-primary" />
@@ -186,7 +186,7 @@ export default function StudioMcpOAuthAppsDrawer({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-5 space-y-4 text-xs">
+        <div className="flex-1 overflow-y-auto p-6 space-y-4 text-xs">
           {error && (
             <div className="rounded-field border border-error/40 bg-error/10 p-2.5 text-error">
               {error}

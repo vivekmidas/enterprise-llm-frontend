@@ -57,7 +57,7 @@ export default function StudioConfigToolsDrawer({
     >
       <div className="flex h-full w-full md:w-1/2 flex-col border-l border-border bg-card shadow-2xl">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
+        <div className="flex items-start justify-between gap-3 border-b border-border px-6 py-4">
           <div className="flex items-start gap-2.5 min-w-0">
             <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-field bg-primary/10 text-primary">
               <Database className="h-4 w-4" />
@@ -109,7 +109,7 @@ export default function StudioConfigToolsDrawer({
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto px-5 py-4">
+        <div className="flex-1 overflow-y-auto px-6 py-5">
           {toolsQuery.isPending ? (
             <div className="space-y-2.5">
               {[1, 2, 3].map((k) => (

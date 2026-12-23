@@ -1159,11 +1159,11 @@ export default function StudioToolsPage() {
           aria-label={`Contract for ${selectedContractTool.label}`}
         >
           <div
-            className="fixed inset-0 bg-foreground/40 backdrop-blur-xs"
+            className="fixed inset-0 bg-scrim backdrop-blur-xs"
             onClick={() => setSelectedContractTool(null)}
           />
           <div className="relative z-10 w-full md:w-1/2 bg-card h-full shadow-2xl flex flex-col border-l border-border">
-            <div className="px-5 py-4 border-b border-border flex items-center justify-between">
+            <div className="px-6 py-4 border-b border-border flex items-center justify-between">
               <div>
                 <h2 className="text-sm font-bold text-foreground">{selectedContractTool.label}</h2>
                 <p className="text-xs font-mono text-muted-foreground">
@@ -1180,7 +1180,7 @@ export default function StudioToolsPage() {
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-5 space-y-5 text-xs">
+            <div className="flex-1 overflow-y-auto p-6 space-y-5 text-xs">
               <div>
                 <div className="font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
                   Exposed Parameters
@@ -1232,10 +1232,10 @@ export default function StudioToolsPage() {
           aria-label={`Delete ${deleteConfirmTool.name}`}
         >
           <div
-            className="fixed inset-0 bg-foreground/40 backdrop-blur-xs"
+            className="fixed inset-0 bg-scrim backdrop-blur-xs"
             onClick={() => setDeleteConfirmTool(null)}
           />
-          <div className="relative z-10 w-full max-w-md bg-card text-card-foreground rounded-card border border-border p-5 shadow-2xl space-y-4">
+          <div className="relative z-10 w-full max-w-md bg-card text-card-foreground rounded-card border border-border p-6 shadow-2xl space-y-4">
             <h3 className="text-base font-bold text-foreground">
               Delete &ldquo;{deleteConfirmTool.name}&rdquo;?
             </h3>

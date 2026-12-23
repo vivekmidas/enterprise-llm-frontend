@@ -510,7 +510,7 @@ export default function StudioApprovalsPage() {
             if (e.target === e.currentTarget) setSelectedAction(null);
           }}
         >
-          <div className="flex h-full w-full md:w-1/2 flex-col border-l border-border bg-card p-5 shadow-2xl gap-4 overflow-y-auto">
+          <div className="flex h-full w-full md:w-1/2 flex-col border-l border-border bg-card p-6 shadow-2xl gap-4 overflow-y-auto">
             <div className="flex items-center justify-between border-b border-border pb-3">
               <div>
                 <div className="flex items-center gap-2">

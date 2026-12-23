@@ -160,8 +160,8 @@ export default function StudioContextResourceDrawer({
       aria-modal="true"
       aria-label={isEdit ? 'Edit context resource' : 'New context resource'}
     >
-      <div className="w-full max-w-lg bg-surface-container-low border-l border-outline-variant/60 shadow-2xl h-full flex flex-col">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-outline-variant/40">
+      <div className="w-full md:w-1/2 bg-surface-container-low border-l border-outline-variant/60 shadow-2xl h-full flex flex-col">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-outline-variant/40">
           <div>
             <p className="text-xs font-mono uppercase tracking-wide text-muted-foreground">
               {isEdit ? 'Edit Context Resource' : 'New Context Resource'}
@@ -180,7 +180,7 @@ export default function StudioContextResourceDrawer({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4 text-sm">
+        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4 text-sm">
           {errorMsg && (
             <div className="rounded-field border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive ">
               {errorMsg}
@@ -356,7 +356,7 @@ export default function StudioContextResourceDrawer({
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-outline-variant/40 bg-surface-container-low">
+        <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-outline-variant/40 bg-surface-container-low">
           <button
             type="button"
             onClick={onClose}

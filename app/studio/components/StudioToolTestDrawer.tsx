@@ -174,11 +174,11 @@ export default function StudioToolTestDrawer({ target, onClose }: StudioToolTest
       aria-modal="true"
       aria-label={`Test Tool ${target.title}`}
     >
-      <div className="fixed inset-0 bg-foreground/40 backdrop-blur-xs" onClick={onClose} />
+      <div className="fixed inset-0 bg-scrim backdrop-blur-xs" onClick={onClose} />
 
       <div className="relative z-10 w-full md:w-1/2 bg-card text-card-foreground h-full shadow-2xl flex flex-col border-l border-border">
         {/* Drawer Header */}
-        <div className="px-5 py-4 border-b border-border flex items-center justify-between gap-3 shrink-0">
+        <div className="px-6 py-4 border-b border-border flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="p-2 rounded-card bg-primary/10 text-primary shrink-0">
               <Wrench className="h-4 w-4" aria-hidden="true" />
@@ -201,7 +201,7 @@ export default function StudioToolTestDrawer({ target, onClose }: StudioToolTest
         </div>
 
         {!target.canTest && (
-          <div className="mx-5 mt-4 p-3 rounded-card bg-warning-container text-on-warning-container border border-border text-xs flex items-start gap-2 shrink-0">
+          <div className="mx-6 mt-4 p-3 rounded-card bg-warning-container text-on-warning-container border border-border text-xs flex items-start gap-2 shrink-0">
             <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
             <span>
               {target.disabledReason ||
@@ -211,7 +211,7 @@ export default function StudioToolTestDrawer({ target, onClose }: StudioToolTest
         )}
 
         {/* Body: Formatted Input JSON & Output Status/JSON */}
-        <div className="flex-1 min-h-0 overflow-y-auto p-5 flex flex-col gap-5">
+        <div className="flex-1 min-h-0 overflow-y-auto p-6 flex flex-col gap-5">
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-2">
               <label
@@ -341,7 +341,7 @@ export default function StudioToolTestDrawer({ target, onClose }: StudioToolTest
         </div>
 
         {/* Sticky Footer */}
-        <div className="px-5 py-4 border-t border-border bg-card shrink-0">
+        <div className="px-6 py-4 border-t border-border bg-card shrink-0">
           <button
             type="button"
             disabled={!target.canTest || testMutation.isPending}

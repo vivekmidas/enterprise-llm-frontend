@@ -1113,7 +1113,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
             if (e.target === e.currentTarget) setPickerOpen(false);
           }}
         >
-          <div className="flex h-full w-full md:w-1/2 flex-col border-l border-border bg-card p-5 shadow-2xl space-y-4 overflow-y-auto">
+          <div className="flex h-full w-full md:w-1/2 flex-col border-l border-border bg-card p-6 shadow-2xl space-y-4 overflow-y-auto">
             <div className="flex items-center justify-between border-b border-border pb-3">
               <div>
                 <h3 className="text-sm font-semibold text-foreground">Attach Tools &amp; External MCP</h3>
@@ -1325,7 +1325,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
             if (e.target === e.currentTarget) setResourcePickerOpen(false);
           }}
         >
-          <div className="w-full max-w-lg rounded-card border border-border bg-card p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+          <div className="w-full max-w-lg rounded-card border border-border bg-card p-6 space-y-4 max-h-[80vh] overflow-y-auto">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-semibold text-foreground">Attach Context Resource</h3>
@@ -1383,7 +1383,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
             if (e.target === e.currentTarget) setPinModalIdx(null);
           }}
         >
-          <div className="w-full max-w-sm rounded-card border border-border bg-card p-5 space-y-3 text-xs shadow-xl">
+          <div className="w-full max-w-sm rounded-card border border-border bg-card p-6 space-y-3 text-xs shadow-xl">
             <h3 className="text-sm font-semibold text-foreground">Pin Parameter (Hide from LLM)</h3>
             <p className="text-muted-foreground">
               Pinned parameters are injected by the runtime and stripped from the LLM tool schema so the model cannot spoof them.

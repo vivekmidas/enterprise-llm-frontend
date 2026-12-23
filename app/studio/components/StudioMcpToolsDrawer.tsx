@@ -346,9 +346,9 @@ export default function StudioMcpToolsDrawer({
       aria-modal="true"
       aria-label={`Tools for ${server?.name ?? 'MCP server'}`}
     >
-      <div className="w-full max-w-3xl h-full bg-surface-container-low border-l border-outline-variant/60 flex flex-col shadow-2xl">
+      <div className="w-full md:w-1/2 h-full bg-surface-container-low border-l border-outline-variant/60 flex flex-col shadow-2xl">
         {/* Header */}
-        <div className="p-4 border-b border-outline-variant/50 space-y-2">
+        <div className="px-6 py-4 border-b border-outline-variant/50 space-y-2">
           <div className="flex items-start justify-between gap-3">
             <div className="space-y-1 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
@@ -536,7 +536,7 @@ export default function StudioMcpToolsDrawer({
         </div>
 
         {/* Tabs */}
-        <div className="px-4 pt-2 border-b border-outline-variant/50 flex items-center gap-4 text-xs">
+        <div className="px-6 pt-2 border-b border-outline-variant/50 flex items-center gap-4 text-xs">
           <button
             type="button"
             onClick={() => {
@@ -564,7 +564,7 @@ export default function StudioMcpToolsDrawer({
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
+        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4 text-xs">
           {tab === 'tools' && testingTool ? (
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">

@@ -101,9 +101,9 @@ export default function StudioMcpTenantsDrawer({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-2xl h-full bg-surface-container-low border-l border-outline-variant/60 flex flex-col shadow-2xl">
+      <div className="w-full md:w-1/2 h-full bg-surface-container-low border-l border-outline-variant/60 flex flex-col shadow-2xl">
         {/* Header */}
-        <div className="p-4 border-b border-outline-variant/50 flex items-start justify-between gap-3">
+        <div className="px-6 py-4 border-b border-outline-variant/50 flex items-start justify-between gap-3">
           <div className="space-y-1 min-w-0">
             <div className="flex items-center gap-2">
               <Building2 className="h-4 w-4 text-primary shrink-0" />
@@ -131,7 +131,7 @@ export default function StudioMcpTenantsDrawer({
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
+        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4 text-xs">
           {banner && (
             <div
               className={`rounded-field border p-2.5 text-xs flex items-start gap-2 ${
@@ -236,7 +236,7 @@ export default function StudioMcpTenantsDrawer({
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-outline-variant/50 space-y-2.5 text-xs">
+        <div className="px-6 py-4 border-t border-outline-variant/50 space-y-2.5 text-xs">
           {changedAssignments.length > 0 && (
             <div className="space-y-1">
               <label className="text-xs font-medium text-foreground">

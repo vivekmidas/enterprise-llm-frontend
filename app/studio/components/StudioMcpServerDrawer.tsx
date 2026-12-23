@@ -232,12 +232,12 @@ export default function StudioMcpServerDrawer({
       aria-modal="true"
       aria-label={isEdit ? 'Edit MCP server' : 'Connect MCP server'}
     >
-      <div className="fixed inset-0 bg-foreground/40 backdrop-blur-xs" onClick={onClose} />
+      <div className="fixed inset-0" onClick={onClose} />
       <form
         onSubmit={handleSubmit}
-        className="relative z-10 w-full max-w-md bg-card text-card-foreground border-l border-border h-full flex flex-col"
+        className="relative z-10 w-full md:w-1/2 bg-card text-card-foreground border-l border-border h-full flex flex-col"
       >
-        <div className="px-5 py-4 border-b border-border flex items-center justify-between">
+        <div className="px-6 py-4 border-b border-border flex items-center justify-between">
           <div>
             <h2 className="text-sm font-semibold">{isEdit ? `Edit ${server?.name}` : 'Add External MCP Server'}</h2>
             <p className="text-xs text-muted-foreground">Remote HTTP MCP server (HTTPS required with auth)</p>
@@ -252,7 +252,7 @@ export default function StudioMcpServerDrawer({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-5 space-y-3.5 text-xs">
+        <div className="flex-1 overflow-y-auto p-6 space-y-4 text-xs">
           {error && (
             <div className="rounded-field border border-error/40 bg-error/10 p-2.5 text-error">
               {error}
@@ -468,7 +468,7 @@ export default function StudioMcpServerDrawer({
           </label>
         </div>
 
-        <div className="px-5 py-3.5 border-t border-border flex items-center justify-end gap-2 text-xs">
+        <div className="px-6 py-4 border-t border-border flex items-center justify-end gap-2 text-xs">
           <button
             type="button"
             onClick={onClose}
