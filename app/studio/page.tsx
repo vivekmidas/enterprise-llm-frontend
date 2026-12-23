@@ -131,7 +131,7 @@ export default function StudioOverviewPage() {
       {/* Page Title */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <h1 className="type-headline-small text-on-surface font-normal">Studio Control Panel</h1>
+          <h1 className="type-headline-small text-foreground">Studio Control Panel</h1>
           <p className="text-sm text-muted-foreground mt-0.5">
             Create, run, govern, and profile your Autonomous Agents, Workflows, and Tools.
           </p>
@@ -325,7 +325,7 @@ export default function StudioOverviewPage() {
                       className={`h-8 w-8 rounded-field flex items-center justify-center shrink-0 ${
                         asset.asset_type === 'agent'
                           ? 'bg-primary/10 text-primary'
-                          : 'bg-cyan-100 text-cyan-700'
+                          : 'bg-info-container text-on-info-container'
                       }`}
                     >
                       {asset.asset_type === 'agent' ? (
@@ -351,11 +351,11 @@ export default function StudioOverviewPage() {
                     type="button"
                     onClick={() => pinMutation.mutate(asset)}
                     aria-label={asset.is_pinned ? `Unpin ${asset.name}` : `Pin ${asset.name}`}
-                    className={`p-1 rounded-field transition-colors cursor-pointer ${
+                    className={`inline-flex h-9 w-9 items-center justify-center rounded-field transition-colors cursor-pointer ${
                       asset.is_pinned ? 'text-warning' : 'text-outline hover:text-warning'
                     }`}
                   >
-                    <Star className={`h-4 w-4 ${asset.is_pinned ? 'fill-amber-400' : ''}`} />
+                    <Star className={`h-4 w-4 ${asset.is_pinned ? 'fill-warning' : ''}`} />
                   </button>
                 </div>
 
@@ -424,15 +424,27 @@ export default function StudioOverviewPage() {
               <table className="w-full text-left text-xs">
                 <thead className="bg-surface-container border-b border-outline-variant text-muted-foreground uppercase tracking-wider">
                   <tr>
-                    <th className="px-4 py-3 font-semibold">Status</th>
-                    <th className="px-4 py-3 font-semibold">Asset</th>
-                    <th className="px-4 py-3 font-semibold hidden sm:table-cell">Source</th>
-                    <th className="px-4 py-3 font-semibold">Latency</th>
-                    <th className="px-4 py-3 font-semibold hidden md:table-cell">Ran At</th>
-                    <th className="px-4 py-3 font-semibold text-right">Actions</th>
+                    <th scope="col" className="px-4 py-3 font-semibold">
+                      Status
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-semibold">
+                      Asset
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-semibold hidden sm:table-cell">
+                      Source
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-semibold">
+                      Latency
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-semibold hidden md:table-cell">
+                      Ran At
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-semibold text-right">
+                      Actions
+                    </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-outline-variant">
                   {data!.recent_runs.map((run) => {
                     // Disable Stop/Replay with explanatory tooltip when a non-admin views another user's run
                     const isOwnRun =
@@ -513,7 +525,7 @@ export default function StudioOverviewPage() {
                                   type="button"
                                   disabled={!canControlRun || stopMutation.isPending}
                                   onClick={() => stopMutation.mutate(run.trace_id)}
-                                  className="inline-flex items-center gap-1 px-2 py-1 rounded-field border border-rose-200 text-rose-600 font-semibold hover:bg-rose-50 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                                  className="inline-flex items-center gap-1 px-2 py-1 rounded-field border border-destructive/30 text-destructive font-semibold hover:bg-error-container disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
                                   title={stopTooltip}
                                 >
                                   <Square className="h-3 w-3" /> Stop

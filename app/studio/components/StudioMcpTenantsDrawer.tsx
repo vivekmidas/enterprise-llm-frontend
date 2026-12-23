@@ -6,6 +6,7 @@ import { Building2, CheckCircle2, Loader2, Search, Wrench, X } from 'lucide-reac
 import { api } from '@/lib/api';
 import { studioQueries } from '@/lib/queries';
 import type { McpServerSummary } from '@/lib/types/studio';
+import { useModalFocus } from './useModalFocus';
 
 interface StudioMcpTenantsDrawerProps {
   server: McpServerSummary | null;
@@ -18,6 +19,7 @@ export default function StudioMcpTenantsDrawer({
   onClose,
   onManageTools,
 }: StudioMcpTenantsDrawerProps) {
+  const dialogRef = useModalFocus<HTMLDivElement>(Boolean(server), onClose);
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [draftEnabled, setDraftEnabled] = useState<Record<string, boolean>>({});
@@ -90,7 +92,11 @@ export default function StudioMcpTenantsDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[1px]"
+      ref={dialogRef}
+      className="fixed inset-0 z-50 flex justify-end bg-scrim backdrop-blur-[1px]"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Tenant access for ${server.name}`}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -109,7 +115,7 @@ export default function StudioMcpTenantsDrawer({
               Enable this generic MCP server for one or more tenants, then manage per-tenant tools for Designers.
             </p>
             {!server.is_enabled && (
-              <p className="text-[11px] text-warning">
+              <p className="text-xs text-warning">
                 Note: Server is currently Global: Off. Tenant assignments are saved and activate when Global is turned On.
               </p>
             )}
@@ -117,7 +123,7 @@ export default function StudioMcpTenantsDrawer({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-surface-container text-muted-foreground cursor-pointer"
+            className="p-1.5 rounded-field hover:bg-surface-container text-muted-foreground cursor-pointer"
             aria-label="Close tenants drawer"
           >
             <X className="h-4 w-4" />
@@ -128,7 +134,7 @@ export default function StudioMcpTenantsDrawer({
         <div className="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
           {banner && (
             <div
-              className={`rounded-lg border p-2.5 text-[11px] flex items-start gap-2 ${
+              className={`rounded-field border p-2.5 text-xs flex items-start gap-2 ${
                 banner.kind === 'ok'
                   ? 'border-primary/40 bg-primary/10 text-primary'
                   : 'border-error/40 bg-error/10 text-error'
@@ -146,7 +152,7 @@ export default function StudioMcpTenantsDrawer({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search tenants by name or domain..."
-              className="w-full pl-8 pr-2.5 py-1.5 rounded-lg border border-outline-variant/60 bg-surface-container text-xs"
+              className="w-full pl-8 pr-2.5 py-1.5 rounded-field border border-outline-variant/60 bg-surface-container text-xs"
             />
           </div>
 
@@ -157,7 +163,7 @@ export default function StudioMcpTenantsDrawer({
               {(tenantsQuery.error as any)?.message || 'Failed to load tenants.'}
             </p>
           ) : filtered.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-outline-variant/60 p-6 text-center text-muted-foreground">
+            <div className="rounded-card border border-dashed border-outline-variant/60 p-6 text-center text-muted-foreground">
               No matching tenants found.
             </div>
           ) : (
@@ -168,7 +174,7 @@ export default function StudioMcpTenantsDrawer({
                 return (
                   <div
                     key={t.customer_id}
-                    className="rounded-lg border border-outline-variant/50 bg-surface-container p-3 flex flex-wrap items-center justify-between gap-2"
+                    className="rounded-field border border-outline-variant/50 bg-surface-container p-3 flex flex-wrap items-center justify-between gap-2"
                   >
                     <label className="flex items-start gap-2.5 min-w-0 flex-1 cursor-pointer">
                       <input
@@ -186,26 +192,26 @@ export default function StudioMcpTenantsDrawer({
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="font-semibold text-foreground">{t.customer_name}</span>
                           {t.is_enabled ? (
-                            <span className="px-1.5 py-0.5 rounded border border-primary/40 bg-primary/10 text-primary text-[10px]">
+                            <span className="px-1.5 py-0.5 rounded border border-primary/40 bg-primary/10 text-primary text-xs">
                               Assigned
                             </span>
                           ) : (
-                            <span className="px-1.5 py-0.5 rounded border border-outline-variant/60 text-muted-foreground text-[10px]">
+                            <span className="px-1.5 py-0.5 rounded border border-outline-variant/60 text-muted-foreground text-xs">
                               Not assigned
                             </span>
                           )}
                           {hasError && (
-                            <span className="px-1.5 py-0.5 rounded border border-error/40 bg-error/10 text-error text-[10px]">
+                            <span className="px-1.5 py-0.5 rounded border border-error/40 bg-error/10 text-error text-xs">
                               Health: error
                             </span>
                           )}
                           {t.auth_mode === 'override' && (
-                            <span className="px-1.5 py-0.5 rounded bg-secondary text-foreground text-[10px]">
+                            <span className="px-1.5 py-0.5 rounded bg-secondary text-foreground text-xs">
                               Override Auth
                             </span>
                           )}
                         </div>
-                        <div className="text-[11px] text-muted-foreground flex flex-wrap gap-3">
+                        <div className="text-xs text-muted-foreground flex flex-wrap gap-3">
                           {t.customer_domain && <span>{t.customer_domain}</span>}
                           <span>
                             Tools for Designers: {t.enabled_tools_count}/{t.total_tools_count}
@@ -217,7 +223,7 @@ export default function StudioMcpTenantsDrawer({
                     <button
                       type="button"
                       onClick={() => onManageTools(t.customer_id)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-outline-variant/60 hover:bg-surface-container-high text-[11px] font-medium shrink-0 cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-outline-variant/60 hover:bg-surface-container-high text-xs font-medium shrink-0 cursor-pointer"
                     >
                       <Wrench className="h-3 w-3" />
                       Manage Tools
@@ -233,7 +239,7 @@ export default function StudioMcpTenantsDrawer({
         <div className="p-4 border-t border-outline-variant/50 space-y-2.5 text-xs">
           {changedAssignments.length > 0 && (
             <div className="space-y-1">
-              <label className="text-[11px] font-medium text-foreground">
+              <label className="text-xs font-medium text-foreground">
                 Audit Reason {enablingAny ? '(required when enabling tenants)' : '(optional)'}
               </label>
               <input
@@ -241,19 +247,19 @@ export default function StudioMcpTenantsDrawer({
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 placeholder="e.g., Approved rollout for Acme Corp support team"
-                className="w-full px-2.5 py-1.5 rounded-lg border border-outline-variant/60 bg-surface-container text-xs"
+                className="w-full px-2.5 py-1.5 rounded-field border border-outline-variant/60 bg-surface-container text-xs"
               />
             </div>
           )}
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               {changedAssignments.length} pending change{changedAssignments.length === 1 ? '' : 's'}
             </span>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={onClose}
-                className="px-3 py-1.5 rounded-lg border border-outline-variant/60 hover:bg-surface-container text-xs cursor-pointer"
+                className="px-3 py-1.5 rounded-field border border-outline-variant/60 hover:bg-surface-container text-xs cursor-pointer"
               >
                 Close
               </button>
@@ -265,7 +271,7 @@ export default function StudioMcpTenantsDrawer({
                   saveMutation.isPending
                 }
                 onClick={() => saveMutation.mutate()}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 disabled:opacity-40 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-field bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 disabled:opacity-40 cursor-pointer"
               >
                 {saveMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 Save Assignments

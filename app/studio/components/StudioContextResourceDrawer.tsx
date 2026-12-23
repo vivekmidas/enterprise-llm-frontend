@@ -11,6 +11,7 @@ import type {
   ContextResourceMimeType,
   ContextResourceSourceType,
 } from '@/lib/types/studio';
+import { useModalFocus } from './useModalFocus';
 
 interface StudioContextResourceDrawerProps {
   open: boolean;
@@ -27,6 +28,7 @@ export default function StudioContextResourceDrawer({
   editResourceId,
   onSaved,
 }: StudioContextResourceDrawerProps) {
+  const dialogRef = useModalFocus<HTMLDivElement>(open, onClose);
   const queryClient = useQueryClient();
   const isEdit = Boolean(editResourceId);
 
@@ -151,11 +153,17 @@ export default function StudioContextResourceDrawer({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[1px]" role="dialog" aria-modal="true">
+    <div
+      ref={dialogRef}
+      className="fixed inset-0 z-50 flex justify-end bg-scrim backdrop-blur-[1px]"
+      role="dialog"
+      aria-modal="true"
+      aria-label={isEdit ? 'Edit context resource' : 'New context resource'}
+    >
       <div className="w-full max-w-lg bg-surface-container-low border-l border-outline-variant/60 shadow-2xl h-full flex flex-col">
         <div className="flex items-center justify-between px-5 py-4 border-b border-outline-variant/40">
           <div>
-            <p className="text-[11px] font-mono uppercase tracking-wide text-muted-foreground">
+            <p className="text-xs font-mono uppercase tracking-wide text-muted-foreground">
               {isEdit ? 'Edit Context Resource' : 'New Context Resource'}
             </p>
             <h2 className="text-base font-semibold text-foreground">
@@ -165,7 +173,7 @@ export default function StudioContextResourceDrawer({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-muted-foreground hover:bg-surface-container-high hover:text-foreground"
+            className="p-1.5 rounded-field text-muted-foreground hover:bg-surface-container-high hover:text-foreground"
             aria-label="Close resource drawer"
           >
             <X className="h-4 w-4" />
@@ -174,7 +182,7 @@ export default function StudioContextResourceDrawer({
 
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4 text-sm">
           {errorMsg && (
-            <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-700 dark:text-red-300">
+            <div className="rounded-field border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive ">
               {errorMsg}
             </div>
           )}
@@ -194,7 +202,7 @@ export default function StudioContextResourceDrawer({
                     <button
                       type="button"
                       onClick={() => setSourceType('STATIC_DOC')}
-                      className={`flex items-center gap-2 px-3 py-2.5 rounded-lg border text-xs font-medium transition ${
+                      className={`flex items-center gap-2 px-3 py-2.5 rounded-field border text-xs font-medium transition ${
                         sourceType === 'STATIC_DOC'
                           ? 'border-primary bg-primary/10 text-primary'
                           : 'border-outline-variant/60 bg-surface-container text-muted-foreground hover:text-foreground'
@@ -206,7 +214,7 @@ export default function StudioContextResourceDrawer({
                     <button
                       type="button"
                       onClick={() => setSourceType('KNOWLEDGE_BASE')}
-                      className={`flex items-center gap-2 px-3 py-2.5 rounded-lg border text-xs font-medium transition ${
+                      className={`flex items-center gap-2 px-3 py-2.5 rounded-field border text-xs font-medium transition ${
                         sourceType === 'KNOWLEDGE_BASE'
                           ? 'border-primary bg-primary/10 text-primary'
                           : 'border-outline-variant/60 bg-surface-container text-muted-foreground hover:text-foreground'
@@ -229,7 +237,7 @@ export default function StudioContextResourceDrawer({
                       if (!slugTouched && !isEdit) setSlug(slugify(e.target.value));
                     }}
                     placeholder="Refund Policy 2026"
-                    className="w-full rounded-lg border border-outline-variant/60 bg-surface-container px-3 py-2 text-xs text-foreground"
+                    className="w-full rounded-field border border-outline-variant/60 bg-surface-container px-3 py-2 text-xs text-foreground"
                   />
                 </div>
                 <div>
@@ -242,7 +250,7 @@ export default function StudioContextResourceDrawer({
                       setSlug(e.target.value);
                     }}
                     placeholder="refund_policy"
-                    className="w-full rounded-lg border border-outline-variant/60 bg-surface-container px-3 py-2 text-xs font-mono text-foreground disabled:opacity-60"
+                    className="w-full rounded-field border border-outline-variant/60 bg-surface-container px-3 py-2 text-xs font-mono text-foreground disabled:opacity-60"
                   />
                 </div>
               </div>
@@ -258,7 +266,7 @@ export default function StudioContextResourceDrawer({
                     setUri(e.target.value);
                   }}
                   placeholder={sourceType === 'KNOWLEDGE_BASE' ? 'kb://support-runbooks' : 'doc://refund-policy'}
-                  className="w-full rounded-lg border border-outline-variant/60 bg-surface-container px-3 py-2 text-xs font-mono text-primary"
+                  className="w-full rounded-field border border-outline-variant/60 bg-surface-container px-3 py-2 text-xs font-mono text-primary"
                 />
               </div>
 
@@ -268,7 +276,7 @@ export default function StudioContextResourceDrawer({
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="When and why the host/agent should attach this context"
-                  className="w-full rounded-lg border border-outline-variant/60 bg-surface-container px-3 py-2 text-xs text-foreground"
+                  className="w-full rounded-field border border-outline-variant/60 bg-surface-container px-3 py-2 text-xs text-foreground"
                 />
               </div>
 
@@ -279,7 +287,7 @@ export default function StudioContextResourceDrawer({
                     <select
                       value={mimeType}
                       onChange={(e) => setMimeType(e.target.value as ContextResourceMimeType)}
-                      className="w-full rounded-lg border border-outline-variant/60 bg-surface-container px-3 py-2 text-xs font-mono text-foreground"
+                      className="w-full rounded-field border border-outline-variant/60 bg-surface-container px-3 py-2 text-xs font-mono text-foreground"
                     >
                       <option value="text/markdown">text/markdown</option>
                       <option value="text/plain">text/plain</option>
@@ -293,7 +301,7 @@ export default function StudioContextResourceDrawer({
                       value={content}
                       onChange={(e) => setContent(e.target.value)}
                       placeholder="# Policy\nWrite stable reference context here..."
-                      className="w-full rounded-lg border border-outline-variant/60 bg-surface-container px-3 py-2 text-xs font-mono text-foreground"
+                      className="w-full rounded-field border border-outline-variant/60 bg-surface-container px-3 py-2 text-xs font-mono text-foreground"
                     />
                   </div>
                 </>
@@ -303,7 +311,7 @@ export default function StudioContextResourceDrawer({
                   <select
                     value={kbId}
                     onChange={(e) => setKbId(e.target.value)}
-                    className="w-full rounded-lg border border-outline-variant/60 bg-surface-container px-3 py-2 text-xs text-foreground"
+                    className="w-full rounded-field border border-outline-variant/60 bg-surface-container px-3 py-2 text-xs text-foreground"
                   >
                     <option value="">Select a Knowledge Base...</option>
                     {(kbQuery.data?.items || []).map((kb) => (
@@ -313,12 +321,12 @@ export default function StudioContextResourceDrawer({
                     ))}
                   </select>
                   {kbQuery.isLoading && (
-                    <p className="text-[11px] text-muted-foreground mt-1">Loading knowledge bases...</p>
+                    <p className="text-xs text-muted-foreground mt-1">Loading knowledge bases...</p>
                   )}
                 </div>
               )}
 
-              <div className="rounded-lg border border-outline-variant/50 bg-surface-container p-3 space-y-2.5 text-xs">
+              <div className="rounded-field border border-outline-variant/50 bg-surface-container p-3 space-y-2.5 text-xs">
                 <label className="flex items-center justify-between gap-2 cursor-pointer">
                   <span>
                     <span className="font-medium text-foreground block">Expose via MCP Server</span>
@@ -352,7 +360,7 @@ export default function StudioContextResourceDrawer({
           <button
             type="button"
             onClick={onClose}
-            className="px-3 py-1.5 rounded-lg border border-outline-variant/60 text-xs font-medium text-muted-foreground hover:text-foreground"
+            className="px-3 py-1.5 rounded-field border border-outline-variant/60 text-xs font-medium text-muted-foreground hover:text-foreground"
           >
             Cancel
           </button>
@@ -360,7 +368,7 @@ export default function StudioContextResourceDrawer({
             type="button"
             onClick={() => saveMutation.mutate()}
             disabled={saveMutation.isPending}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-primary text-on-primary text-xs font-medium hover:opacity-90 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-field bg-primary text-on-primary text-xs font-medium hover:opacity-90 disabled:opacity-50"
           >
             {saveMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
             {isEdit ? 'Save Changes' : 'Create Resource'}

@@ -451,12 +451,12 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
             <div className="flex items-center gap-3">
               <Link
                 href="/studio/agents"
-                className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+                className="inline-flex items-center gap-1 rounded-field border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
               >
                 <ArrowLeft className="h-3.5 w-3.5" /> Agents
               </Link>
               <div className="flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <span className="flex h-8 w-8 items-center justify-center rounded-field bg-primary/10 text-primary">
                   <Bot className="h-4 w-4" />
                 </span>
                 <div>
@@ -472,7 +472,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
 
             <div className="flex items-center gap-2">
               {saveNotice && (
-                <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-success ">
                   <CheckCircle2 className="h-3.5 w-3.5" /> {saveNotice}
                 </span>
               )}
@@ -480,7 +480,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                 type="button"
                 disabled={!name.trim() || saveMutation.isPending}
                 onClick={() => saveMutation.mutate()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-card bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 cursor-pointer"
               >
                 {saveMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
                 Save Agent
@@ -489,13 +489,13 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
           </div>
 
           {errorMsg && (
-            <div className="shrink-0 rounded-xl border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-xs text-destructive">
+            <div className="shrink-0 rounded-card border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-xs text-destructive">
               {errorMsg}
             </div>
           )}
 
           {/* Details Section: full remaining height, scrolls internally when needed */}
-          <div className="flex-1 min-h-0 lg:overflow-y-auto space-y-5 rounded-2xl border border-border bg-card p-5">
+          <div className="flex-1 min-h-0 lg:overflow-y-auto space-y-5 rounded-card border border-border bg-card p-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">Agent Name *</label>
@@ -503,7 +503,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Support Triage Agent"
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground"
+                className="w-full rounded-field border border-border bg-background px-3 py-2 text-xs text-foreground"
               />
             </div>
             <div className="space-y-1">
@@ -511,7 +511,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
               <select
                 value={modelProfileId}
                 onChange={(e) => setModelProfileId(e.target.value)}
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground"
+                className="w-full rounded-field border border-border bg-background px-3 py-2 text-xs text-foreground"
               >
                 <option value="">Select approved Model Profile…</option>
                 {llmProfiles.map((p) => (
@@ -529,7 +529,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Short summary shown in Studio & DAG Palette"
-              className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground"
+              className="w-full rounded-field border border-border bg-background px-3 py-2 text-xs text-foreground"
             />
           </div>
 
@@ -545,7 +545,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                       setPreviousInstructions(null);
                       setAiDraftNotice(null);
                     }}
-                    className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-[11px] font-medium text-muted-foreground hover:text-foreground cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer"
                   >
                     <Undo2 className="h-3 w-3" /> Undo AI Draft
                   </button>
@@ -553,7 +553,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                 <button
                   type="button"
                   onClick={() => setAiDraftOpen((prev) => !prev)}
-                  className="inline-flex items-center gap-1 rounded-md border border-primary/40 bg-primary/5 px-2.5 py-1 text-[11px] font-semibold text-primary hover:bg-primary/10 cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-md border border-primary/40 bg-primary/5 px-2.5 py-1 text-xs font-semibold text-primary hover:bg-primary/10 cursor-pointer"
                 >
                   <Sparkles className="h-3 w-3" />
                   {instructions.trim() ? 'Refine with AI' : 'Draft with AI'}
@@ -562,7 +562,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
             </div>
 
             {aiDraftOpen && (
-              <div className="rounded-xl border border-primary/30 bg-primary/5 p-2.5 space-y-2">
+              <div className="rounded-card border border-primary/30 bg-primary/5 p-2.5 space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <input
                     value={aiGoalPrompt}
@@ -578,13 +578,13 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                         ? "Optional refinement (e.g. 'be stricter about verifying tickets before emailing')…"
                         : "Optional goal (e.g. 'triage support tickets and escalate P1s to Slack')…"
                     }
-                    className="flex-1 min-w-[200px] rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs text-foreground"
+                    className="flex-1 min-w-[200px] rounded-field border border-border bg-background px-2.5 py-1.5 text-xs text-foreground"
                   />
                   <button
                     type="button"
                     disabled={draftInstructionsMutation.isPending}
                     onClick={() => draftInstructionsMutation.mutate()}
-                    className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-field bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 cursor-pointer"
                   >
                     {draftInstructionsMutation.isPending ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -594,14 +594,14 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                     {instructions.trim() ? 'Refine' : 'Generate'}
                   </button>
                 </div>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Uses the selected Model Profile and your {bindings.length} attached tool{bindings.length === 1 ? '' : 's'} to write tailored instructions.
                 </p>
               </div>
             )}
 
             {aiDraftNotice && (
-              <div className="text-[11px] text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+              <div className="text-xs text-success flex items-center gap-1">
                 <CheckCircle2 className="h-3 w-3" /> {aiDraftNotice}
               </div>
             )}
@@ -611,11 +611,11 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
               value={instructions}
               onChange={(e) => setInstructions(e.target.value)}
               placeholder="Describe the Agent's goal, tone, and rules for choosing tools..."
-              className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground"
+              className="w-full rounded-field border border-border bg-background px-3 py-2 text-xs text-foreground"
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-xl border border-border bg-muted/20 p-3 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-card border border-border bg-muted/20 p-3 text-xs">
             <div>
               <label className="font-semibold text-foreground block mb-1">Strategy</label>
               <select
@@ -641,7 +641,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
             <div className="flex items-center justify-between gap-2 pt-3 sm:pt-0">
               <div>
                 <div className="font-semibold text-foreground">Session Memory</div>
-                <div className="text-[11px] text-muted-foreground">Last {memoryWindowTurns} turns</div>
+                <div className="text-xs text-muted-foreground">Last {memoryWindowTurns} turns</div>
               </div>
               <input
                 type="checkbox"
@@ -660,7 +660,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                   <BookOpen className="h-3.5 w-3.5 text-primary" />
                   Context Resources ({resourceBindings.length})
                 </h2>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Read-only docs &amp; Knowledge Bases attached by host before the LLM runs (never callable as tools).
                 </p>
               </div>
@@ -668,14 +668,14 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                 <button
                   type="button"
                   onClick={() => setContextResDrawer({ open: true, editId: null })}
-                  className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-secondary cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-field border border-border bg-background px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-secondary cursor-pointer"
                 >
                   <Plus className="h-3 w-3" /> Create New
                 </button>
                 <button
                   type="button"
                   onClick={() => setResourcePickerOpen(true)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-primary/50 bg-primary/5 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10 cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-field border border-primary/50 bg-primary/5 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10 cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" /> Attach Resource
                 </button>
@@ -683,7 +683,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
             </div>
 
             {resourceBindings.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
+              <div className="rounded-card border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
                 No context resources attached. Attach Static Docs or Knowledge Bases to ground this Agent.
               </div>
             ) : (
@@ -691,14 +691,14 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                 {resourceBindings.map((rb, idx) => (
                   <div
                     key={rb.resource_id}
-                    className="rounded-xl border border-border bg-background px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+                    className="rounded-card border border-border bg-background px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
                   >
                     <div className="min-w-0">
                       <div className="font-semibold text-foreground flex items-center gap-1.5">
                         <BookOpen className="h-3.5 w-3.5 text-primary shrink-0" />
                         <span className="truncate">{rb.name}</span>
                       </div>
-                      <div className="font-mono text-[11px] text-primary truncate">{rb.uri}</div>
+                      <div className="font-mono text-xs text-primary truncate">{rb.uri}</div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <select
@@ -709,7 +709,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                             prev.map((x, i) => (i === idx ? { ...x, attach_mode: mode } : x)),
                           );
                         }}
-                        className="rounded-md border border-border bg-card px-2 py-1 text-[11px]"
+                        className="rounded-md border border-border bg-card px-2 py-1 text-xs"
                       >
                         <option value="ALWAYS_ATTACH">Always Attach</option>
                         <option value="ON_DEMAND">On Demand</option>
@@ -717,7 +717,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                       <button
                         type="button"
                         onClick={() => setContextResDrawer({ open: true, editId: rb.resource_id })}
-                        className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-[11px] hover:bg-secondary cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-xs hover:bg-secondary cursor-pointer"
                       >
                         <Pencil className="h-3 w-3" /> Edit
                       </button>
@@ -743,7 +743,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                 <h2 className="text-xs font-semibold text-foreground">
                   Tools ({bindings.length})
                 </h2>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Executable actions the LLM can call. Node Configs &amp; Context Resources are kept separate.
                 </p>
               </div>
@@ -751,14 +751,14 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                 <button
                   type="button"
                   onClick={() => setCreateToolOpen(true)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-secondary cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-field border border-border bg-background px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-secondary cursor-pointer"
                 >
                   <Plus className="h-3 w-3" /> Create New
                 </button>
                 <button
                   type="button"
                   onClick={() => setPickerOpen(true)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-primary/50 bg-primary/5 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10 cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-field border border-primary/50 bg-primary/5 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10 cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" /> Attach Tool
                 </button>
@@ -766,7 +766,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
             </div>
 
             {bindings.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
+              <div className="rounded-card border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
                 No tools attached yet. Click <strong>+ Attach Tool</strong> or <strong>+ Create New</strong> to equip this Agent.
               </div>
             ) : (
@@ -781,8 +781,8 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                   return (
                     <div
                       key={`${b.target_type}:${b.target_id}`}
-                      className={`rounded-xl border bg-background p-3.5 space-y-2.5 text-xs ${
-                        isUnavailable ? 'border-amber-500/40' : 'border-border'
+                      className={`rounded-card border bg-background p-3.5 space-y-2.5 text-xs ${
+                        isUnavailable ? 'border-warning/40' : 'border-border'
                       }`}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -794,22 +794,22 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                           )}
                           <span className="font-semibold text-foreground">{b.display_name}</span>
                           {b.target_type === 'MCP_TOOL' && (
-                            <span className="rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[11px] font-medium text-primary">
+                            <span className="rounded bg-primary/10 px-1.5 py-0.5 font-mono text-xs font-medium text-primary">
                               MCP
                             </span>
                           )}
                           {b.pinned_version_number && (
-                            <span className="rounded bg-secondary px-1.5 py-0.5 font-mono text-[11px]">
+                            <span className="rounded bg-secondary px-1.5 py-0.5 font-mono text-xs">
                               v{b.pinned_version_number}
                             </span>
                           )}
                           {b.category_label && (
-                            <span className="rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground">
+                            <span className="rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">
                               {b.category_label}
                             </span>
                           )}
                           {isUnavailable && (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                            <span className="inline-flex items-center gap-1 rounded-full border border-warning/40 bg-warning/10 px-2 py-0.5 text-xs font-semibold text-on-warning-container ">
                               <AlertTriangle className="h-3 w-3" /> Unavailable
                             </span>
                           )}
@@ -825,7 +825,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                                   setEditingResourceId(b.target_id);
                                 }
                               }}
-                              className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-[11px] font-medium text-foreground hover:bg-muted cursor-pointer"
+                              className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-xs font-medium text-foreground hover:bg-muted cursor-pointer"
                               aria-label={`Edit ${b.display_name}`}
                             >
                               <Pencil className="h-3 w-3" /> Edit
@@ -847,15 +847,15 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                       {/* LLM-filled vs Pinned Params */}
                       {b.exposed_param_names.length > 0 && (
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-[11px] text-muted-foreground">Params:</span>
+                          <span className="text-xs text-muted-foreground">Params:</span>
                           {b.exposed_param_names.map((p) => {
                             const isPinned = pinnedKeys.includes(p);
                             return (
                               <span
                                 key={p}
-                                className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[11px] ${
+                                className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-xs ${
                                   isPinned
-                                    ? 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                                    ? 'border-warning/40 bg-warning/10 text-on-warning-container '
                                     : 'border-border bg-card text-foreground'
                                 }`}
                               >
@@ -871,7 +871,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                               setPinParamName(b.exposed_param_names[0] || '');
                               setPinParamVal('{{ session.customer_id }}');
                             }}
-                            className="text-[11px] font-medium text-primary hover:underline cursor-pointer ml-1"
+                            className="text-xs font-medium text-primary hover:underline cursor-pointer ml-1"
                           >
                             Pin param…
                           </button>
@@ -889,7 +889,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                       )}
 
                       {pinHelpIdx === idx && (
-                        <div className="rounded-lg border border-border bg-card p-2.5 text-[11px] text-muted-foreground space-y-1">
+                        <div className="rounded-field border border-border bg-card p-2.5 text-xs text-muted-foreground space-y-1">
                           <div className="flex items-start justify-between gap-2">
                             <span className="font-semibold text-foreground">What is Pin param?</span>
                             <button
@@ -932,7 +932,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                           <span className="inline-flex items-center gap-1">
                             Require Approval (HITL)
                             {isLockedByAdmin && (
-                              <span className="inline-flex items-center gap-0.5 text-amber-600 dark:text-amber-400 font-semibold">
+                              <span className="inline-flex items-center gap-0.5 text-warning font-semibold">
                                 <Lock className="h-3 w-3" /> Locked by Tenant Admin
                               </span>
                             )}
@@ -941,7 +941,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
 
                         {(isLockedByAdmin || b.require_hitl) && (
                           <div className="flex items-center gap-1.5">
-                            <span className="text-[11px] text-muted-foreground">SLA:</span>
+                            <span className="text-xs text-muted-foreground">SLA:</span>
                             <input
                               type="number"
                               min={1}
@@ -981,12 +981,12 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
         {/* Live Interactive Agent Test Runner (outside Agent definition, bounded to page height) */}
         <aside
           aria-label="Live Agent Test Runner"
-          className="w-full lg:w-[380px] xl:w-[440px] shrink-0 flex flex-col min-h-[480px] lg:min-h-0 lg:h-full rounded-2xl border border-border bg-card p-5"
+          className="w-full lg:w-[380px] xl:w-[440px] shrink-0 flex flex-col min-h-[480px] lg:min-h-0 lg:h-full rounded-card border border-border bg-card p-5"
         >
           <div className="shrink-0 flex items-center justify-between border-b border-border pb-3">
             <div>
               <h2 className="text-sm font-semibold text-foreground">Live Agent Test Runner</h2>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {isEdit ? 'Test autonomous tool selection & HITL pauses' : 'Save Agent to enable live testing'}
               </p>
             </div>
@@ -995,7 +995,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                 <button
                   type="button"
                   onClick={() => openAgentTraceModal(latestTraceTurn)}
-                  className="rounded-lg border border-primary/30 bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary hover:bg-primary/20 cursor-pointer"
+                  className="rounded-field border border-primary/30 bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary hover:bg-primary/20 cursor-pointer"
                 >
                   View full trace
                 </button>
@@ -1017,14 +1017,14 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
 
           <div className="flex-1 min-h-0 space-y-3 max-h-[380px] lg:max-h-none overflow-y-auto py-3 pr-1">
               {turns.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
+                <div className="rounded-card border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
                   Send a test prompt below to inspect the Agent&apos;s reasoning steps, tool calls, and HITL pause triggers.
                 </div>
               ) : (
                 turns.map((turn, i) => (
                   <div key={i} className="space-y-2 text-xs">
                     {turn.role === 'user' ? (
-                      <div className="ml-8 rounded-xl border border-border bg-primary/10 px-3 py-2 text-foreground">
+                      <div className="ml-8 rounded-card border border-border bg-primary/10 px-3 py-2 text-foreground">
                         {turn.text}
                       </div>
                     ) : (
@@ -1069,7 +1069,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                             }
                           }}
                         />
-                        <div className="rounded-xl border border-border bg-background px-3 py-2 text-foreground">
+                        <div className="rounded-card border border-border bg-background px-3 py-2 text-foreground">
                           {turn.text}
                         </div>
                       </div>
@@ -1092,12 +1092,12 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
               disabled={!isEdit}
               onChange={(e) => setTestInput(e.target.value)}
               placeholder={isEdit ? 'Ask this Agent to perform a task…' : 'Save Agent first to test…'}
-              className="flex-1 rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground disabled:opacity-60"
+              className="flex-1 rounded-card border border-border bg-background px-3 py-2 text-xs text-foreground disabled:opacity-60"
             />
             <button
               type="submit"
               disabled={!isEdit || !testInput.trim() || testMutation.isPending}
-              className="inline-flex items-center gap-1 rounded-xl bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-card bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 cursor-pointer"
             >
               {testMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
             </button>
@@ -1108,7 +1108,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
       {/* Tool & Runnable Resource Picker Drawer */}
       {pickerOpen && (
         <div
-          className="fixed inset-0 z-50 flex justify-end bg-black/40"
+          className="fixed inset-0 z-50 flex justify-end bg-scrim"
           onClick={(e) => {
             if (e.target === e.currentTarget) setPickerOpen(false);
           }}
@@ -1133,7 +1133,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                 role="tab"
                 aria-selected={pickerTab === 'v2'}
                 onClick={() => setPickerTab('v2')}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 rounded-field px-3 py-1.5 text-xs font-semibold cursor-pointer ${
                   pickerTab === 'v2'
                     ? 'bg-primary text-primary-foreground'
                     : 'border border-border bg-background text-muted-foreground hover:text-foreground'
@@ -1147,7 +1147,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                 role="tab"
                 aria-selected={pickerTab === 'mcp'}
                 onClick={() => setPickerTab('mcp')}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 rounded-field px-3 py-1.5 text-xs font-semibold cursor-pointer ${
                   pickerTab === 'mcp'
                     ? 'bg-primary text-primary-foreground'
                     : 'border border-border bg-background text-muted-foreground hover:text-foreground'
@@ -1165,26 +1165,26 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                   <p className="text-xs text-muted-foreground">No unattached Tier-2 Tools available.</p>
                 ) : (
                   availableTools.map((t) => (
-                    <div key={t.id} className="rounded-xl border border-border bg-background p-3 flex items-start justify-between gap-3 text-xs">
+                    <div key={t.id} className="rounded-card border border-border bg-background p-3 flex items-start justify-between gap-3 text-xs">
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="font-semibold text-foreground">{t.name}</span>
-                          <span className="rounded bg-secondary px-1.5 py-0.5 font-mono text-[11px]">
+                          <span className="rounded bg-secondary px-1.5 py-0.5 font-mono text-xs">
                             v{t.active_version_number}
                           </span>
                           {t.category_label && (
-                            <span className="rounded-full border border-border px-2 py-0.5 text-[11px]">
+                            <span className="rounded-full border border-border px-2 py-0.5 text-xs">
                               {t.category_label}
                             </span>
                           )}
                           {t.hitl_policy === 'ADMIN_REQUIRED' && (
-                            <span className="inline-flex items-center gap-0.5 text-amber-600 font-medium">
+                            <span className="inline-flex items-center gap-0.5 text-warning font-medium">
                               <ShieldAlert className="h-3 w-3" /> HITL
                             </span>
                           )}
                         </div>
                         {t.description && <p className="text-muted-foreground">{t.description}</p>}
-                        <div className="text-[11px] text-muted-foreground">
+                        <div className="text-xs text-muted-foreground">
                           {t.author_name ? `Author: ${t.author_name} · ` : ''}
                           Inputs: {t.exposed_param_names.join(', ') || 'None'}
                         </div>
@@ -1216,7 +1216,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                             },
                           ]);
                         }}
-                        className="shrink-0 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground cursor-pointer"
+                        className="shrink-0 rounded-field bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground cursor-pointer"
                       >
                         Attach
                       </button>
@@ -1242,7 +1242,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                     {(availableMcpToolsQuery.error as any)?.message || 'Failed to load External MCP tools.'}
                   </p>
                 ) : availableMcpTools.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-border p-4 text-xs text-muted-foreground space-y-1">
+                  <div className="rounded-card border border-dashed border-border p-4 text-xs text-muted-foreground space-y-1">
                     <p>No enabled External MCP tools available for this tenant.</p>
                     <p>
                       Admins can connect, sync, and enable MCP tools for Agents in{' '}
@@ -1256,24 +1256,24 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                   availableMcpTools.map((m) => (
                     <div
                       key={m.id}
-                      className="rounded-xl border border-border bg-background p-3 flex items-start justify-between gap-3 text-xs"
+                      className="rounded-card border border-border bg-background p-3 flex items-start justify-between gap-3 text-xs"
                     >
                       <div className="space-y-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <Plug className="h-3.5 w-3.5 text-primary shrink-0" />
                           <span className="font-semibold text-foreground">{m.name}</span>
-                          <span className="rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground">
+                          <span className="rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">
                             MCP · {m.server_name}
                           </span>
-                          <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-secondary-foreground">
+                          <span className="rounded bg-secondary px-1.5 py-0.5 text-xs font-medium text-secondary-foreground">
                             {m.server_scope === 'generic' ? 'Generic' : 'Tenant'}
                           </span>
                         </div>
-                        <div className="font-mono text-[11px] text-muted-foreground truncate">
+                        <div className="font-mono text-xs text-muted-foreground truncate">
                           {m.llm_tool_name}
                         </div>
                         {m.description && <p className="text-muted-foreground">{m.description}</p>}
-                        <div className="text-[11px] text-muted-foreground">
+                        <div className="text-xs text-muted-foreground">
                           Inputs: {m.exposed_param_names.join(', ') || 'None'}
                         </div>
                       </div>
@@ -1303,7 +1303,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                             },
                           ]);
                         }}
-                        className="shrink-0 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground cursor-pointer"
+                        className="shrink-0 rounded-field bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground cursor-pointer"
                       >
                         Attach
                       </button>
@@ -1320,12 +1320,12 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
       {/* Separate Context Resource Picker Modal */}
       {resourcePickerOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) setResourcePickerOpen(false);
           }}
         >
-          <div className="w-full max-w-lg rounded-2xl border border-border bg-card p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+          <div className="w-full max-w-lg rounded-card border border-border bg-card p-5 space-y-4 max-h-[80vh] overflow-y-auto">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-semibold text-foreground">Attach Context Resource</h3>
@@ -1339,10 +1339,10 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
               {(contextResourcesQuery.data?.items ?? [])
                 .filter((r) => !resourceBindings.some((rb) => rb.resource_id === r.id))
                 .map((r) => (
-                  <div key={r.id} className="rounded-xl border border-border bg-background p-3 flex items-start justify-between gap-3 text-xs">
+                  <div key={r.id} className="rounded-card border border-border bg-background p-3 flex items-start justify-between gap-3 text-xs">
                     <div className="space-y-0.5 min-w-0">
                       <div className="font-semibold text-foreground truncate">{r.name}</div>
-                      <div className="font-mono text-[11px] text-primary truncate">{r.uri}</div>
+                      <div className="font-mono text-xs text-primary truncate">{r.uri}</div>
                       {r.description && <p className="text-muted-foreground">{r.description}</p>}
                     </div>
                     <button
@@ -1361,7 +1361,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                         ]);
                         setResourcePickerOpen(false);
                       }}
-                      className="shrink-0 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground cursor-pointer"
+                      className="shrink-0 rounded-field bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground cursor-pointer"
                     >
                       Attach
                     </button>
@@ -1378,12 +1378,12 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
       {/* Pin Parameter Mini-Modal */}
       {pinModalIdx !== null && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) setPinModalIdx(null);
           }}
         >
-          <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-5 space-y-3 text-xs shadow-xl">
+          <div className="w-full max-w-sm rounded-card border border-border bg-card p-5 space-y-3 text-xs shadow-xl">
             <h3 className="text-sm font-semibold text-foreground">Pin Parameter (Hide from LLM)</h3>
             <p className="text-muted-foreground">
               Pinned parameters are injected by the runtime and stripped from the LLM tool schema so the model cannot spoof them.
@@ -1391,7 +1391,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
             <select
               value={pinParamName}
               onChange={(e) => setPinParamName(e.target.value)}
-              className="w-full rounded-lg border border-border bg-background px-2.5 py-1.5 font-mono"
+              className="w-full rounded-field border border-border bg-background px-2.5 py-1.5 font-mono"
             >
               {(bindings[pinModalIdx]?.exposed_param_names || []).map((p) => (
                 <option key={p} value={p}>
@@ -1403,13 +1403,13 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
               value={pinParamVal}
               onChange={(e) => setPinParamVal(e.target.value)}
               placeholder="e.g. {{ session.customer_id }}"
-              className="w-full rounded-lg border border-border bg-background px-2.5 py-1.5 font-mono"
+              className="w-full rounded-field border border-border bg-background px-2.5 py-1.5 font-mono"
             />
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setPinModalIdx(null)}
-                className="rounded-lg border border-border px-3 py-1.5 cursor-pointer"
+                className="rounded-field border border-border px-3 py-1.5 cursor-pointer"
               >
                 Cancel
               </button>
@@ -1429,7 +1429,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                   setBindings(next);
                   setPinModalIdx(null);
                 }}
-                className="rounded-lg bg-primary px-3 py-1.5 font-semibold text-primary-foreground cursor-pointer"
+                className="rounded-field bg-primary px-3 py-1.5 font-semibold text-primary-foreground cursor-pointer"
               >
                 Pin Value
               </button>

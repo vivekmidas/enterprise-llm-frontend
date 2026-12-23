@@ -256,7 +256,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
         <div
           title="Agent"
           data-testid="asset-icon-agent"
-          className="h-9 w-9 rounded-xl flex items-center justify-center shrink-0 bg-primary/10 text-primary"
+          className="h-9 w-9 rounded-card flex items-center justify-center shrink-0 bg-primary/10 text-primary"
         >
           <Bot className="h-4.5 w-4.5" aria-hidden="true" />
         </div>
@@ -267,7 +267,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
         <div
           title="Tool"
           data-testid="asset-icon-tool"
-          className="h-9 w-9 rounded-xl flex items-center justify-center shrink-0 bg-emerald-100 text-emerald-700"
+          className="h-9 w-9 rounded-card flex items-center justify-center shrink-0 bg-success-container text-on-success-container"
         >
           <Wrench className="h-4.5 w-4.5" aria-hidden="true" />
         </div>
@@ -277,7 +277,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
       <div
         title="Workflow"
         data-testid="asset-icon-workflow"
-        className="h-9 w-9 rounded-xl flex items-center justify-center shrink-0 bg-cyan-100 text-cyan-700"
+        className="h-9 w-9 rounded-card flex items-center justify-center shrink-0 bg-info-container text-on-info-container"
       >
         <Workflow className="h-4.5 w-4.5" aria-hidden="true" />
       </div>
@@ -297,17 +297,17 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
             setOpenMenuId(null);
             setExpandedToolsId(isExpanded ? null : item.id);
           }}
-          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-primary/10 text-primary text-[11px] font-semibold hover:bg-primary/15 cursor-pointer whitespace-nowrap"
+          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-field bg-primary/10 text-primary text-xs font-semibold hover:bg-primary/15 cursor-pointer whitespace-nowrap"
         >
           <Wrench className="h-3 w-3" aria-hidden="true" />
           {item.attached_tools_count} {item.attached_tools_count === 1 ? 'Tool' : 'Tools'}
         </button>
         {isExpanded && hasTools && (
-          <div className="absolute left-0 top-full mt-1.5 z-30 w-56 p-2.5 rounded-xl bg-white border border-slate-200 shadow-lg flex flex-wrap gap-1">
+          <div className="absolute left-0 top-full mt-1.5 z-30 w-56 p-2.5 rounded-card bg-card border border-outline-variant shadow-lg flex flex-wrap gap-1">
             {item.attached_tools.map((t) => (
               <span
                 key={t}
-                className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-mono"
+                className="px-2 py-0.5 rounded-md bg-surface-container-high text-foreground text-xs font-mono"
               >
                 {t}
               </span>
@@ -321,18 +321,18 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
   // Render the combined last-run outcome and 24h average latency badge matching the Card design
   const renderLastRunBadge = (item: StudioAssetSummary) => {
     if (!item.last_run_status) {
-      return <span className="text-[11px] text-slate-400 px-1 whitespace-nowrap">No recent runs</span>;
+      return <span className="text-xs text-muted-foreground px-1 whitespace-nowrap">No recent runs</span>;
     }
     const statusClass =
       item.last_run_status === 'completed'
-        ? 'bg-emerald-50 text-emerald-700'
+        ? 'bg-success-container text-on-success-container'
         : item.last_run_status === 'running'
-          ? 'bg-blue-50 text-blue-700'
-          : 'bg-rose-50 text-rose-700';
+          ? 'bg-info-container text-on-info-container'
+          : 'bg-error-container text-destructive';
 
     return (
       <span
-        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold whitespace-nowrap ${statusClass}`}
+        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-field text-xs font-semibold whitespace-nowrap ${statusClass}`}
       >
         {item.last_run_status}
         {item.avg_latency_ms_24h !== null && item.avg_latency_ms_24h !== undefined
@@ -351,13 +351,13 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
       aria-pressed={item.is_pinned}
       title={item.is_pinned ? 'Unpin from Quick Launch' : 'Pin to Quick Launch'}
       aria-label={item.is_pinned ? `Unpin ${item.name}` : `Pin ${item.name}`}
-      className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+      className={`p-1.5 rounded-field transition-colors cursor-pointer ${
         item.is_pinned
-          ? 'text-amber-500 bg-amber-50 hover:bg-amber-100'
-          : 'text-slate-400 hover:text-amber-500 hover:bg-slate-100'
+          ? 'text-warning bg-warning-container hover:bg-warning-container'
+          : 'text-muted-foreground hover:text-warning hover:bg-surface-container-high'
       }`}
     >
-      <Star className={`h-4 w-4 ${item.is_pinned ? 'fill-amber-400' : ''}`} aria-hidden="true" />
+      <Star className={`h-4 w-4 ${item.is_pinned ? 'fill-warning' : ''}`} aria-hidden="true" />
     </button>
   );
 
@@ -371,11 +371,11 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
       disabled={!canEdit || toggleMutation.isPending}
       onClick={() => toggleMutation.mutate(item.id)}
       title={item.is_enabled ? 'Active (click to disable)' : 'Disabled (click to enable)'}
-      className={`w-9 h-5 rounded-full transition-colors p-0.5 flex items-center shrink-0 cursor-pointer disabled:opacity-50 ${
-        item.is_enabled ? 'bg-emerald-500 justify-end' : 'bg-slate-300 justify-start'
+      className={`w-11 h-6 rounded-full transition-colors p-0.5 flex items-center shrink-0 cursor-pointer disabled:opacity-50 ${
+        item.is_enabled ? 'bg-success justify-end' : 'bg-outline justify-start'
       }`}
     >
-      <span className="h-4 w-4 rounded-full bg-white shadow-xs block" />
+      <span className="h-5 w-5 rounded-full bg-primary-foreground shadow-xs block" />
     </button>
   );
 
@@ -394,7 +394,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
             setExpandedToolsId(null);
             setOpenMenuId(isOpen ? null : item.id);
           }}
-          className="p-1.5 rounded-xl border border-slate-200 text-slate-500 hover:text-slate-900 hover:bg-slate-50 cursor-pointer"
+          className="p-1.5 rounded-card border border-outline-variant text-muted-foreground hover:text-foreground hover:bg-surface-container cursor-pointer"
         >
           <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -402,7 +402,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
         {isOpen && (
           <div
             role="menu"
-            className={`absolute right-0 ${positionClass} w-52 bg-white border border-slate-200 rounded-xl shadow-xl py-1 z-30 text-left`}
+            className={`absolute right-0 ${positionClass} w-52 bg-card border border-outline-variant rounded-card shadow-xl py-1 z-30 text-left`}
           >
             {canCreate && (
               <button
@@ -412,9 +412,9 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
                   setOpenMenuId(null);
                   duplicateMutation.mutate(item.id);
                 }}
-                className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
+                className="w-full text-left px-3 py-2 text-xs font-medium text-foreground hover:bg-surface-container flex items-center gap-2 cursor-pointer"
               >
-                <Copy className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                <Copy className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
                 Duplicate / Clone
               </button>
             )}
@@ -425,9 +425,9 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
                 setOpenMenuId(null);
                 openApiDetails(item);
               }}
-              className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
+              className="w-full text-left px-3 py-2 text-xs font-medium text-foreground hover:bg-surface-container flex items-center gap-2 cursor-pointer"
             >
-              <Code2 className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+              <Code2 className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
               API &amp; Webhook Details
             </button>
             <button
@@ -437,9 +437,9 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
                 setOpenMenuId(null);
                 handleExportSingle(item);
               }}
-              className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
+              className="w-full text-left px-3 py-2 text-xs font-medium text-foreground hover:bg-surface-container flex items-center gap-2 cursor-pointer"
             >
-              <Download className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+              <Download className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
               Export JSON
             </button>
             {canEdit && (
@@ -450,15 +450,15 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
                   setOpenMenuId(null);
                   toggleMutation.mutate(item.id);
                 }}
-                className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
+                className="w-full text-left px-3 py-2 text-xs font-medium text-foreground hover:bg-surface-container flex items-center gap-2 cursor-pointer"
               >
-                <Power className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                <Power className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
                 {item.is_enabled ? 'Disable' : 'Enable'}
               </button>
             )}
             {canDelete && (
               <>
-                <div className="my-1 border-t border-slate-100" />
+                <div className="my-1 border-t border-outline-variant" />
                 <button
                   type="button"
                   role="menuitem"
@@ -466,7 +466,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
                     setOpenMenuId(null);
                     setDeleteTarget(item);
                   }}
-                  className="w-full text-left px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-2 cursor-pointer"
+                  className="w-full text-left px-3 py-2 text-xs font-semibold text-destructive hover:bg-error-container flex items-center gap-2 cursor-pointer"
                 >
                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   Delete
@@ -488,14 +488,14 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
             {isAgent ? (
               <Bot className="h-6 w-6 text-primary" />
             ) : (
-              <Workflow className="h-6 w-6 text-cyan-600" />
+              <Workflow className="h-6 w-6 text-info" />
             )}
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900">{title}</h1>
-            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">
+            <h1 className="type-headline-small text-foreground">{title}</h1>
+            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-surface-container-high text-muted-foreground">
               {total}
             </span>
           </div>
-          <p className="text-sm text-slate-500 mt-0.5">{subtitle}</p>
+          <p className="text-sm text-muted-foreground mt-0.5">{subtitle}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -512,14 +512,14 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
                 type="button"
                 disabled={importMutation.isPending}
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-card border border-outline-variant bg-card text-xs font-semibold text-foreground hover:bg-surface-container cursor-pointer"
               >
                 <Upload className="h-3.5 w-3.5" />
                 Import
               </button>
               <Link
                 href={isAgent ? '/studio/agents/new' : `/workflow-builder?mode=new&type=${assetType}${cidQuery}`}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold shadow-xs transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-card bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold shadow-xs transition-colors"
               >
                 <Plus className="h-3.5 w-3.5" />
                 {isAgent ? 'New Agent' : 'New Workflow'}
@@ -530,19 +530,20 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
       </div>
 
       {/* Filter & View Bar */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-3 flex flex-wrap items-center gap-2.5 shadow-xs">
+      <div className="bg-card border border-outline-variant rounded-card p-3 flex flex-wrap items-center gap-2.5 shadow-xs">
         {/* Scope pills */}
-        <div className="inline-flex rounded-xl bg-slate-100 p-0.5" role="group" aria-label="Ownership scope">
+        <div className="inline-flex rounded-card bg-surface-container-high p-0.5" role="group" aria-label="Ownership scope">
           {(['all', 'mine'] as const).map((s) => (
             <button
               key={s}
               type="button"
+              aria-pressed={scope === s}
               onClick={() => {
                 setScope(s);
                 setPage(0);
               }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                scope === s ? 'bg-white text-primary shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              className={`px-3 py-1.5 rounded-field text-xs font-semibold transition-colors cursor-pointer ${
+                scope === s ? 'bg-card text-primary shadow-xs' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               {s === 'all' ? 'All Tenant' : 'My Created'}
@@ -558,7 +559,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
             setStatusFilter(e.target.value as 'all' | 'enabled' | 'disabled');
             setPage(0);
           }}
-          className="px-3 py-1.5 rounded-xl border border-slate-200 bg-secondary text-xs font-semibold text-slate-700 outline-none focus:border-primary"
+          className="px-3 py-1.5 rounded-card border border-outline-variant bg-secondary text-xs font-semibold text-foreground outline-none focus:border-primary"
         >
           <option value="all">All Status</option>
           <option value="enabled">Active</option>
@@ -574,7 +575,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
               setModelProfileId(e.target.value);
               setPage(0);
             }}
-            className="px-3 py-1.5 rounded-xl border border-slate-200 bg-secondary text-xs font-semibold text-slate-700 outline-none focus:border-primary max-w-[200px]"
+            className="px-3 py-1.5 rounded-card border border-outline-variant bg-secondary text-xs font-semibold text-foreground outline-none focus:border-primary max-w-[200px]"
           >
             <option value="all">All Models</option>
             {availableModels.map((m) => (
@@ -587,26 +588,26 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
 
         {/* Inline filter search */}
         <div className="relative flex-1 min-w-[180px]">
-          <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="h-3.5 w-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="search"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder={`Filter ${title.toLowerCase()} by name or tag...`}
             aria-label={`Filter ${title.toLowerCase()}`}
-            className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-secondary text-xs text-slate-800 focus:bg-white focus:border-primary outline-none"
+            className="w-full pl-8 pr-3 py-1.5 rounded-card border border-outline-variant bg-secondary text-xs text-foreground focus:bg-card focus:border-primary outline-none"
           />
         </div>
 
         {/* Grid / Table view switch */}
-        <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 ml-auto">
+        <div className="inline-flex rounded-card border border-outline-variant bg-surface-container p-0.5 ml-auto">
           <button
             type="button"
             onClick={() => setViewMode('grid')}
             aria-label="Grid view"
             aria-pressed={viewMode === 'grid'}
-            className={`p-1.5 rounded-lg cursor-pointer ${
-              viewMode === 'grid' ? 'bg-white text-primary shadow-xs' : 'text-slate-500'
+            className={`p-1.5 rounded-field cursor-pointer ${
+              viewMode === 'grid' ? 'bg-card text-primary shadow-xs' : 'text-muted-foreground'
             }`}
           >
             <LayoutGrid className="h-4 w-4" aria-hidden="true" />
@@ -616,8 +617,8 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
             onClick={() => setViewMode('table')}
             aria-label="Table view"
             aria-pressed={viewMode === 'table'}
-            className={`p-1.5 rounded-lg cursor-pointer ${
-              viewMode === 'table' ? 'bg-white text-primary shadow-xs' : 'text-slate-500'
+            className={`p-1.5 rounded-field cursor-pointer ${
+              viewMode === 'table' ? 'bg-card text-primary shadow-xs' : 'text-muted-foreground'
             }`}
           >
             <List className="h-4 w-4" aria-hidden="true" />
@@ -629,29 +630,29 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
       {assetsQuery.isPending ? (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {[1, 2, 3].map((k) => (
-            <div key={k} className="h-52 rounded-2xl bg-white border border-slate-200 animate-pulse p-5" />
+            <div key={k} className="h-52 rounded-card bg-card border border-outline-variant animate-pulse p-5" />
           ))}
         </div>
       ) : assetsQuery.isError ? (
-        <div className="p-6 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-sm flex items-center justify-between">
+        <div className="p-6 rounded-card bg-error-container border border-destructive/30 text-destructive text-sm flex items-center justify-between">
           <span>Failed to load {title.toLowerCase()}. Please refresh or check permissions.</span>
           <button
             type="button"
             onClick={() => assetsQuery.refetch()}
-            className="px-3 py-1.5 rounded-lg bg-white border border-rose-200 text-xs font-semibold hover:bg-rose-100 cursor-pointer"
+            className="px-3 py-1.5 rounded-field bg-card border border-destructive/30 text-xs font-semibold hover:bg-error-container cursor-pointer"
           >
             Retry
           </button>
         </div>
       ) : items.length === 0 ? (
-        <div className="bg-white border border-dashed border-slate-300 rounded-2xl p-10 text-center">
-          <div className="mx-auto h-12 w-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mb-3">
+        <div className="bg-card border border-dashed border-outline rounded-card p-10 text-center">
+          <div className="mx-auto h-12 w-12 rounded-card bg-primary/10 text-primary flex items-center justify-center mb-3">
             {isAgent ? <Bot className="h-6 w-6" /> : <Workflow className="h-6 w-6" />}
           </div>
-          <p className="text-base font-bold text-slate-900">
+          <p className="text-base font-bold text-foreground">
             No {title.toLowerCase()} found
           </p>
-          <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
+          <p className="text-sm text-muted-foreground mt-1 max-w-md mx-auto">
             {debouncedSearch || statusFilter !== 'all' || scope === 'mine'
               ? 'Try clearing your active filters or search query.'
               : isAgent
@@ -661,7 +662,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
           {canCreate && (
             <Link
               href={isAgent ? '/studio/agents/new' : `/workflow-builder?mode=new&type=${assetType}${cidQuery}`}
-              className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
+              className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-card bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
             >
               <Plus className="h-4 w-4" />
               {isAgent ? 'Create First Agent' : 'Create First Workflow'}
@@ -673,7 +674,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
           {items.map((item) => (
             <article
               key={item.id}
-              className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-primary/40 hover:shadow-md transition-all relative"
+              className="bg-card border border-outline-variant rounded-card p-5 flex flex-col justify-between gap-4 hover:border-primary/40 hover:shadow-md transition-all relative"
             >
               <div className="space-y-3">
                 {/* Card Top Row */}
@@ -683,23 +684,23 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
                     <div className="min-w-0">
                       <Link
                         href={`/studio/profile/${encodeURIComponent(item.id)}`}
-                        className="text-sm font-bold text-slate-900 hover:text-primary truncate block"
+                        className="text-sm font-bold text-foreground hover:text-primary truncate block"
                       >
                         {item.name}
                       </Link>
-                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-400">
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                         <span>v{item.version}</span>
                         {/* Show resolved bound model/profile subtly under Name instead of a standalone badge */}
                         {item.bound_model && (
                           <span
-                            className="text-slate-500 font-medium truncate max-w-[170px]"
+                            className="text-muted-foreground font-medium truncate max-w-[170px]"
                             title={`Model: ${item.bound_model}`}
                           >
                             · {item.bound_model}
                           </span>
                         )}
                         {!item.is_runnable && (
-                          <span className="text-amber-600 font-semibold">· Missing node</span>
+                          <span className="text-warning font-semibold">· Missing node</span>
                         )}
                       </div>
                     </div>
@@ -711,7 +712,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
                   </div>
                 </div>
 
-                <p className="text-xs text-slate-500 line-clamp-2 min-h-[32px]">
+                <p className="text-xs text-muted-foreground line-clamp-2 min-h-[32px]">
                   {item.description || 'No description provided.'}
                 </p>
 
@@ -723,7 +724,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
               </div>
 
               {/* Card Action Buttons */}
-              <div className="pt-3 border-t border-slate-100 flex items-center gap-2">
+              <div className="pt-3 border-t border-outline-variant flex items-center gap-2">
                 <button
                   type="button"
                   disabled={!canExecute || !item.is_enabled || !item.is_runnable}
@@ -735,7 +736,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
                         ? 'Missing required node entitlement'
                         : `Run ${item.name}`
                   }
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-card bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
                 >
                   <Play className="h-3.5 w-3.5" aria-hidden="true" />
                   Run
@@ -750,7 +751,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
                         : `/workflow-builder?workflowId=${encodeURIComponent(item.id)}${cidQuery}`,
                     )
                   }
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-card border border-outline-variant bg-card hover:bg-surface-container text-foreground text-xs font-semibold transition-colors cursor-pointer"
                 >
                   <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
                   Edit
@@ -759,7 +760,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
                 <button
                   type="button"
                   onClick={() => router.push(`/studio/profile/${encodeURIComponent(item.id)}`)}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-card border border-outline-variant bg-card hover:bg-surface-container text-foreground text-xs font-semibold transition-colors cursor-pointer"
                 >
                   <Activity className="h-3.5 w-3.5" aria-hidden="true" />
                   Profile
@@ -772,11 +773,11 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
         </div>
       ) : (
         /* Table View — full data and control parity with Grid cards */
-        <div className="bg-white border border-slate-200 rounded-2xl shadow-xs">
+        <div className="bg-card border border-outline-variant rounded-card shadow-xs">
           {/* Keep desktop overflow visible so single-row tools popovers and overflow menus are not clipped */}
           <div className="overflow-x-auto lg:overflow-visible">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider">
+              <thead className="bg-surface-container border-b border-outline-variant text-muted-foreground uppercase tracking-wider">
                 <tr>
                   <th scope="col" className="px-4 py-3 font-semibold first:rounded-tl-2xl">
                     Name
@@ -795,9 +796,9 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-outline-variant">
                 {items.map((item) => (
-                  <tr key={item.id} className="hover:bg-slate-50/70">
+                  <tr key={item.id} className="hover:bg-surface-container/70">
                     <td className="px-4 py-3">
                       <div className="flex items-start gap-2.5 min-w-[220px]">
                         {renderAssetIcon(item.asset_type)}
@@ -806,27 +807,27 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
                           <div className="flex items-center gap-1.5 min-w-0">
                             <Link
                               href={`/studio/profile/${encodeURIComponent(item.id)}`}
-                              className="font-bold text-slate-900 hover:text-primary truncate block max-w-[260px]"
+                              className="font-bold text-foreground hover:text-primary truncate block max-w-[260px]"
                             >
                               {item.name}
                             </Link>
-                            <span className="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 text-[10px] font-semibold shrink-0">
+                            <span className="px-1.5 py-0.5 rounded-md bg-surface-container-high text-muted-foreground text-xs font-semibold shrink-0">
                               v{item.version}
                             </span>
                           </div>
                           {/* Bound model and runnable warning subtly beneath Name (no separate Model column) */}
                           {(item.bound_model || !item.is_runnable) && (
-                            <div className="flex flex-wrap items-center gap-1 text-[11px] text-slate-400 mt-0.5">
+                            <div className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground mt-0.5">
                               {item.bound_model && (
                                 <span
-                                  className="font-mono text-slate-500 truncate max-w-[200px]"
+                                  className="font-mono text-muted-foreground truncate max-w-[200px]"
                                   title={`Model: ${item.bound_model}`}
                                 >
                                   Model: {item.bound_model}
                                 </span>
                               )}
                               {!item.is_runnable && (
-                                <span className="text-amber-600 font-semibold">
+                                <span className="text-warning font-semibold">
                                   {item.bound_model ? '· Missing node' : 'Missing node'}
                                 </span>
                               )}
@@ -834,7 +835,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
                           )}
                           {/* Description stacked directly beneath Name */}
                           <p
-                            className="text-xs text-slate-500 line-clamp-1 max-w-md mt-0.5"
+                            className="text-xs text-muted-foreground line-clamp-1 max-w-md mt-0.5"
                             title={item.description || 'No description provided.'}
                           >
                             {item.description || 'No description provided.'}
@@ -847,8 +848,8 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
                         {renderPinButton(item)}
                         {renderStatusSwitch(item)}
                         <span
-                          className={`text-[11px] font-semibold ${
-                            item.is_enabled ? 'text-emerald-700' : 'text-slate-500'
+                          className={`text-xs font-semibold ${
+                            item.is_enabled ? 'text-on-success-container' : 'text-muted-foreground'
                           }`}
                         >
                           {item.is_enabled ? 'Active' : 'Disabled'}
@@ -870,7 +871,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
                                 ? 'Missing required node entitlement'
                                 : `Run ${item.name}`
                           }
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-card bg-primary text-primary-foreground font-semibold hover:bg-primary/90 disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
                         >
                           <Play className="h-3.5 w-3.5" aria-hidden="true" />
                           Run
@@ -884,7 +885,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
                                 : `/workflow-builder?workflowId=${encodeURIComponent(item.id)}${cidQuery}`,
                             )
                           }
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold hover:bg-slate-50 transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-card border border-outline-variant bg-card text-foreground font-semibold hover:bg-surface-container transition-colors cursor-pointer"
                         >
                           <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
                           Edit
@@ -892,7 +893,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
                         <button
                           type="button"
                           onClick={() => router.push(`/studio/profile/${encodeURIComponent(item.id)}`)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold hover:bg-slate-50 transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-card border border-outline-variant bg-card text-foreground font-semibold hover:bg-surface-container transition-colors cursor-pointer"
                         >
                           <Activity className="h-3.5 w-3.5" aria-hidden="true" />
                           Profile
@@ -910,7 +911,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between pt-2 text-xs text-slate-500">
+        <div className="flex items-center justify-between pt-2 text-xs text-muted-foreground">
           <span>
             Showing {page * pageSize + 1}–{Math.min((page + 1) * pageSize, total)} of {total}
           </span>
@@ -919,7 +920,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
               type="button"
               disabled={page === 0}
               onClick={() => setPage((p) => Math.max(0, p - 1))}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white font-semibold disabled:opacity-40 cursor-pointer"
+              className="px-3 py-1.5 rounded-field border border-outline-variant bg-card font-semibold disabled:opacity-40 cursor-pointer"
             >
               Previous
             </button>
@@ -927,7 +928,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
               type="button"
               disabled={page + 1 >= totalPages}
               onClick={() => setPage((p) => p + 1)}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white font-semibold disabled:opacity-40 cursor-pointer"
+              className="px-3 py-1.5 rounded-field border border-outline-variant bg-card font-semibold disabled:opacity-40 cursor-pointer"
             >
               Next
             </button>

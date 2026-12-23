@@ -6,6 +6,7 @@ import { Clock, Loader2, ShieldCheck, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { studioQueries } from '@/lib/queries';
 import { useStudio } from '../context/StudioContext';
+import { useModalFocus } from '../components/useModalFocus';
 import type { ApprovalStatus, PendingActionSummary } from '@/lib/types/studio';
 
 function formatDuration(seconds?: number | null): string {
@@ -92,6 +93,10 @@ export default function StudioApprovalsPage() {
   const [subtab, setSubtab] = useState<'workflow' | 'runtime' | 'publish'>('workflow');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'WAITING' | 'HISTORY' | ApprovalStatus>('ALL');
   const [selectedAction, setSelectedAction] = useState<PendingActionSummary | null>(null);
+  const reviewDialogRef = useModalFocus<HTMLDivElement>(
+    Boolean(selectedAction),
+    () => setSelectedAction(null),
+  );
   const [payloadDraft, setPayloadDraft] = useState('');
   const [commentDraft, setCommentDraft] = useState('');
   const [drawerError, setDrawerError] = useState<string | null>(null);
@@ -173,11 +178,11 @@ export default function StudioApprovalsPage() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <span className="flex h-9 w-9 items-center justify-center rounded-card bg-primary/10 text-primary">
             <ShieldCheck className="h-5 w-5" />
           </span>
           <div>
-            <h1 className="text-lg font-semibold text-foreground">Approvals · Pending Actions</h1>
+            <h1 className="type-headline-small text-foreground">Approvals · Pending Actions</h1>
             <p className="text-xs text-muted-foreground">
               Waiting workflow gates, HITL tool actions, and publish requests. Timeouts fail safe (never auto-approve).
             </p>
@@ -205,42 +210,48 @@ export default function StudioApprovalsPage() {
 
       {/* KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-        <div className="rounded-xl border border-border bg-card p-4">
+        <div className="rounded-card border border-border bg-card p-4">
           <div className="text-xs text-muted-foreground">Pending</div>
-          <div className="mt-1 text-2xl font-bold tabular-nums" style={{ color: 'var(--hitl-pending)' }}>
+          <div className="mt-1 text-headline-medium sm:text-headline-large font-medium tabular-nums" style={{ color: 'var(--hitl-pending)' }}>
             {kpis.pending_count}
           </div>
         </div>
-        <div className="rounded-xl border border-border bg-card p-4">
+        <div className="rounded-card border border-border bg-card p-4">
           <div className="text-xs text-muted-foreground">On Hold</div>
-          <div className="mt-1 text-2xl font-bold tabular-nums" style={{ color: 'var(--hitl-hold)' }}>
+          <div className="mt-1 text-headline-medium sm:text-headline-large font-medium tabular-nums" style={{ color: 'var(--hitl-hold)' }}>
             {kpis.hold_count ?? 0}
           </div>
         </div>
-        <div className="rounded-xl border border-border bg-card p-4">
+        <div className="rounded-card border border-border bg-card p-4">
           <div className="text-xs text-muted-foreground">Escalated</div>
-          <div className="mt-1 text-2xl font-bold tabular-nums" style={{ color: 'var(--hitl-escalated)' }}>
+          <div className="mt-1 text-headline-medium sm:text-headline-large font-medium tabular-nums" style={{ color: 'var(--hitl-escalated)' }}>
             {kpis.escalated_count ?? 0}
           </div>
         </div>
-        <div className="rounded-xl border border-border bg-card p-4">
+        <div className="rounded-card border border-border bg-card p-4">
           <div className="text-xs text-muted-foreground">Avg MTTR</div>
-          <div className="mt-1 text-2xl font-bold tabular-nums text-foreground">
+          <div className="mt-1 text-headline-medium sm:text-headline-large font-medium tabular-nums text-foreground">
             {formatDuration(kpis.avg_mttr_seconds)}
           </div>
         </div>
-        <div className="rounded-xl border border-border bg-card p-4">
+        <div className="rounded-card border border-border bg-card p-4">
           <div className="text-xs text-muted-foreground">SLA Compliance</div>
-          <div className="mt-1 text-2xl font-bold tabular-nums" style={{ color: 'var(--hitl-approved)' }}>
+          <div className="mt-1 text-headline-medium sm:text-headline-large font-medium tabular-nums" style={{ color: 'var(--hitl-approved)' }}>
             {kpis.sla_compliance_pct != null ? `${kpis.sla_compliance_pct}%` : '—'}
           </div>
         </div>
       </div>
 
       {/* 3 Sub-Tabs */}
-      <div className="flex items-center gap-6 border-b border-border text-xs">
+      <div
+        role="tablist"
+        aria-label="Approval queues"
+        className="flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-border text-xs"
+      >
         <button
           type="button"
+          role="tab"
+          aria-selected={subtab === 'workflow'}
           onClick={() => setSubtab('workflow')}
           className={`pb-2.5 font-semibold transition cursor-pointer ${
             subtab === 'workflow'
@@ -252,6 +263,8 @@ export default function StudioApprovalsPage() {
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={subtab === 'runtime'}
           onClick={() => setSubtab('runtime')}
           className={`pb-2.5 font-semibold transition cursor-pointer ${
             subtab === 'runtime'
@@ -263,6 +276,8 @@ export default function StudioApprovalsPage() {
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={subtab === 'publish'}
           onClick={() => setSubtab('publish')}
           className={`pb-2.5 font-semibold transition cursor-pointer ${
             subtab === 'publish'
@@ -278,12 +293,12 @@ export default function StudioApprovalsPage() {
       {approvalsQuery.isPending ? (
         <div className="space-y-2">
           {[1, 2, 3].map((k) => (
-            <div key={k} className="h-20 rounded-xl border border-border bg-card animate-pulse" />
+            <div key={k} className="h-20 rounded-card border border-border bg-card animate-pulse" />
           ))}
         </div>
       ) : subtab === 'workflow' ? (
         workflowApprovals.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border bg-card p-10 text-center space-y-1.5">
+          <div className="rounded-card border border-dashed border-border bg-card p-10 text-center space-y-1.5">
             <Clock className="h-6 w-6 mx-auto text-muted-foreground" />
             <div className="text-sm font-semibold text-foreground">No workflow approvals</div>
             <p className="text-xs text-muted-foreground">
@@ -291,7 +306,7 @@ export default function StudioApprovalsPage() {
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-border rounded-xl border border-border bg-card overflow-hidden">
+          <div className="divide-y divide-border rounded-card border border-border bg-card overflow-hidden">
             {workflowApprovals.map((a) => {
               const sla = formatSlaBadge(a);
               return (
@@ -306,7 +321,7 @@ export default function StudioApprovalsPage() {
                         {a.node_label || a.workflow_name || 'Approval Gate'}
                       </span>
                       <span
-                        className="rounded-full border px-2 py-0.5 text-[11px] font-semibold"
+                        className="rounded-full border px-2 py-0.5 text-xs font-semibold"
                         style={getStatusBadgeStyle(a.status)}
                       >
                         {a.status}
@@ -314,7 +329,7 @@ export default function StudioApprovalsPage() {
                       <span
                         className={
                           sla.urgent
-                            ? 'font-semibold text-amber-600 dark:text-amber-400'
+                            ? 'font-semibold text-warning '
                             : 'text-muted-foreground'
                         }
                       >
@@ -345,8 +360,8 @@ export default function StudioApprovalsPage() {
                       onClick={() => setSelectedAction(a)}
                       className={
                         rowCanDecide(a)
-                          ? 'rounded-lg bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 cursor-pointer'
-                          : 'rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted cursor-pointer'
+                          ? 'rounded-field bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 cursor-pointer'
+                          : 'rounded-field border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted cursor-pointer'
                       }
                     >
                       {rowCanDecide(a) ? 'Review & Act' : 'View History'}
@@ -359,7 +374,7 @@ export default function StudioApprovalsPage() {
         )
       ) : subtab === 'runtime' ? (
         runtimeActions.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border bg-card p-10 text-center space-y-1.5">
+          <div className="rounded-card border border-dashed border-border bg-card p-10 text-center space-y-1.5">
             <Clock className="h-6 w-6 mx-auto text-muted-foreground" />
             <div className="text-sm font-semibold text-foreground">No runtime actions in queue</div>
             <p className="text-xs text-muted-foreground">
@@ -367,7 +382,7 @@ export default function StudioApprovalsPage() {
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-border rounded-xl border border-border bg-card overflow-hidden">
+          <div className="divide-y divide-border rounded-card border border-border bg-card overflow-hidden">
             {runtimeActions.map((a) => {
               const sla = formatSlaBadge(a);
               const toolLabel = a.tool_slug
@@ -383,7 +398,7 @@ export default function StudioApprovalsPage() {
                       <span className="font-mono font-semibold text-foreground">{a.short_code}</span>
                       <span className="text-sm font-semibold text-foreground">{toolLabel}</span>
                       <span
-                        className="rounded-full border px-2 py-0.5 text-[11px] font-semibold"
+                        className="rounded-full border px-2 py-0.5 text-xs font-semibold"
                         style={getStatusBadgeStyle(a.status)}
                       >
                         {a.status}
@@ -391,7 +406,7 @@ export default function StudioApprovalsPage() {
                       <span
                         className={
                           sla.urgent
-                            ? 'font-semibold text-amber-600 dark:text-amber-400'
+                            ? 'font-semibold text-warning '
                             : 'text-muted-foreground'
                         }
                       >
@@ -410,7 +425,7 @@ export default function StudioApprovalsPage() {
                       <button
                         type="button"
                         onClick={() => setSelectedAction(a)}
-                        className="rounded-lg bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 cursor-pointer"
+                        className="rounded-field bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 cursor-pointer"
                       >
                         Review &amp; Act
                       </button>
@@ -426,7 +441,7 @@ export default function StudioApprovalsPage() {
           </div>
         )
       ) : publishRequests.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-border bg-card p-10 text-center text-xs text-muted-foreground">
+        <div className="rounded-card border border-dashed border-border bg-card p-10 text-center text-xs text-muted-foreground">
           No pending Tool publish requests.
         </div>
       ) : (
@@ -434,7 +449,7 @@ export default function StudioApprovalsPage() {
           {publishRequests.map((p) => (
             <div
               key={p.id}
-              className="rounded-xl border border-border bg-card p-4 flex flex-wrap items-center justify-between gap-3 text-xs"
+              className="rounded-card border border-border bg-card p-4 flex flex-wrap items-center justify-between gap-3 text-xs"
             >
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
@@ -443,7 +458,7 @@ export default function StudioApprovalsPage() {
                     {p.tool_slug || 'Draft Tool'} (Draft v{p.tool_version_number || 1})
                   </span>
                   <span
-                    className="rounded-full border px-2 py-0.5 text-[11px] font-semibold"
+                    className="rounded-full border px-2 py-0.5 text-xs font-semibold"
                     style={getStatusBadgeStyle(p.status)}
                   >
                     {p.status}
@@ -458,7 +473,7 @@ export default function StudioApprovalsPage() {
                   <button
                     type="button"
                     onClick={() => setSelectedAction(p)}
-                    className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted cursor-pointer"
+                    className="rounded-field border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted cursor-pointer"
                   >
                     Reject
                   </button>
@@ -472,7 +487,7 @@ export default function StudioApprovalsPage() {
                         comment: 'Approved for Tenant Catalog',
                       })
                     }
-                    className="rounded-lg bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 cursor-pointer"
+                    className="rounded-field bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 cursor-pointer"
                   >
                     Approve &amp; Publish
                   </button>
@@ -486,7 +501,11 @@ export default function StudioApprovalsPage() {
       {/* Review & Act Slide-Over Drawer */}
       {selectedAction && (
         <div
-          className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[1px]"
+          ref={reviewDialogRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Review action ${selectedAction.short_code}`}
+          className="fixed inset-0 z-50 flex justify-end bg-scrim backdrop-blur-[1px]"
           onClick={(e) => {
             if (e.target === e.currentTarget) setSelectedAction(null);
           }}
@@ -499,7 +518,7 @@ export default function StudioApprovalsPage() {
                     Review · {selectedAction.short_code}
                   </h2>
                   <span
-                    className="rounded-full border px-2 py-0.5 text-[10px] font-semibold"
+                    className="rounded-full border px-2 py-0.5 text-xs font-semibold"
                     style={getStatusBadgeStyle(selectedAction.status)}
                   >
                     {selectedAction.status}
@@ -515,20 +534,20 @@ export default function StudioApprovalsPage() {
                 type="button"
                 onClick={() => setSelectedAction(null)}
                 aria-label="Close review drawer"
-                className="rounded-lg border border-border p-1.5 text-muted-foreground hover:text-foreground cursor-pointer"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-field border border-border text-muted-foreground hover:text-foreground cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             {drawerError && (
-              <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+              <div className="rounded-field border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
                 {drawerError}
               </div>
             )}
 
             <div className="space-y-3 text-xs flex-1">
-              <div className="rounded-lg border border-border bg-muted/20 p-3 space-y-1">
+              <div className="rounded-field border border-border bg-muted/20 p-3 space-y-1">
                 <div className="font-semibold text-foreground">Summary</div>
                 <div className="text-foreground">{selectedAction.summary}</div>
                 {selectedAction.pause_reason && (
@@ -550,7 +569,7 @@ export default function StudioApprovalsPage() {
               {selectedAction.context_snapshot && Object.keys(selectedAction.context_snapshot).length > 0 && (
                 <div className="space-y-1">
                   <div className="font-semibold text-foreground">Decision Context Snapshot</div>
-                  <pre className="max-h-40 overflow-auto rounded-lg border border-border bg-background p-2.5 font-mono text-[11px] text-foreground">
+                  <pre className="max-h-40 overflow-auto rounded-field border border-border bg-background p-2.5 font-mono text-xs text-foreground">
                     {JSON.stringify(selectedAction.context_snapshot, null, 2)}
                   </pre>
                 </div>
@@ -559,15 +578,15 @@ export default function StudioApprovalsPage() {
               {selectedAction.workflow_history && selectedAction.workflow_history.length > 0 && (
                 <div className="space-y-1.5">
                   <div className="font-semibold text-foreground">Workflow History So Far</div>
-                  <div className="space-y-1.5 rounded-lg border border-border bg-muted/10 p-2.5">
+                  <div className="space-y-1.5 rounded-field border border-border bg-muted/10 p-2.5">
                     {selectedAction.workflow_history.map((h, i) => (
                       <div key={i} className="border-b border-border/60 last:border-b-0 pb-1.5 last:pb-0">
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-semibold text-foreground">{String(h.label || h.node_id || `Step ${i + 1}`)}</span>
-                          <span className="text-[10px] uppercase text-muted-foreground">{String(h.decision || h.status || 'done')}</span>
+                          <span className="text-xs uppercase text-muted-foreground">{String(h.decision || h.status || 'done')}</span>
                         </div>
                         {h.comment && (
-                          <div className="text-[11px] text-muted-foreground italic">&ldquo;{String(h.comment)}&rdquo;</div>
+                          <div className="text-xs text-muted-foreground italic">&ldquo;{String(h.comment)}&rdquo;</div>
                         )}
                       </div>
                     ))}
@@ -578,15 +597,15 @@ export default function StudioApprovalsPage() {
               {selectedAction.audit_trail && selectedAction.audit_trail.length > 0 && (
                 <div className="space-y-1.5">
                   <div className="font-semibold text-foreground">Approval Audit Trail</div>
-                  <div className="space-y-1 rounded-lg border border-border bg-muted/10 p-2.5">
+                  <div className="space-y-1 rounded-field border border-border bg-muted/10 p-2.5">
                     {selectedAction.audit_trail.map((ev, i) => (
-                      <div key={i} className="flex items-start justify-between gap-2 text-[11px]">
+                      <div key={i} className="flex items-start justify-between gap-2 text-xs">
                         <div>
                           <span className="font-semibold text-foreground">{String(ev.event)}</span>{' '}
                           <span className="text-muted-foreground">by {String(ev.actor || 'system')}</span>
                           {ev.detail && <div className="text-muted-foreground">{String(ev.detail)}</div>}
                         </div>
-                        <span className="text-[10px] text-muted-foreground shrink-0">
+                        <span className="text-xs text-muted-foreground shrink-0">
                           {ev.at ? new Date(String(ev.at)).toLocaleString() : ''}
                         </span>
                       </div>
@@ -606,7 +625,7 @@ export default function StudioApprovalsPage() {
                       rows={5}
                       value={payloadDraft}
                       onChange={(e) => setPayloadDraft(e.target.value)}
-                      className="w-full rounded-lg border border-border bg-background p-2.5 font-mono text-xs text-foreground"
+                      className="w-full rounded-field border border-border bg-background p-2.5 font-mono text-xs text-foreground"
                     />
                   </div>
                 )}
@@ -621,7 +640,7 @@ export default function StudioApprovalsPage() {
                     value={commentDraft}
                     onChange={(e) => setCommentDraft(e.target.value)}
                     placeholder="Add approval note, hold reason, escalation note, or rejection reason..."
-                    className="w-full rounded-lg border border-border bg-background p-2.5 text-xs text-foreground"
+                    className="w-full rounded-field border border-border bg-background p-2.5 text-xs text-foreground"
                   />
                 </div>
               )}
@@ -641,7 +660,7 @@ export default function StudioApprovalsPage() {
                           comment: commentDraft,
                         })
                       }
-                      className="rounded-lg border px-3 py-2 font-semibold disabled:opacity-50 cursor-pointer"
+                      className="rounded-field border px-3 py-2 font-semibold disabled:opacity-50 cursor-pointer"
                       style={{
                         color: 'var(--on-hitl-hold-container)',
                         backgroundColor: 'var(--hitl-hold-container)',
@@ -660,7 +679,7 @@ export default function StudioApprovalsPage() {
                           comment: commentDraft,
                         })
                       }
-                      className="rounded-lg border px-3 py-2 font-semibold disabled:opacity-50 cursor-pointer"
+                      className="rounded-field border px-3 py-2 font-semibold disabled:opacity-50 cursor-pointer"
                       style={{
                         color: 'var(--on-hitl-escalated-container)',
                         backgroundColor: 'var(--hitl-escalated-container)',
@@ -681,7 +700,7 @@ export default function StudioApprovalsPage() {
                       comment: commentDraft,
                     })
                   }
-                  className="rounded-lg border border-destructive text-destructive px-3.5 py-2 font-semibold hover:bg-destructive/10 disabled:opacity-50 cursor-pointer"
+                  className="rounded-field border border-destructive text-destructive px-3.5 py-2 font-semibold hover:bg-destructive/10 disabled:opacity-50 cursor-pointer"
                 >
                   Reject
                 </button>
@@ -700,7 +719,7 @@ export default function StudioApprovalsPage() {
                           : undefined,
                     })
                   }
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-field bg-primary px-4 py-2 font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 cursor-pointer"
                 >
                   {decideMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                   {selectedAction.action_type === 'TOOL_PUBLISH'

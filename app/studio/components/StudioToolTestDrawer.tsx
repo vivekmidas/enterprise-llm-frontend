@@ -18,6 +18,7 @@ import type {
   TestConfiguredToolResponse,
   ToolParameterBinding,
 } from '@/lib/types/studio';
+import { useModalFocus } from './useModalFocus';
 
 export interface ToolTestTarget {
   mode?: 'v2' | 'legacy';
@@ -43,6 +44,7 @@ interface StudioToolTestDrawerProps {
  * with formatted JSON input/output, execution status + latency, and 1-click Copy JSON buttons.
  */
 export default function StudioToolTestDrawer({ target, onClose }: StudioToolTestDrawerProps) {
+  const dialogRef = useModalFocus<HTMLDivElement>(Boolean(target), onClose);
   const defaultFormattedSample = useMemo(
     () => JSON.stringify(target?.sampleInput ?? {}, null, 2),
     [target],
@@ -166,6 +168,7 @@ export default function StudioToolTestDrawer({ target, onClose }: StudioToolTest
 
   return (
     <div
+      ref={dialogRef}
       className="fixed inset-0 z-50 flex justify-end"
       role="dialog"
       aria-modal="true"
@@ -177,7 +180,7 @@ export default function StudioToolTestDrawer({ target, onClose }: StudioToolTest
         {/* Drawer Header */}
         <div className="px-5 py-4 border-b border-border flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="p-2 rounded-xl bg-primary/10 text-primary shrink-0">
+            <div className="p-2 rounded-card bg-primary/10 text-primary shrink-0">
               <Wrench className="h-4 w-4" aria-hidden="true" />
             </div>
             <div className="min-w-0">
@@ -191,14 +194,14 @@ export default function StudioToolTestDrawer({ target, onClose }: StudioToolTest
             type="button"
             onClick={onClose}
             aria-label="Close test tool drawer"
-            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary cursor-pointer"
+            className="p-1.5 rounded-field text-muted-foreground hover:text-foreground hover:bg-secondary cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {!target.canTest && (
-          <div className="mx-5 mt-4 p-3 rounded-xl bg-warning-container text-on-warning-container border border-border text-xs flex items-start gap-2 shrink-0">
+          <div className="mx-5 mt-4 p-3 rounded-card bg-warning-container text-on-warning-container border border-border text-xs flex items-start gap-2 shrink-0">
             <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
             <span>
               {target.disabledReason ||
@@ -246,7 +249,7 @@ export default function StudioToolTestDrawer({ target, onClose }: StudioToolTest
                   type="button"
                   onClick={() => copyText(jsonInput, 'input')}
                   aria-label="Copy input JSON"
-                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-border bg-card text-xs font-semibold text-foreground hover:bg-secondary cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-field border border-border bg-card text-xs font-semibold text-foreground hover:bg-secondary cursor-pointer"
                 >
                   {copiedInput ? (
                     <>
@@ -269,7 +272,7 @@ export default function StudioToolTestDrawer({ target, onClose }: StudioToolTest
               onChange={(e) => setJsonInput(e.target.value)}
               rows={8}
               spellCheck={false}
-              className="w-full font-mono text-xs p-3.5 rounded-xl border border-border bg-secondary text-foreground focus:bg-card focus:border-primary focus:ring-2 focus:ring-ring/20 outline-none resize-y"
+              className="w-full font-mono text-xs p-3.5 rounded-card border border-border bg-secondary text-foreground focus:bg-card focus:border-primary focus:ring-2 focus:ring-ring/20 outline-none resize-y"
             />
             {jsonError && <p className="text-xs text-destructive font-medium">{jsonError}</p>}
           </div>
@@ -277,7 +280,7 @@ export default function StudioToolTestDrawer({ target, onClose }: StudioToolTest
           {requestError && (
             <div
               role="alert"
-              className="p-3.5 rounded-xl bg-error-container text-on-error-container border border-border text-xs flex items-start gap-2"
+              className="p-3.5 rounded-card bg-error-container text-on-error-container border border-border text-xs flex items-start gap-2"
             >
               <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
               <span>{requestError}</span>
@@ -285,7 +288,7 @@ export default function StudioToolTestDrawer({ target, onClose }: StudioToolTest
           )}
 
           {result && (
-            <div className="rounded-2xl border border-border bg-secondary/40 overflow-hidden flex flex-col">
+            <div className="rounded-card border border-border bg-secondary/40 overflow-hidden flex flex-col">
               <div className="px-4 py-3 bg-card border-b border-border flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   {result.status === 'completed' ? (
@@ -311,7 +314,7 @@ export default function StudioToolTestDrawer({ target, onClose }: StudioToolTest
                   type="button"
                   onClick={() => copyText(formattedOutput, 'output')}
                   aria-label="Copy output JSON"
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-border bg-card text-xs font-semibold text-foreground hover:bg-secondary cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-field border border-border bg-card text-xs font-semibold text-foreground hover:bg-secondary cursor-pointer"
                 >
                   {copiedOutput ? (
                     <>
@@ -343,7 +346,7 @@ export default function StudioToolTestDrawer({ target, onClose }: StudioToolTest
             type="button"
             disabled={!target.canTest || testMutation.isPending}
             onClick={handleRunTest}
-            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-button text-sm font-semibold text-primary-foreground bg-primary hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
+            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-field text-sm font-semibold text-primary-foreground bg-primary hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
           >
             {testMutation.isPending ? (
               <>

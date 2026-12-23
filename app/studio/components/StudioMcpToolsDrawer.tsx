@@ -24,6 +24,7 @@ import type {
   McpStageResult,
   TestMcpToolResponse,
 } from '@/lib/types/studio';
+import { useModalFocus } from './useModalFocus';
 
 type ToolFilter = 'all' | 'agent_on' | 'gateway_on' | 'schema_changed' | 'stale';
 
@@ -72,6 +73,7 @@ export default function StudioMcpToolsDrawer({
   initialStages,
   initialStagesLabel,
 }: Props) {
+  const dialogRef = useModalFocus<HTMLDivElement>(true, onClose);
   const queryClient = useQueryClient();
   const canManage = isSystemAdmin || isTenantAdmin;
   const isGeneric = server.scope === 'generic';
@@ -337,7 +339,13 @@ export default function StudioMcpToolsDrawer({
   const schemaInfo = testingTool ? getSchemaProps(testingTool.input_schema) : null;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[1px]">
+    <div
+      ref={dialogRef}
+      className="fixed inset-0 z-50 flex justify-end bg-scrim backdrop-blur-[1px]"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Tools for ${server?.name ?? 'MCP server'}`}
+    >
       <div className="w-full max-w-3xl h-full bg-surface-container-low border-l border-outline-variant/60 flex flex-col shadow-2xl">
         {/* Header */}
         <div className="p-4 border-b border-outline-variant/50 space-y-2">
@@ -345,30 +353,30 @@ export default function StudioMcpToolsDrawer({
             <div className="space-y-1 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-base font-semibold text-foreground truncate">{server.name}</h2>
-                <span className="px-2 py-0.5 rounded bg-secondary text-[11px] font-medium text-foreground">
+                <span className="px-2 py-0.5 rounded bg-secondary text-xs font-medium text-foreground">
                   {sysGlobalView
                     ? 'Global Default'
                     : `Tenant: ${toolsQuery.data?.customer_name || server.customer_name || 'Current Tenant'}`}
                 </span>
-                <span className={`px-2 py-0.5 rounded border text-[11px] font-medium capitalize ${healthBadgeClass(activeHealth)}`}>
+                <span className={`px-2 py-0.5 rounded border text-xs font-medium capitalize ${healthBadgeClass(activeHealth)}`}>
                   {activeHealth}
                 </span>
               </div>
-              <div className="text-[11px] text-muted-foreground font-mono truncate">
+              <div className="text-xs text-muted-foreground font-mono truncate">
                 {server.slug} · {server.endpoint_url}
               </div>
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-lg hover:bg-surface-container text-muted-foreground cursor-pointer"
+              className="p-1.5 rounded-field hover:bg-surface-container text-muted-foreground cursor-pointer"
               aria-label="Close drawer"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
             <div className="flex flex-wrap items-center gap-3">
               <span>{tools.length} tools · {agentOnCount} Agent · {gatewayOnCount} Gateway · {resources.length} resources</span>
               {activeTestedAt && <span>Tested: {new Date(activeTestedAt).toLocaleString()}</span>}
@@ -380,7 +388,7 @@ export default function StudioMcpToolsDrawer({
                   type="button"
                   disabled={testConnMutation.isPending || blockedByGlobal}
                   onClick={() => testConnMutation.mutate()}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-outline-variant/60 bg-surface-container hover:bg-surface-container-high text-foreground text-[11px] font-medium disabled:opacity-40 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-outline-variant/60 bg-surface-container hover:bg-surface-container-high text-foreground text-xs font-medium disabled:opacity-40 cursor-pointer"
                 >
                   {testConnMutation.isPending && <Loader2 className="h-3 w-3 animate-spin" />}
                   Test Connection
@@ -389,7 +397,7 @@ export default function StudioMcpToolsDrawer({
                   type="button"
                   disabled={syncMutation.isPending || blockedByGlobal}
                   onClick={() => syncMutation.mutate()}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-primary text-primary-foreground text-[11px] font-semibold hover:opacity-90 disabled:opacity-40 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 disabled:opacity-40 cursor-pointer"
                 >
                   <RefreshCw className={`h-3 w-3 ${syncMutation.isPending ? 'animate-spin' : ''}`} />
                   Sync Now
@@ -400,7 +408,7 @@ export default function StudioMcpToolsDrawer({
 
           {/* Optional Per-Server Auto-Sync Schedule (OFF by default, 24h default) */}
           {canEditSchedule && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-outline-variant/40 bg-surface-container px-3 py-1.5 text-[11px]">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-field border border-outline-variant/40 bg-surface-container px-3 py-1.5 text-xs">
               <div className="flex items-center gap-2">
                 <Clock className="h-3.5 w-3.5 text-muted-foreground" />
                 <label className="inline-flex items-center gap-1.5 cursor-pointer font-medium text-foreground">
@@ -427,7 +435,7 @@ export default function StudioMcpToolsDrawer({
                         auto_sync_interval_hours: Number(e.target.value),
                       })
                     }
-                    className="px-1.5 py-0.5 rounded border border-outline-variant/60 bg-surface-container-low text-[11px]"
+                    className="px-1.5 py-0.5 rounded border border-outline-variant/60 bg-surface-container-low text-xs"
                   >
                     <option value={6}>Every 6h</option>
                     <option value={12}>Every 12h</option>
@@ -445,14 +453,14 @@ export default function StudioMcpToolsDrawer({
           )}
 
           {blockedByGlobal && (
-            <div className="rounded-lg border border-warning/40 bg-warning/10 p-2 text-[11px] text-warning">
+            <div className="rounded-field border border-warning/40 bg-warning/10 p-2 text-xs text-warning">
               This generic MCP server is disabled globally by System Admin. Test and Sync are paused.
             </div>
           )}
 
           {bannerMsg && (
             <div
-              className={`rounded-lg border p-2 text-[11px] flex items-center justify-between gap-2 ${
+              className={`rounded-field border p-2 text-xs flex items-center justify-between gap-2 ${
                 bannerMsg.kind === 'ok'
                   ? 'border-primary/40 bg-primary/10 text-primary'
                   : 'border-error/40 bg-error/10 text-error'
@@ -472,25 +480,25 @@ export default function StudioMcpToolsDrawer({
           )}
 
           {sysGlobalView && (
-            <div className="rounded-lg border border-outline-variant/60 bg-surface-container p-2 text-[11px] text-muted-foreground">
+            <div className="rounded-field border border-outline-variant/60 bg-surface-container p-2 text-xs text-muted-foreground">
               Global defaults only — tools toggled ON here become eligible for tenants. Assign tenants and enable per-tenant access using the <strong className="text-foreground">Tenants</strong> button on this server.
             </div>
           )}
 
           {!bannerMsg && activeError && (
-            <div className="rounded-lg border border-error/40 bg-error/10 p-2 text-[11px] text-error">
+            <div className="rounded-field border border-error/40 bg-error/10 p-2 text-xs text-error">
               Last error: {activeError}
             </div>
           )}
 
           {lastStages.length > 0 && (
-            <div className="rounded-lg border border-outline-variant/50 bg-surface-container p-2.5 space-y-1.5 text-[11px]">
+            <div className="rounded-field border border-outline-variant/50 bg-surface-container p-2.5 space-y-1.5 text-xs">
               <div className="flex items-center justify-between">
                 <span className="font-semibold text-foreground">{lastStagesLabel}</span>
                 <button
                   type="button"
                   onClick={() => setLastStages([])}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-outline-variant/70 bg-surface-container-low hover:bg-surface-container-high text-foreground text-[11px] font-medium cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-outline-variant/70 bg-surface-container-low hover:bg-surface-container-high text-foreground text-xs font-medium cursor-pointer"
                 >
                   Hide ▲
                 </button>
@@ -517,7 +525,7 @@ export default function StudioMcpToolsDrawer({
                         )}
                       </div>
                     </div>
-                    <span className="font-mono text-[10px] text-muted-foreground shrink-0">
+                    <span className="font-mono text-xs text-muted-foreground shrink-0">
                       {st.latency_ms > 0 ? `${st.latency_ms}ms` : st.status}
                     </span>
                   </div>
@@ -564,25 +572,25 @@ export default function StudioMcpToolsDrawer({
                   <button
                     type="button"
                     onClick={() => setTestingTool(null)}
-                    className="text-[11px] text-primary hover:underline cursor-pointer"
+                    className="text-xs text-primary hover:underline cursor-pointer"
                   >
                     ← Back to tools list
                   </button>
                   <h3 className="text-sm font-semibold text-foreground font-mono">{testingTool.name}</h3>
                   {testingTool.description && (
-                    <p className="text-[11px] text-muted-foreground">{testingTool.description}</p>
+                    <p className="text-xs text-muted-foreground">{testingTool.description}</p>
                   )}
                 </div>
                 <button
                   type="button"
                   onClick={() => setJsonMode((m) => !m)}
-                  className="px-2 py-1 rounded border border-outline-variant/60 text-[11px] hover:bg-surface-container cursor-pointer"
+                  className="px-2 py-1 rounded border border-outline-variant/60 text-xs hover:bg-surface-container cursor-pointer"
                 >
                   {jsonMode ? 'Form View' : 'Raw JSON'}
                 </button>
               </div>
 
-              <div className="rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-[11px] text-warning flex items-start gap-2">
+              <div className="rounded-field border border-warning/40 bg-warning/10 p-2.5 text-xs text-warning flex items-start gap-2">
                 <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
                 <span>Live tool call executes against the remote MCP server and may modify external data.</span>
               </div>
@@ -590,7 +598,7 @@ export default function StudioMcpToolsDrawer({
               {jsonMode ? (
                 <div className="space-y-1">
                   {schemaInfo?.hasComplex && (
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       This tool uses nested or complex JSON Schema fields — edit arguments as Raw JSON.
                     </p>
                   )}
@@ -598,12 +606,12 @@ export default function StudioMcpToolsDrawer({
                     rows={8}
                     value={rawJson}
                     onChange={(e) => setRawJson(e.target.value)}
-                    className="w-full rounded-lg border border-outline-variant/60 bg-surface-container p-2.5 font-mono text-[11px]"
+                    className="w-full rounded-field border border-outline-variant/60 bg-surface-container p-2.5 font-mono text-xs"
                     placeholder="{}"
                   />
                 </div>
               ) : schemaInfo && schemaInfo.keys.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-outline-variant/60 p-4 text-center text-[11px] text-muted-foreground">
+                <div className="rounded-field border border-dashed border-outline-variant/60 p-4 text-center text-xs text-muted-foreground">
                   No input arguments required.
                 </div>
               ) : (
@@ -615,7 +623,7 @@ export default function StudioMcpToolsDrawer({
                     const enumVals = Array.isArray(prop.enum) ? (prop.enum as string[]) : null;
                     return (
                       <div key={key} className="space-y-1">
-                        <label className="text-[11px] font-medium text-foreground flex items-center gap-1">
+                        <label className="text-xs font-medium text-foreground flex items-center gap-1">
                           <span className="font-mono">{key}</span>
                           {isReq && <span className="text-error">*</span>}
                           <span className="text-muted-foreground font-normal">({pType})</span>
@@ -663,7 +671,7 @@ export default function StudioMcpToolsDrawer({
 
               {isSystemAdmin && !serverEffectiveOn && (
                 <div className="space-y-1">
-                  <label className="text-[11px] font-medium text-foreground">
+                  <label className="text-xs font-medium text-foreground">
                     Audit Reason (required when testing a disabled server)
                   </label>
                   <input
@@ -680,7 +688,7 @@ export default function StudioMcpToolsDrawer({
                 type="button"
                 disabled={runToolMutation.isPending}
                 onClick={() => runToolMutation.mutate()}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 disabled:opacity-40 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-field bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 disabled:opacity-40 cursor-pointer"
               >
                 {runToolMutation.isPending ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -691,14 +699,14 @@ export default function StudioMcpToolsDrawer({
               </button>
 
               {testError && (
-                <div className="rounded-lg border border-error/40 bg-error/10 p-2.5 text-[11px] text-error">
+                <div className="rounded-field border border-error/40 bg-error/10 p-2.5 text-xs text-error">
                   {testError}
                 </div>
               )}
 
               {testResult && (
-                <div className="rounded-lg border border-outline-variant/60 bg-surface-container p-3 space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <div className="rounded-field border border-outline-variant/60 bg-surface-container p-3 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <div className="flex items-center gap-2">
                       {testResult.is_error || testResult.protocol_error ? (
                         <span className="inline-flex items-center gap-1 text-error font-semibold">
@@ -724,7 +732,7 @@ export default function StudioMcpToolsDrawer({
                   </div>
 
                   {testResult.protocol_error ? (
-                    <pre className="text-[11px] font-mono text-error whitespace-pre-wrap break-all">
+                    <pre className="text-xs font-mono text-error whitespace-pre-wrap break-all">
                       {testResult.protocol_error}
                     </pre>
                   ) : (
@@ -735,7 +743,7 @@ export default function StudioMcpToolsDrawer({
                           return (
                             <pre
                               key={idx}
-                              className="rounded bg-surface-container-low p-2 text-[11px] font-mono whitespace-pre-wrap break-words max-h-64 overflow-y-auto"
+                              className="rounded bg-surface-container-low p-2 text-xs font-mono whitespace-pre-wrap break-words max-h-64 overflow-y-auto"
                             >
                               {String(block.text ?? '')}
                             </pre>
@@ -743,7 +751,7 @@ export default function StudioMcpToolsDrawer({
                         }
                         if (bType === 'image') {
                           return (
-                            <div key={idx} className="text-[11px] text-muted-foreground rounded bg-surface-container-low p-2">
+                            <div key={idx} className="text-xs text-muted-foreground rounded bg-surface-container-low p-2">
                               [Image content: {String(block.mimeType || 'image')}]
                             </div>
                           );
@@ -751,7 +759,7 @@ export default function StudioMcpToolsDrawer({
                         return (
                           <pre
                             key={idx}
-                            className="rounded bg-surface-container-low p-2 text-[11px] font-mono whitespace-pre-wrap break-words max-h-64 overflow-y-auto"
+                            className="rounded bg-surface-container-low p-2 text-xs font-mono whitespace-pre-wrap break-words max-h-64 overflow-y-auto"
                           >
                             {JSON.stringify(block, null, 2)}
                           </pre>
@@ -772,14 +780,14 @@ export default function StudioMcpToolsDrawer({
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Search tools..."
-                    className="w-full pl-8 pr-2.5 py-1.5 rounded-lg border border-outline-variant/60 bg-surface-container text-xs"
+                    className="w-full pl-8 pr-2.5 py-1.5 rounded-field border border-outline-variant/60 bg-surface-container text-xs"
                   />
                 </div>
                 <select
                   value={filter}
                   onChange={(e) => setFilter(e.target.value as ToolFilter)}
                   aria-label="Filter tools by status"
-                  className="px-2.5 py-1.5 rounded-lg border border-outline-variant/60 bg-surface-container text-xs"
+                  className="px-2.5 py-1.5 rounded-field border border-outline-variant/60 bg-surface-container text-xs"
                 >
                   <option value="all">Filter: All</option>
                   <option value="agent_on">Agent ON</option>
@@ -792,7 +800,7 @@ export default function StudioMcpToolsDrawer({
                     value={categoryFilter}
                     onChange={(e) => setCategoryFilter(e.target.value)}
                     aria-label="Filter tools by category"
-                    className="px-2.5 py-1.5 rounded-lg border border-outline-variant/60 bg-surface-container text-xs"
+                    className="px-2.5 py-1.5 rounded-field border border-outline-variant/60 bg-surface-container text-xs"
                   >
                     <option value="all">Category: All</option>
                     {categories.map((cat) => (
@@ -805,7 +813,7 @@ export default function StudioMcpToolsDrawer({
               </div>
 
               {canManage && filteredTools.length > 0 && (
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="text-muted-foreground">
                     Showing {filteredTools.length} of {tools.length} tools
                   </span>
@@ -833,7 +841,7 @@ export default function StudioMcpToolsDrawer({
               {toolsQuery.isLoading ? (
                 <p className="text-muted-foreground py-6 text-center">Loading tools…</p>
               ) : filteredTools.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-outline-variant/60 p-6 text-center text-muted-foreground">
+                <div className="rounded-card border border-dashed border-outline-variant/60 p-6 text-center text-muted-foreground">
                   {activeSyncedAt
                     ? 'Connected successfully, but this server exposes no matching tools.'
                     : 'Not synced yet. Click "Sync Now" to discover tools and resources.'}
@@ -850,30 +858,30 @@ export default function StudioMcpToolsDrawer({
                     return (
                       <div
                         key={tool.id}
-                        className="rounded-lg border border-outline-variant/40 bg-surface-container p-3 space-y-2"
+                        className="rounded-field border border-outline-variant/40 bg-surface-container p-3 space-y-2"
                       >
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div className="min-w-0 space-y-0.5">
                             <div className="flex flex-wrap items-center gap-1.5">
                               <span className="font-mono font-semibold text-foreground">{tool.name}</span>
                               {tool.category && (
-                                <span className="px-1.5 py-0.5 rounded bg-secondary text-foreground text-[10px]">
+                                <span className="px-1.5 py-0.5 rounded bg-secondary text-foreground text-xs">
                                   {tool.category}
                                 </span>
                               )}
                               {tool.is_stale && (
-                                <span className="px-1.5 py-0.5 rounded border border-error/40 text-error text-[10px]">
+                                <span className="px-1.5 py-0.5 rounded border border-error/40 text-error text-xs">
                                   Missing from upstream
                                 </span>
                               )}
                               {tool.schema_changed_at && !tool.is_stale && (
-                                <span className="px-1.5 py-0.5 rounded border border-warning/40 text-warning text-[10px]">
+                                <span className="px-1.5 py-0.5 rounded border border-warning/40 text-warning text-xs">
                                   Schema changed
                                 </span>
                               )}
                             </div>
                             {tool.description && (
-                              <p className="text-[11px] text-muted-foreground line-clamp-2">{tool.description}</p>
+                              <p className="text-xs text-muted-foreground line-clamp-2">{tool.description}</p>
                             )}
                           </div>
 
@@ -883,7 +891,7 @@ export default function StudioMcpToolsDrawer({
                                 <button
                                   type="button"
                                   onClick={() => openTester(tool)}
-                                  className="inline-flex items-center gap-1 px-2 py-1 rounded border border-outline-variant/60 hover:bg-surface-container-high text-[11px] cursor-pointer"
+                                  className="inline-flex items-center gap-1 px-2 py-1 rounded border border-outline-variant/60 hover:bg-surface-container-high text-xs cursor-pointer"
                                 >
                                   <Play className="h-3 w-3" /> Test Call
                                 </button>
@@ -892,7 +900,7 @@ export default function StudioMcpToolsDrawer({
                                 <button
                                   type="button"
                                   onClick={() => removeStaleMutation.mutate(tool.id)}
-                                  className="inline-flex items-center gap-1 px-2 py-1 rounded border border-error/40 text-error hover:bg-error/10 text-[11px] cursor-pointer"
+                                  className="inline-flex items-center gap-1 px-2 py-1 rounded border border-error/40 text-error hover:bg-error/10 text-xs cursor-pointer"
                                 >
                                   <Trash2 className="h-3 w-3" /> Remove
                                 </button>
@@ -902,7 +910,7 @@ export default function StudioMcpToolsDrawer({
                         </div>
 
                         {canManage && (
-                          <div className="flex flex-wrap items-center gap-4 pt-1 border-t border-outline-variant/30 text-[11px]">
+                          <div className="flex flex-wrap items-center gap-4 pt-1 border-t border-outline-variant/30 text-xs">
                             <label
                               className={`inline-flex items-center gap-1.5 ${
                                 agentBlocked ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
@@ -922,12 +930,12 @@ export default function StudioMcpToolsDrawer({
                               />
                               <span>{sysGlobalView ? 'Allow Globally for Designers' : 'Allow for Designers / Agents'}</span>
                               {isTenantOnGeneric && !tool.global_enabled_for_agent && (
-                                <span className="text-[10px] text-muted-foreground">(off globally)</span>
+                                <span className="text-xs text-muted-foreground">(off globally)</span>
                               )}
                               {!tool.is_stale && tool.enabled_for_agent && (
                                 <Link
                                   href="/studio/agents"
-                                  className="text-[10px] font-medium text-primary hover:underline ml-1"
+                                  className="text-xs font-medium text-primary hover:underline ml-1"
                                 >
                                   Use in Agents →
                                 </Link>
@@ -952,7 +960,7 @@ export default function StudioMcpToolsDrawer({
                                 }
                               />
                               <span>Gateway MCP</span>
-                              <span className="px-1 py-0.5 rounded bg-secondary text-[10px] text-muted-foreground">
+                              <span className="px-1 py-0.5 rounded bg-secondary text-xs text-muted-foreground">
                                 Pending #15
                               </span>
                             </label>
@@ -968,7 +976,7 @@ export default function StudioMcpToolsDrawer({
             resourcesQuery.isLoading ? (
               <p className="text-muted-foreground py-6 text-center">Loading resources…</p>
             ) : resources.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-outline-variant/60 p-6 text-center text-muted-foreground">
+              <div className="rounded-card border border-dashed border-outline-variant/60 p-6 text-center text-muted-foreground">
                 This server does not advertise MCP resources (or none were discovered yet).
               </div>
             ) : (
@@ -976,24 +984,24 @@ export default function StudioMcpToolsDrawer({
                 {resources.map((res) => (
                   <div
                     key={res.id}
-                    className="rounded-lg border border-outline-variant/40 bg-surface-container p-3 space-y-0.5"
+                    className="rounded-field border border-outline-variant/40 bg-surface-container p-3 space-y-0.5"
                   >
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="font-semibold text-foreground">{res.name}</span>
                       {res.mime_type && (
-                        <span className="px-1.5 py-0.5 rounded bg-secondary font-mono text-[10px]">
+                        <span className="px-1.5 py-0.5 rounded bg-secondary font-mono text-xs">
                           {res.mime_type}
                         </span>
                       )}
                       {res.is_stale && (
-                        <span className="px-1.5 py-0.5 rounded border border-error/40 text-error text-[10px]">
+                        <span className="px-1.5 py-0.5 rounded border border-error/40 text-error text-xs">
                           Missing from upstream
                         </span>
                       )}
                     </div>
-                    <div className="font-mono text-[11px] text-muted-foreground break-all">{res.uri}</div>
+                    <div className="font-mono text-xs text-muted-foreground break-all">{res.uri}</div>
                     {res.description && (
-                      <p className="text-[11px] text-muted-foreground">{res.description}</p>
+                      <p className="text-xs text-muted-foreground">{res.description}</p>
                     )}
                   </div>
                 ))}

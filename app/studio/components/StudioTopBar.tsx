@@ -43,6 +43,7 @@ export default function StudioTopBar({ onOpenMobileGovernance }: StudioTopBarPro
   const searchInputRef = useRef<HTMLInputElement>(null);
   const searchBoxRef = useRef<HTMLDivElement>(null);
   const createMenuRef = useRef<HTMLDivElement>(null);
+  const createButtonRef = useRef<HTMLButtonElement>(null);
 
   // Debounce global search input (250ms)
   useEffect(() => {
@@ -61,12 +62,15 @@ export default function StudioTopBar({ onOpenMobileGovernance }: StudioTopBarPro
         setSearchOpen(true);
       } else if (e.key === 'Escape') {
         setSearchOpen(false);
-        setCreateOpen(false);
+        if (createOpen) {
+          setCreateOpen(false);
+          createButtonRef.current?.focus();
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [createOpen]);
 
   // Outside click closes dropdowns
   useEffect(() => {
@@ -110,7 +114,7 @@ export default function StudioTopBar({ onOpenMobileGovernance }: StudioTopBarPro
             <button
               type="button"
               onClick={onOpenMobileGovernance}
-              className="md:hidden p-2 rounded-field border border-border text-muted-foreground hover:bg-surface-container cursor-pointer"
+              className="md:hidden inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-field border border-border text-muted-foreground hover:bg-surface-container cursor-pointer"
               aria-label="Open workspace governance menu"
             >
               <Menu className="h-4 w-4" aria-hidden="true" />
@@ -125,7 +129,6 @@ export default function StudioTopBar({ onOpenMobileGovernance }: StudioTopBarPro
               </label>
               <select
                 id="studio-tenant-selector"
-                aria-label="Workspace tenant filter"
                 value={selectedCustomerId || 'all'}
                 onChange={(e) => {
                   const val = e.target.value;
@@ -160,7 +163,10 @@ export default function StudioTopBar({ onOpenMobileGovernance }: StudioTopBarPro
         </div>
 
         {/* Center: Global Search (Cmd+K) */}
-        <div ref={searchBoxRef} className="relative flex-1 min-w-[200px] max-w-md">
+        <div
+          ref={searchBoxRef}
+          className="relative order-3 w-full sm:order-none sm:flex-1 sm:min-w-[200px] sm:max-w-md"
+        >
           <div className="relative flex items-center">
             <Search
               className="h-4 w-4 text-muted-foreground absolute left-3 pointer-events-none"
@@ -187,9 +193,9 @@ export default function StudioTopBar({ onOpenMobileGovernance }: StudioTopBarPro
                   setDebouncedQuery('');
                 }}
                 aria-label="Clear search"
-                className="absolute right-2.5 p-1 text-muted-foreground hover:text-foreground cursor-pointer"
+                className="absolute right-1.5 inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-surface-container-high cursor-pointer"
               >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             ) : (
               <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 text-xs font-medium text-muted-foreground bg-card border border-border rounded-chip absolute right-2.5 pointer-events-none">
@@ -325,11 +331,13 @@ export default function StudioTopBar({ onOpenMobileGovernance }: StudioTopBarPro
           <div ref={createMenuRef} className="relative shrink-0">
             {/* Primary CTA uses globals.css primary/primary-foreground tokens for client rebranding */}
             <button
+              ref={createButtonRef}
               type="button"
               onClick={() => setCreateOpen((prev) => !prev)}
               aria-haspopup="menu"
               aria-expanded={createOpen}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-button text-sm font-semibold text-primary-foreground bg-primary hover:bg-primary/90 shadow-xs hover:shadow-sm transition-all cursor-pointer"
+              aria-controls="studio-create-menu"
+              className="inline-flex items-center gap-1.5 px-4 py-2 min-h-11 rounded-field text-sm font-semibold text-primary-foreground bg-primary hover:bg-primary/90 shadow-xs hover:shadow-sm transition-all cursor-pointer"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               <span>Create</span>
@@ -338,6 +346,7 @@ export default function StudioTopBar({ onOpenMobileGovernance }: StudioTopBarPro
 
             {createOpen && (
               <div
+                id="studio-create-menu"
                 role="menu"
                 aria-label="Create new Studio asset"
                 className="absolute right-0 top-full mt-2 w-64 bg-popover text-popover-foreground border border-border rounded-menu shadow-lg py-1.5 z-50"

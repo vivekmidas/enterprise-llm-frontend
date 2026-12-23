@@ -6,6 +6,7 @@ import { X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { studioQueries } from '@/lib/queries';
 import type { McpAuthType, McpOAuthAppSummary, McpServerScope, McpServerSummary } from '@/lib/types/studio';
+import { useModalFocus } from './useModalFocus';
 
 interface StudioMcpServerDrawerProps {
   open: boolean;
@@ -24,6 +25,7 @@ export default function StudioMcpServerDrawer({
   onClose,
   onSaved,
 }: StudioMcpServerDrawerProps) {
+  const dialogRef = useModalFocus<HTMLDivElement>(open, onClose);
   const isEdit = Boolean(server);
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
@@ -223,7 +225,13 @@ export default function StudioMcpServerDrawer({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true">
+    <div
+      ref={dialogRef}
+      className="fixed inset-0 z-50 flex justify-end bg-scrim backdrop-blur-[1px]"
+      role="dialog"
+      aria-modal="true"
+      aria-label={isEdit ? 'Edit MCP server' : 'Connect MCP server'}
+    >
       <div className="fixed inset-0 bg-foreground/40 backdrop-blur-xs" onClick={onClose} />
       <form
         onSubmit={handleSubmit}
@@ -238,7 +246,7 @@ export default function StudioMcpServerDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close drawer"
-            className="p-1.5 rounded-lg hover:bg-secondary cursor-pointer"
+            className="p-1.5 rounded-field hover:bg-secondary cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -246,19 +254,19 @@ export default function StudioMcpServerDrawer({
 
         <div className="flex-1 overflow-y-auto p-5 space-y-3.5 text-xs">
           {error && (
-            <div className="rounded-lg border border-error/40 bg-error/10 p-2.5 text-error">
+            <div className="rounded-field border border-error/40 bg-error/10 p-2.5 text-error">
               {error}
             </div>
           )}
 
           {jsonNotice && (
-            <div className="rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-foreground">
+            <div className="rounded-field border border-warning/40 bg-warning/10 p-2.5 text-foreground">
               {jsonNotice}
             </div>
           )}
 
           {!isEdit && (
-            <div className="rounded-lg border border-border bg-background p-3 space-y-2">
+            <div className="rounded-field border border-border bg-background p-3 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-semibold">Import MCP JSON (optional)</span>
                 <div className="flex items-center gap-2">
@@ -287,12 +295,12 @@ export default function StudioMcpServerDrawer({
                     value={jsonInput}
                     onChange={(e) => setJsonInput(e.target.value)}
                     placeholder={'{\n  "mcpServers": {\n    "gmail": {\n      "serverUrl": "https://gmailmcp.googleapis.com/mcp/v1"\n    }\n  }\n}'}
-                    className="w-full px-2.5 py-2 rounded-lg border border-border bg-card font-mono text-[11px]"
+                    className="w-full px-2.5 py-2 rounded-field border border-border bg-card font-mono text-xs"
                   />
                   <button
                     type="button"
                     onClick={() => applyMcpJson(jsonInput)}
-                    className="px-3 py-1.5 rounded-lg bg-primary text-primary-foreground font-semibold hover:opacity-90 cursor-pointer"
+                    className="px-3 py-1.5 rounded-field bg-primary text-primary-foreground font-semibold hover:opacity-90 cursor-pointer"
                   >
                     Apply JSON to Form
                   </button>
@@ -309,7 +317,7 @@ export default function StudioMcpServerDrawer({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Atlassian Jira"
-                className="w-full px-3 py-2 rounded-lg border border-border bg-background"
+                className="w-full px-3 py-2 rounded-field border border-border bg-background"
               />
             </label>
             <label className="space-y-1 block">
@@ -320,7 +328,7 @@ export default function StudioMcpServerDrawer({
                 value={slug}
                 onChange={(e) => setSlug(e.target.value)}
                 placeholder="atlassian_jira"
-                className="w-full px-3 py-2 rounded-lg border border-border bg-background font-mono disabled:opacity-60"
+                className="w-full px-3 py-2 rounded-field border border-border bg-background font-mono disabled:opacity-60"
               />
             </label>
           </div>
@@ -331,7 +339,7 @@ export default function StudioMcpServerDrawer({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Issue tracking and sprint tools"
-              className="w-full px-3 py-2 rounded-lg border border-border bg-background"
+              className="w-full px-3 py-2 rounded-field border border-border bg-background"
             />
           </label>
 
@@ -341,7 +349,7 @@ export default function StudioMcpServerDrawer({
               disabled={isEdit || !isSystemAdmin}
               value={scope}
               onChange={(e) => setScope(e.target.value as McpServerScope)}
-              className="w-full px-3 py-2 rounded-lg border border-border bg-background disabled:opacity-60"
+              className="w-full px-3 py-2 rounded-field border border-border bg-background disabled:opacity-60"
             >
               {isSystemAdmin && <option value="generic">Generic (System Shared)</option>}
               <option value="tenant">Tenant Scoped</option>
@@ -349,13 +357,13 @@ export default function StudioMcpServerDrawer({
           </label>
 
           {scope === 'generic' && !isEdit && (
-            <div className="rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-foreground">
+            <div className="rounded-field border border-warning/40 bg-warning/10 p-2.5 text-foreground">
               New generic servers start <strong>disabled (OFF) per tenant</strong> until a Tenant Admin opts in.
             </div>
           )}
 
           {scope === 'generic' && isEdit && (
-            <div className="rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-foreground">
+            <div className="rounded-field border border-warning/40 bg-warning/10 p-2.5 text-foreground">
               Changing the Endpoint URL automatically pauses tenant opt-ins until each tenant re-confirms the new host.
             </div>
           )}
@@ -368,7 +376,7 @@ export default function StudioMcpServerDrawer({
               value={endpointUrl}
               onChange={(e) => setEndpointUrl(e.target.value)}
               placeholder="https://mcp.atlassian.com/v1/mcp"
-              className="w-full px-3 py-2 rounded-lg border border-border bg-background font-mono"
+              className="w-full px-3 py-2 rounded-field border border-border bg-background font-mono"
             />
           </label>
 
@@ -378,7 +386,7 @@ export default function StudioMcpServerDrawer({
               value={allowedHostsText}
               onChange={(e) => setAllowedHostsText(e.target.value)}
               placeholder="Defaults to Endpoint URL host"
-              className="w-full px-3 py-2 rounded-lg border border-border bg-background font-mono"
+              className="w-full px-3 py-2 rounded-field border border-border bg-background font-mono"
             />
           </label>
 
@@ -390,7 +398,7 @@ export default function StudioMcpServerDrawer({
                 <select
                   value={authType}
                   onChange={(e) => setAuthType(e.target.value as McpAuthType)}
-                  className="w-full px-3 py-2 rounded-lg border border-border bg-background"
+                  className="w-full px-3 py-2 rounded-field border border-border bg-background"
                 >
                   <option value="none">None</option>
                   <option value="bearer">Bearer Token</option>
@@ -405,7 +413,7 @@ export default function StudioMcpServerDrawer({
                     value={authHeaderName}
                     onChange={(e) => setAuthHeaderName(e.target.value)}
                     placeholder="X-API-Key"
-                    className="w-full px-3 py-2 rounded-lg border border-border bg-background font-mono"
+                    className="w-full px-3 py-2 rounded-field border border-border bg-background font-mono"
                   />
                 </label>
               )}
@@ -417,7 +425,7 @@ export default function StudioMcpServerDrawer({
                 <select
                   value={oauthAppId}
                   onChange={(e) => setOauthAppId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-border bg-background"
+                  className="w-full px-3 py-2 rounded-field border border-border bg-background"
                 >
                   <option value="">Select a named OAuth app...</option>
                   {oauthApps.map((a) => (
@@ -426,7 +434,7 @@ export default function StudioMcpServerDrawer({
                     </option>
                   ))}
                 </select>
-                <span className="text-[11px] text-muted-foreground block">
+                <span className="text-xs text-muted-foreground block">
                   Create named OAuth apps in the <strong>OAuth Apps</strong> drawer on /studio/mcp, then click <strong>Connect OAuth</strong> on the server row.
                 </span>
               </label>
@@ -440,9 +448,9 @@ export default function StudioMcpServerDrawer({
                   value={authSecret}
                   onChange={(e) => setAuthSecret(e.target.value)}
                   placeholder={isEdit && server?.has_secret ? 'Secret set — leave blank to keep' : 'Encrypted at rest'}
-                  className="w-full px-3 py-2 rounded-lg border border-border bg-background font-mono"
+                  className="w-full px-3 py-2 rounded-field border border-border bg-background font-mono"
                 />
-                <span className="text-[11px] text-muted-foreground block">
+                <span className="text-xs text-muted-foreground block">
                   Encrypted at rest. Never shown in plain text after saving.
                 </span>
               </label>
@@ -464,14 +472,14 @@ export default function StudioMcpServerDrawer({
           <button
             type="button"
             onClick={onClose}
-            className="px-3.5 py-2 rounded-lg border border-border hover:bg-secondary cursor-pointer"
+            className="px-3.5 py-2 rounded-field border border-border hover:bg-secondary cursor-pointer"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={saving}
-            className="px-3.5 py-2 rounded-lg bg-primary text-primary-foreground font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
+            className="px-3.5 py-2 rounded-field bg-primary text-primary-foreground font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
           >
             {saving ? 'Saving...' : isEdit ? 'Save Changes' : 'Add Server'}
           </button>

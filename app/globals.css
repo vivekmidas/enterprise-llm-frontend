@@ -374,6 +374,7 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-on-primary: var(--primary-foreground);
   --color-primary-container: var(--primary-container);
   --color-on-primary-container: var(--on-primary-container);
   --color-secondary: var(--secondary);
@@ -400,6 +401,8 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-error: var(--destructive);
+  --color-on-error: var(--destructive-foreground);
   --color-error-container: var(--error-container);
   --color-on-error-container: var(--on-error-container);
   --color-success: var(--success);
@@ -526,6 +529,11 @@
   /* Zero-specificity rounded default for legacy raw buttons lacking an explicit radius utility */
   :where(button, [role='button']):not([role='tab']):not([role='menuitem']) {
     border-radius: var(--radius-button);
+  }
+
+  /* Studio uses one control shape (12px field) so adjacent controls never mix pills and rectangles */
+  :where(.studio-shell) :where(button, [role='button']):not([role='tab']):not([role='menuitem']) {
+    border-radius: var(--radius-field);
   }
 }
 

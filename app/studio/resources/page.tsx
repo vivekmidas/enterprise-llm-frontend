@@ -69,7 +69,7 @@ export default function StudioResourcesPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-foreground flex items-center gap-2">
+          <h1 className="type-headline-small text-foreground flex items-center gap-2">
             <BookOpen className="h-5 w-5 text-primary" />
             <span>Resources (Read-Only Context)</span>
           </h1>
@@ -83,7 +83,7 @@ export default function StudioResourcesPage() {
             setEditId(null);
             setDrawerOpen(true);
           }}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary text-on-primary text-xs font-medium hover:opacity-90"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-field bg-primary text-on-primary text-xs font-medium hover:opacity-90"
         >
           <Plus className="h-3.5 w-3.5" />
           New Resource
@@ -91,7 +91,7 @@ export default function StudioResourcesPage() {
       </div>
 
       {/* Toolbar: Search + Type filter + List/Grid toggle (List default) */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-outline-variant/50 bg-surface-container-low p-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-outline-variant/50 bg-surface-container-low p-2.5">
         <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
           <div className="relative w-full sm:w-64">
             <Search className="h-3.5 w-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
@@ -100,13 +100,13 @@ export default function StudioResourcesPage() {
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search resources or URIs..."
-              className="w-full rounded-lg border border-outline-variant/60 bg-surface-container pl-8 pr-3 py-1.5 text-xs text-foreground"
+              className="w-full rounded-field border border-outline-variant/60 bg-surface-container pl-8 pr-3 py-1.5 text-xs text-foreground"
             />
           </div>
           <select
             value={sourceFilter}
             onChange={(e) => setSourceFilter(e.target.value as 'all' | 'STATIC_DOC' | 'KNOWLEDGE_BASE')}
-            className="rounded-lg border border-outline-variant/60 bg-surface-container px-2.5 py-1.5 text-xs text-foreground"
+            className="rounded-field border border-outline-variant/60 bg-surface-container px-2.5 py-1.5 text-xs text-foreground"
           >
             <option value="all">All Types</option>
             <option value="STATIC_DOC">Static Docs</option>
@@ -114,23 +114,27 @@ export default function StudioResourcesPage() {
           </select>
         </div>
 
-        <div className="flex items-center gap-0.5 rounded-lg border border-outline-variant/60 bg-surface-container p-0.5">
+        <div
+          role="group"
+          aria-label="Resource view"
+          className="flex items-center gap-0.5 rounded-field border border-outline-variant/60 bg-surface-container p-0.5"
+        >
           <button
             type="button"
             onClick={() => setViewMode('list')}
-            aria-label="List view"
-            className={`inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium ${
+            aria-pressed={viewMode === 'list'}
+            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-field text-xs font-medium cursor-pointer ${
               viewMode === 'list' ? 'bg-primary text-on-primary' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
-            <List className="h-3.5 w-3.5" />
+            <List className="h-3.5 w-3.5" aria-hidden="true" />
             List
           </button>
           <button
             type="button"
             onClick={() => setViewMode('grid')}
-            aria-label="Grid view"
-            className={`inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium ${
+            aria-pressed={viewMode === 'grid'}
+            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-field text-xs font-medium cursor-pointer ${
               viewMode === 'grid' ? 'bg-primary text-on-primary' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -141,26 +145,26 @@ export default function StudioResourcesPage() {
       </div>
 
       {resourcesQuery.isLoading ? (
-        <div className="rounded-xl border border-outline-variant/50 bg-surface-container-low p-10 text-center text-xs text-muted-foreground">
+        <div className="rounded-card border border-outline-variant/50 bg-surface-container-low p-10 text-center text-xs text-muted-foreground">
           Loading resources...
         </div>
       ) : items.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-outline-variant/60 bg-surface-container-low p-10 text-center space-y-2">
+        <div className="rounded-card border border-dashed border-outline-variant/60 bg-surface-container-low p-10 text-center space-y-2">
           <p className="text-sm font-medium text-foreground">No context resources yet</p>
           <p className="text-xs text-muted-foreground">
             Create a Static Doc or link a Knowledge Base to attach read-only context to Agents or expose via MCP <span className="font-mono">resources/*</span>.
           </p>
         </div>
       ) : viewMode === 'list' ? (
-        <div className="overflow-x-auto rounded-xl border border-outline-variant/50 bg-surface-container-low">
+        <div className="overflow-x-auto rounded-card border border-outline-variant/50 bg-surface-container-low">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-outline-variant/40 text-muted-foreground">
               <tr>
-                <th className="px-4 py-2.5 font-medium">Resource</th>
-                <th className="px-4 py-2.5 font-medium">URI</th>
-                <th className="px-4 py-2.5 font-medium">Type</th>
-                <th className="px-4 py-2.5 font-medium hidden md:table-cell">MCP</th>
-                <th className="px-4 py-2.5 font-medium text-right">Actions</th>
+                <th scope="col" className="px-4 py-2.5 font-medium">Resource</th>
+                <th scope="col" className="px-4 py-2.5 font-medium">URI</th>
+                <th scope="col" className="px-4 py-2.5 font-medium">Type</th>
+                <th scope="col" className="px-4 py-2.5 font-medium hidden md:table-cell">MCP</th>
+                <th scope="col" className="px-4 py-2.5 font-medium text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-outline-variant/30">
@@ -175,11 +179,11 @@ export default function StudioResourcesPage() {
                       )}
                       <span>{r.name}</span>
                     </div>
-                    {r.description && <div className="text-[11px] text-muted-foreground truncate max-w-xs">{r.description}</div>}
+                    {r.description && <div className="text-xs text-muted-foreground truncate max-w-xs">{r.description}</div>}
                   </td>
                   <td className="px-4 py-3 font-mono text-primary">{r.uri}</td>
                   <td className="px-4 py-3">
-                    <span className="px-2 py-0.5 rounded border border-outline-variant/60 bg-surface-container font-mono text-[11px]">
+                    <span className="px-2 py-0.5 rounded border border-outline-variant/60 bg-surface-container font-mono text-xs">
                       {r.source_type}
                     </span>
                   </td>
@@ -187,7 +191,7 @@ export default function StudioResourcesPage() {
                     <button
                       type="button"
                       onClick={() => toggleMcpMutation.mutate(r)}
-                      className={`px-2 py-0.5 rounded border text-[11px] font-medium ${
+                      className={`px-2 py-0.5 rounded border text-xs font-medium ${
                         r.is_mcp_exposed
                           ? 'border-primary/40 bg-primary/10 text-primary'
                           : 'border-outline-variant/60 text-muted-foreground'
@@ -210,7 +214,7 @@ export default function StudioResourcesPage() {
                     <button
                       type="button"
                       onClick={() => setDeleteTarget(r)}
-                      className="inline-flex items-center p-1 rounded border border-outline-variant/60 text-muted-foreground hover:text-red-500"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-field border border-outline-variant/60 text-muted-foreground hover:text-destructive hover:bg-error-container cursor-pointer"
                       aria-label={`Delete ${r.name}`}
                     >
                       <Trash2 className="h-3 w-3" />
@@ -224,14 +228,14 @@ export default function StudioResourcesPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
           {items.map((r) => (
-            <div key={r.id} className="rounded-xl border border-outline-variant/50 bg-surface-container-low p-4 flex flex-col justify-between gap-3">
+            <div key={r.id} className="rounded-card border border-outline-variant/50 bg-surface-container-low p-4 flex flex-col justify-between gap-3">
               <div className="space-y-1.5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="font-semibold text-sm text-foreground truncate">{r.name}</div>
                     <div className="text-xs font-mono text-primary truncate">{r.uri}</div>
                   </div>
-                  <span className="px-1.5 py-0.5 rounded border border-outline-variant/60 bg-surface-container font-mono text-[10px] shrink-0">
+                  <span className="px-1.5 py-0.5 rounded border border-outline-variant/60 bg-surface-container font-mono text-xs shrink-0">
                     {r.source_type}
                   </span>
                 </div>
@@ -241,7 +245,7 @@ export default function StudioResourcesPage() {
                 <button
                   type="button"
                   onClick={() => toggleMcpMutation.mutate(r)}
-                  className={`px-2 py-0.5 rounded border text-[11px] font-medium ${
+                  className={`px-2 py-0.5 rounded border text-xs font-medium ${
                     r.is_mcp_exposed
                       ? 'border-primary/40 bg-primary/10 text-primary'
                       : 'border-outline-variant/60 text-muted-foreground'
@@ -263,7 +267,7 @@ export default function StudioResourcesPage() {
                   <button
                     type="button"
                     onClick={() => setDeleteTarget(r)}
-                    className="p-1 rounded border border-outline-variant/60 text-muted-foreground hover:text-red-500"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-field border border-outline-variant/60 text-muted-foreground hover:text-destructive hover:bg-error-container cursor-pointer"
                     aria-label={`Delete ${r.name}`}
                   >
                     <Trash2 className="h-3 w-3" />
@@ -283,8 +287,8 @@ export default function StudioResourcesPage() {
       />
 
       {deleteTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
-          <div className="w-full max-w-sm rounded-xl border border-outline-variant/60 bg-surface-container-low p-5 space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-sm rounded-card border border-outline-variant/60 bg-surface-container-low p-5 space-y-4">
             <div>
               <h3 className="text-sm font-semibold text-foreground">Delete Resource?</h3>
               <p className="text-xs text-muted-foreground mt-1">
@@ -295,7 +299,7 @@ export default function StudioResourcesPage() {
               <button
                 type="button"
                 onClick={() => setDeleteTarget(null)}
-                className="px-3 py-1.5 rounded-lg border border-outline-variant/60 text-xs"
+                className="px-3 py-1.5 rounded-field border border-outline-variant/60 text-xs"
               >
                 Cancel
               </button>
@@ -303,7 +307,7 @@ export default function StudioResourcesPage() {
                 type="button"
                 onClick={() => deleteMutation.mutate(deleteTarget.id)}
                 disabled={deleteMutation.isPending}
-                className="px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-medium hover:bg-red-700 disabled:opacity-50"
+                className="px-3 py-1.5 rounded-field bg-destructive text-destructive-foreground text-xs font-medium hover:bg-destructive/90 disabled:opacity-50"
               >
                 Delete
               </button>
