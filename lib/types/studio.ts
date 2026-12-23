@@ -183,6 +183,7 @@ export interface ToolPropertyField {
   multiple: boolean;
   is_secret: boolean;
   is_editable: boolean;
+  scope?: 'system' | 'user';
 }
 
 export interface ToolParameterBinding {

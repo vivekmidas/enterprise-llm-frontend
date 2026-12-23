@@ -179,7 +179,9 @@ export default function StudioResourceDrawer({
     }
     const bp = blueprintQuery.data;
     if (!bp || bp.base_node_name !== baseNodeName) return;
-    const props = (bp.properties || []).map((p) => {
+    const props = (bp.properties || [])
+      .filter((p) => p.scope === 'system')
+      .map((p) => {
       const rawVal = p.value !== undefined && p.value !== null && p.value !== '' ? p.value : p.default;
       return {
         key: p.key,
@@ -204,7 +206,7 @@ export default function StudioResourceDrawer({
     setResourceMode(d.resource_mode);
     const bpProps =
       blueprintQuery.data?.base_node_name === d.base_node_name
-        ? blueprintQuery.data.properties || []
+        ? (blueprintQuery.data.properties || []).filter((p) => p.scope === 'system')
         : [];
     const bpMap = new Map(bpProps.map((p) => [p.key, p]));
     const saved = d.system_properties || {};
