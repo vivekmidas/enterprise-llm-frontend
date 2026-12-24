@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { api, getHeaders } from '@/lib/api';
+import { api, BACKEND_URL, getHeaders } from '@/lib/api';
 import { IconMap, renderNodeIcon } from '@/lib/icons';
 import { AgentNode, NodeCategory } from '@components/component-categoriees';
 import JsonSchemaGeneratorModal from '@components/JsonSchemaGeneratorModal';
@@ -83,10 +83,9 @@ function AdminSourceSelect({
     const load = async () => {
       setLoading(true);
       try {
-        const base = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
         const fullUrl = sourceUrl.startsWith('http')
           ? sourceUrl
-          : `${base}${sourceUrl.startsWith('/') ? '' : '/'}${sourceUrl}`;
+          : `${BACKEND_URL}${sourceUrl.startsWith('/') ? '' : '/'}${sourceUrl}`;
         const res = await fetch(fullUrl, {
           credentials: 'include',
           headers: getHeaders({ 'Content-Type': 'application/json' }),
@@ -647,7 +646,6 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
           }
 
           try {
-            const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
             const fullUrl = effectiveSource.startsWith('http')
               ? effectiveSource
               : `${BACKEND_URL}${effectiveSource.startsWith('/') ? '' : '/'}${effectiveSource}`;

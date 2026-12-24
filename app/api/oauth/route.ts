@@ -2,6 +2,7 @@
    BLOCK COMMENT: HARDENED GENERIC OAUTH CALLBACK (XSS & CSRF MITIGATION)
    ============================================================================== */
 import { NextRequest, NextResponse } from 'next/server';
+import { BACKEND_URL } from '@/lib/api';
 import { verifySignedOAuthState } from '@/lib/oauth_state';
 
 export async function GET(request: NextRequest) {
@@ -44,9 +45,8 @@ export async function GET(request: NextRequest) {
     }
 
     // 2. Send tokens to backend
-    const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
     const cookieHeader = request.headers.get('cookie') || '';
-    const backendRes = await fetch(`${backendUrl}/workflows/refresh-token`, {
+    const backendRes = await fetch(`${BACKEND_URL}/workflows/refresh-token`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',

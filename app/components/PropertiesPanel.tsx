@@ -25,7 +25,7 @@ import {
   FileText,
   XCircle,
 } from 'lucide-react';
-import { api, getHeaders } from '@/lib/api';
+import { api, BACKEND_URL, getHeaders } from '@/lib/api';
 import { NodePropertyDefinition, PropertyValue, resolveSchemaEntryValue } from './component-categoriees';
 import JsonSchemaGeneratorModal from './JsonSchemaGeneratorModal';
 import ChoiceCheckboxList, { toSelectedList } from './ChoiceCheckboxList';
@@ -591,7 +591,6 @@ const SourcePropertyField = ({
       setLoading(true);
       setError(null);
       try {
-        const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
         const fullUrl = effectiveSourceUrl.startsWith('http')
           ? effectiveSourceUrl
           : `${BACKEND_URL}${effectiveSourceUrl.startsWith('/') ? '' : '/'}${effectiveSourceUrl}`;
