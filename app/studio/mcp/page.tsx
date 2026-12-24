@@ -52,8 +52,12 @@ export default function StudioMcpPage() {
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin) return;
-      if (event.data?.type === 'MCP_OAUTH_CONNECTED') {
-        setActionError(event.data.status === 'error' ? event.data.message || 'OAuth authorization failed.' : null);
+      if (event.data?.type === 'MCP_OAUTH_CONNECTED' && typeof event.data?.serverId === 'string') {
+        setActionError(
+          event.data.status === 'error'
+            ? String(event.data.message || 'OAuth authorization failed.')
+            : null,
+        );
         refreshMcpServers();
       }
     };
