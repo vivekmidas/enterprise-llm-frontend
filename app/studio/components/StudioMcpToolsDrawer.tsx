@@ -88,6 +88,7 @@ export default function StudioMcpToolsDrawer({
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [bannerMsg, setBannerMsg] = useState<{ kind: 'ok' | 'err'; text: string; code?: string | null } | null>(null);
   const [lastStages, setLastStages] = useState<McpStageResult[]>(initialStages ?? []);
+  const [showRawOutput, setShowRawOutput] = useState(false);
   const [lastStagesLabel, setLastStagesLabel] = useState<string>(initialStagesLabel ?? '');
 
   // Live tool test runner state
@@ -735,8 +736,32 @@ export default function StudioMcpToolsDrawer({
                     <pre className="text-xs font-mono text-error whitespace-pre-wrap break-all">
                       {testResult.protocol_error}
                     </pre>
+                  ) : !showRawOutput ? (
+                    <div className="rounded bg-surface-container-low p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="text-muted-foreground">
+                        Safe preview: {testResult.content.length} block
+                        {testResult.content.length === 1 ? '' : 's'} (
+                        {JSON.stringify(testResult.content).length} bytes)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setShowRawOutput(true)}
+                        className="px-2 py-1 rounded border border-outline-variant/60 hover:bg-surface-container-high text-foreground font-medium cursor-pointer"
+                      >
+                        Reveal raw output
+                      </button>
+                    </div>
                   ) : (
                     <div className="space-y-1.5">
+                      <div className="flex justify-end">
+                        <button
+                          type="button"
+                          onClick={() => setShowRawOutput(false)}
+                          className="text-[11px] text-muted-foreground underline hover:text-foreground cursor-pointer"
+                        >
+                          Hide raw output
+                        </button>
+                      </div>
                       {testResult.content.map((block, idx) => {
                         const bType = String(block.type || 'text');
                         if (bType === 'text') {
