@@ -870,13 +870,19 @@ export default function StudioMcpToolsDrawer({
                                 </span>
                               )}
                               {tool.is_stale && (
-                                <span className="px-1.5 py-0.5 rounded border border-error/40 text-error text-xs">
-                                  Missing from upstream
+                                <span
+                                  title="Tool is missing from the last upstream sync and is disabled. Remove stale entry or re-sync upstream."
+                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-error/40 bg-error/10 text-error text-xs font-medium"
+                                >
+                                  <XCircle className="h-3 w-3" /> Missing from upstream
                                 </span>
                               )}
                               {tool.schema_changed_at && !tool.is_stale && (
-                                <span className="px-1.5 py-0.5 rounded border border-warning/40 text-warning text-xs">
-                                  Schema changed
+                                <span
+                                  title="Input schema changed during sync; toggles auto-paused. Review before re-enabling."
+                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-warning/40 bg-warning/10 text-warning text-xs font-medium"
+                                >
+                                  <AlertTriangle className="h-3 w-3" /> Schema changed — review
                                 </span>
                               )}
                             </div>
@@ -902,7 +908,7 @@ export default function StudioMcpToolsDrawer({
                                   onClick={() => removeStaleMutation.mutate(tool.id)}
                                   className="inline-flex items-center gap-1 px-2 py-1 rounded border border-error/40 text-error hover:bg-error/10 text-xs cursor-pointer"
                                 >
-                                  <Trash2 className="h-3 w-3" /> Remove
+                                  <Trash2 className="h-3 w-3" /> Remove stale
                                 </button>
                               )}
                             </div>
