@@ -219,23 +219,25 @@ export default function StudioV2ToolDrawer({
     setParamSpecs(mapped);
   }, [open, isEdit, detailQuery.data]);
 
-  // In edit mode, ensure any required manifest input_contract field missing from an older tool is restored & locked
+  // In edit mode, ensure any manifest input_contract field (required or optional) missing from an older tool is shown
   useEffect(() => {
     if (!open || !isEdit) return;
     const parentDetail = parentDetailQuery.data;
     if (!parentDetail || parentDetail.id !== parentResourceId) return;
     const lockedByParent = new Set(Object.keys(parentDetail.system_properties || {}));
-    const missingRequired = Object.entries(manifestInputMeta)
-      .filter(([k, meta]) => meta.required && k !== 'params' && !lockedByParent.has(k))
-      .map(([k, meta]) => ({ key: k, value: meta.defaultValue }));
-    if (missingRequired.length === 0) return;
+    const missingFromManifest = Object.entries(manifestInputMeta)
+      .filter(([k]) => k !== 'params' && !lockedByParent.has(k))
+      .map(([k, meta]) => ({ key: k, value: meta.defaultValue, required: meta.required }));
+    if (missingFromManifest.length === 0) return;
 
     setLockedEntries((prev) => {
       const existingKeys = new Set(prev.map((e) => e.key.trim()).filter(Boolean));
-      const toAdd = missingRequired.filter((r) => !existingKeys.has(r.key));
+      const toAdd = missingFromManifest.filter((r) => !existingKeys.has(r.key));
       if (toAdd.length === 0) return prev;
       const cleaned = prev.filter((e) => e.key.trim() !== '' || e.value.trim() !== '');
-      return [...toAdd, ...cleaned];
+      const addedRequired = toAdd.filter((r) => r.required).map(({ key, value }) => ({ key, value }));
+      const addedOptional = toAdd.filter((r) => !r.required).map(({ key, value }) => ({ key, value }));
+      return [...addedRequired, ...cleaned, ...addedOptional];
     });
   }, [open, isEdit, parentResourceId, parentDetailQuery.data, manifestInputMeta]);
 
@@ -260,7 +262,10 @@ export default function StudioV2ToolDrawer({
       const lockedConfig: Record<string, any> = {};
       lockedEntries.forEach((e) => {
         const k = e.key.trim();
-        if (k) lockedConfig[k] = e.value;
+        if (!k) return;
+        // Do not lock blank optional manifest fields so runtime/test inputs pass through cleanly.
+        if (e.value.trim() === '' && !manifestInputMeta[k]?.required) return;
+        lockedConfig[k] = e.value;
       });
       return api.draftStudioToolDescription({
         name: name.trim() || undefined,
@@ -290,7 +295,10 @@ export default function StudioV2ToolDrawer({
       const lockedConfig: Record<string, any> = {};
       lockedEntries.forEach((e) => {
         const k = e.key.trim();
-        if (k) lockedConfig[k] = e.value;
+        if (!k) return;
+        // Do not lock blank optional manifest fields so runtime/test inputs pass through cleanly.
+        if (e.value.trim() === '' && !manifestInputMeta[k]?.required) return;
+        lockedConfig[k] = e.value;
       });
       let defaultSlaSeconds: number | null = null;
       const numericSla = Number(slaValue);
