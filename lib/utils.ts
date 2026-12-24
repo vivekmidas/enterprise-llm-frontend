@@ -50,6 +50,20 @@ export function toSentenceCase(str: string): string {
   return leadingSpaces + trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
 }
 
+/** Uppercases the first letter of each word while preserving existing casing (e.g. MySQL, API, OAuth). */
+export function toTitleCase(str: string): string {
+  if (!str) return '';
+  return str.replace(/(^|[\s(/\-_])[a-z]/g, (match) => match.toUpperCase());
+}
+
+/** Converts a snake_case or kebab-case identifier into a Title Case display label. */
+export function formatIdentifierToTitleCase(str: string): string {
+  if (!str) return '';
+  const cleaned = str.replace(/[_-]+/g, ' ').trim();
+  if (!cleaned) return '';
+  return toTitleCase(cleaned);
+}
+
 export function formatIdentifierToSentenceCase(str: string): string {
   if (!str) return '';
   const cleaned = str.replace(/[_-]+/g, ' ').trim();

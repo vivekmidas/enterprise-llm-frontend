@@ -26,6 +26,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { api, BACKEND_URL, getHeaders } from '@/lib/api';
+import { formatIdentifierToTitleCase } from '@/lib/utils';
 import { NodePropertyDefinition, PropertyValue, resolveSchemaEntryValue } from './component-categoriees';
 import JsonSchemaGeneratorModal from './JsonSchemaGeneratorModal';
 import ChoiceCheckboxList, { toSelectedList } from './ChoiceCheckboxList';
@@ -2747,8 +2748,16 @@ export default function PropertiesPanel({
   const isNlpNode = contractNodeName === 'nlp_query_analyzer';
   const canEditOutputContract = userRole !== 'user' || isTriggerNode || isNlpNode;
 
-  const formatLabel = (k: string) => {
-    return k.replace(/[_-]+/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase());
+  const formatLabel = (k: string) => formatIdentifierToTitleCase(k);
+
+  // Preserve intentional mixed-case schema labels (e.g. "Send as HTML"), but normalize raw snake_case/lowercase ones.
+  const resolveFieldLabel = (rawLabel: string | undefined, key: string) => {
+    const trimmed = typeof rawLabel === 'string' ? rawLabel.trim() : '';
+    if (!trimmed) return formatLabel(key);
+    if (trimmed.includes('_') || trimmed === trimmed.toLowerCase()) {
+      return formatLabel(trimmed);
+    }
+    return trimmed;
   };
 
   const isTrigger = isTriggerNode;
@@ -3387,7 +3396,7 @@ export default function PropertiesPanel({
                           const fieldType = String(
                             fieldSchema?.type || fieldSchema?.field_type || valueType,
                           ).toLowerCase();
-                          const label = fieldSchema?.label || formatLabel(key);
+                          const label = resolveFieldLabel(fieldSchema?.label, key);
                           const isSensitive = isSensitivePropertyField(key, fieldType);
 
                           // Source type: show label, save key
@@ -4663,7 +4672,7 @@ export default function PropertiesPanel({
                         {systemEntries.map(([key, value]) => {
                           // EPIC-NODE-PROPS-UI-001: schema label + read-only textarea for textarea/long values
                           const sysSchema = schemaByKey[key] || {};
-                          const label = sysSchema.label || formatLabel(key);
+                          const label = resolveFieldLabel(sysSchema.label, key);
                           const isCopied = copiedKey === key;
                           const sysType = String(sysSchema.type || '').toLowerCase();
                           const sysStr =

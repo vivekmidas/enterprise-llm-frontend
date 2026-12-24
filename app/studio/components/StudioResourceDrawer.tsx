@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, Database, Loader2, Lock, Plus, Trash2, X } from 'lucide-react';
 import { api, formatApiError } from '@/lib/api';
 import { studioQueries } from '@/lib/queries';
-import { slugify as baseSlugify } from '@/lib/utils';
+import { slugify as baseSlugify, toTitleCase } from '@/lib/utils';
 import type {
   StudioBaseToolSummary,
   StudioCategoryOption,
@@ -406,9 +406,11 @@ export default function StudioResourceDrawer({
               <input
                 value={name}
                 onChange={(e) => {
-                  setName(e.target.value);
-                  if (!slugEdited) setSlug(slugify(e.target.value));
+                  const formatted = toTitleCase(e.target.value);
+                  setName(formatted);
+                  if (!slugEdited) setSlug(slugify(formatted));
                 }}
+                onBlur={() => setName((prev) => toTitleCase(prev))}
                 placeholder="e.g. Customer Tickets DB"
                 className="w-full rounded-field border border-border bg-background px-3 py-2 text-xs text-foreground"
               />
