@@ -809,8 +809,19 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                             </span>
                           )}
                           {isUnavailable && (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-warning/40 bg-warning/10 px-2 py-0.5 text-xs font-semibold text-on-warning-container ">
+                            <span
+                              title="This tool is currently unavailable (disabled, stale, errored, schema changed, or needs OAuth re-authentication)."
+                              className="inline-flex items-center gap-1 rounded-full border border-warning/40 bg-warning/10 px-2 py-0.5 text-xs font-semibold text-on-warning-container"
+                            >
                               <AlertTriangle className="h-3 w-3" /> Unavailable
+                              {b.target_type === 'MCP_TOOL' && (
+                                <Link
+                                  href="/studio/mcp"
+                                  className="underline ml-1 hover:opacity-80"
+                                >
+                                  Fix in MCP
+                                </Link>
+                              )}
                             </span>
                           )}
                         </div>
