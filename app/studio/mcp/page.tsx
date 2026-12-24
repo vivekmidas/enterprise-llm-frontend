@@ -311,6 +311,47 @@ export default function StudioMcpPage() {
               const toggleOn = sysGlobalView ? srv.is_enabled : isGeneric ? isTenantOn : srv.is_enabled;
               const blockedByHealth = !toggleOn && activeHealth === 'error';
               const serverStageInfo = rowStages[srv.id];
+              const effectiveReasons: string[] = [];
+              if (srv.disabled_globally) effectiveReasons.push('Global toggle OFF (System Admin)');
+              if (isGeneric && !sysGlobalView && !isTenantOn) effectiveReasons.push('Tenant opt-in OFF');
+              if (!isGeneric && !srv.is_enabled) effectiveReasons.push('Server toggle OFF');
+              if (srv.oauth_connection_status === 'needs_reauth' || activeHealth === 'needs_reauth') {
+                effectiveReasons.push('OAuth needs re-authentication');
+              } else if (activeHealth === 'paused_url_change') {
+                effectiveReasons.push('Paused after Endpoint URL change');
+              } else if (activeHealth === 'error') {
+                effectiveReasons.push(`Health error${activeError ? `: ${activeError}` : ''}`);
+              } else if (activeHealth === 'degraded') {
+                effectiveReasons.push('Health degraded (review sync warnings)');
+              } else if (activeHealth === 'untested') {
+                effectiveReasons.push('Connection not tested yet');
+              }
+              const effectiveLabel =
+                srv.disabled_globally
+                  ? 'Disabled globally by System Admin'
+                  : srv.oauth_connection_status === 'needs_reauth' || activeHealth === 'needs_reauth'
+                    ? 'Needs OAuth Re-auth'
+                    : activeHealth === 'paused_url_change'
+                      ? 'Paused (URL changed)'
+                      : activeHealth === 'error'
+                        ? 'Blocked (Error)'
+                        : srv.effective_enabled
+                          ? 'Active'
+                          : isGeneric
+                            ? 'Not Enabled for Tenant'
+                            : 'Off';
+              const effectiveTitle =
+                effectiveReasons.length > 0
+                  ? effectiveReasons.join(' • ')
+                  : 'All server gates active';
+              const effectiveTone =
+                effectiveLabel === 'Active'
+                  ? 'border-primary/40 bg-primary/10 text-primary'
+                  : effectiveLabel === 'Blocked (Error)' || effectiveLabel === 'Needs OAuth Re-auth'
+                    ? 'border-error/40 bg-error/10 text-error'
+                    : effectiveLabel === 'Disabled globally by System Admin'
+                      ? 'border-outline-variant/60 text-muted-foreground'
+                      : 'border-warning/40 bg-warning/10 text-warning';
 
               return (
                 <div
@@ -324,19 +365,12 @@ export default function StudioMcpPage() {
                       <span className="px-1.5 py-0.5 rounded bg-primary/10 text-primary text-xs font-medium">
                         {isGeneric ? 'Generic' : srv.customer_name || 'Tenant'}
                       </span>
-                      {srv.disabled_globally ? (
-                        <span className="px-1.5 py-0.5 rounded border border-outline-variant/60 text-muted-foreground text-xs">
-                          Disabled globally by System Admin
-                        </span>
-                      ) : srv.effective_enabled ? (
-                        <span className="px-1.5 py-0.5 rounded border border-primary/40 text-primary text-xs">
-                          Enabled
-                        </span>
-                      ) : (
-                        <span className="px-1.5 py-0.5 rounded border border-warning/40 text-warning text-xs">
-                          {isGeneric ? 'Not Enabled for Tenant' : 'Off'}
-                        </span>
-                      )}
+                      <span
+                        title={effectiveTitle}
+                        className={`px-1.5 py-0.5 rounded border text-xs font-medium ${effectiveTone}`}
+                      >
+                        {effectiveLabel}
+                      </span>
                       <span
                         title={
                           (sysGlobalView ? srv.last_error : srv.tenant_last_error || srv.last_error) ||
