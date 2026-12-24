@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { api, formatApiError } from '@/lib/api';
 import { studioQueries } from '@/lib/queries';
-import { slugify } from '@/lib/utils';
+import { slugify, toTitleCase } from '@/lib/utils';
 import type {
   StudioBaseToolSummary,
   StudioCategoryOption,
@@ -474,12 +474,13 @@ export default function StudioToolConfigDrawer({
                   disabled={!canEdit}
                   value={name}
                   onChange={(e) => {
-                    const v = e.target.value;
+                    const v = toTitleCase(e.target.value);
                     setName(v);
                     if (mode === 'create' && !slugTouched) {
                       setToolSlug(slugifyToolName(v));
                     }
                   }}
+                  onBlur={() => setName((prev) => toTitleCase(prev))}
                   placeholder="e.g. Get Customer Tickets"
                   className="w-full px-3 py-2 rounded-card border border-border bg-card text-foreground outline-none focus:border-primary disabled:opacity-60"
                 />

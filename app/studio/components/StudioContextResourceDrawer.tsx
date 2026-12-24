@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BookOpen, FileText, Loader2, Save, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { studioQueries } from '@/lib/queries';
-import { slugify } from '@/lib/utils';
+import { slugify, toTitleCase } from '@/lib/utils';
 import type {
   ContextResourceDetailResponse,
   ContextResourceMimeType,
@@ -233,9 +233,11 @@ export default function StudioContextResourceDrawer({
                   <input
                     value={name}
                     onChange={(e) => {
-                      setName(e.target.value);
-                      if (!slugTouched && !isEdit) setSlug(slugify(e.target.value));
+                      const formatted = toTitleCase(e.target.value);
+                      setName(formatted);
+                      if (!slugTouched && !isEdit) setSlug(slugify(formatted));
                     }}
+                    onBlur={() => setName((prev) => toTitleCase(prev))}
                     placeholder="Refund Policy 2026"
                     className="w-full rounded-field border border-outline-variant/60 bg-surface-container px-3 py-2 text-xs text-foreground"
                   />

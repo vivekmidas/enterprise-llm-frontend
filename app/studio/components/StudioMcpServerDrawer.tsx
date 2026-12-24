@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import { api } from '@/lib/api';
+import { formatIdentifierToTitleCase, toTitleCase } from '@/lib/utils';
 import { studioQueries } from '@/lib/queries';
 import type { McpAuthType, McpOAuthAppSummary, McpServerScope, McpServerSummary } from '@/lib/types/studio';
 import { useModalFocus } from './useModalFocus';
@@ -132,7 +133,7 @@ export default function StudioMcpServerDrawer({
     if (entryKey) {
       const safeSlug = entryKey.toLowerCase().replace(/[^a-z0-9_-]/g, '_').replace(/^[^a-z]+/, 'mcp_');
       setSlug(safeSlug);
-      setName(entryKey.replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()));
+      setName(formatIdentifierToTitleCase(entryKey));
     }
 
     // Map simple headers (Authorization: Bearer ... or custom API key header)
@@ -359,7 +360,8 @@ export default function StudioMcpServerDrawer({
               <input
                 required
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => setName(toTitleCase(e.target.value))}
+                onBlur={() => setName((prev) => toTitleCase(prev))}
                 placeholder="Atlassian Jira"
                 className="w-full px-3 py-2 rounded-field border border-border bg-background"
               />
