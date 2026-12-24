@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, getHeaders } from '@/lib/api';
+import { api, BACKEND_URL, getHeaders } from '@/lib/api';
 import { customerQueries } from '@/lib/queries';
 import { IconMap, renderNodeIcon } from '@/lib/icons';
 import {
@@ -55,7 +55,6 @@ const SourceValueSelector = ({
       setLoading(true);
       setError(null);
       try {
-        const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
         const fullUrl = sourceUrl.startsWith('http')
           ? sourceUrl
           : `${BACKEND_URL}${sourceUrl.startsWith('/') ? '' : '/'}${sourceUrl}`;
@@ -536,12 +535,11 @@ export default function CustomersTab() {
 
   const loadCustomerTraces = async (cid: string) => {
     setCustomerTracesLoading(true);
-    const backendUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
     try {
       /* ==============================================================================
          BLOCK COMMENT: LOAD CUSTOMER TRACES WITH AUTH HEADERS & CREDENTIALS
          ============================================================================== */
-      const res = await fetch(`${backendUrl}/api/observability/traces?customer_id=${cid}`, {
+      const res = await fetch(`${BACKEND_URL}/api/observability/traces?customer_id=${cid}`, {
         credentials: 'include',
         headers: getHeaders(),
       });

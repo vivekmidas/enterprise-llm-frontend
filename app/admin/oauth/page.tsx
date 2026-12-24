@@ -250,7 +250,7 @@ export default function OAuthTab() {
                   onChange={(e) =>
                     setEditingProvider({ ...editingProvider, callback_url: e.target.value })
                   }
-                  placeholder="http://localhost:8000/admin/oauth/callback/google"
+                  placeholder="https://your-gateway.example.com/admin/oauth/callback/google"
                 />
               </div>
               <div className="col-span-2 space-y-1">

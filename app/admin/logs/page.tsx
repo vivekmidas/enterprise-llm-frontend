@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { api, getHeaders } from '@/lib/api';
+import { api, BACKEND_URL, getHeaders } from '@/lib/api';
 import { IconMap } from '@/lib/icons';
 import { JsonTreeView } from '@components/JsonTreeView';
 import RunVisualizerModal from '@components/RunVisualizerModal';
@@ -55,7 +55,7 @@ export default function LogsTab({ userRole }: LogsTabProps) {
         return;
       }
 
-      const url = new URL('http://localhost:8000/api/observability/traces');
+      const url = new URL(`${BACKEND_URL}/api/observability/traces`);
       url.searchParams.append('minutes', minutesFilter.toString());
       if (selectedWorkflowFilter && selectedWorkflowFilter !== 'all') {
         url.searchParams.append('workflow_id', selectedWorkflowFilter);
@@ -107,7 +107,7 @@ export default function LogsTab({ userRole }: LogsTabProps) {
     }
     try {
       const response = await fetch(
-        `http://localhost:8000/api/observability/traces/${traceId}/stop`,
+        `${BACKEND_URL}/api/observability/traces/${traceId}/stop`,
         {
           method: 'POST',
           headers: getHeaders({
@@ -135,7 +135,7 @@ export default function LogsTab({ userRole }: LogsTabProps) {
     }
     try {
       const response = await fetch(
-        `http://localhost:8000/api/observability/traces/${traceId}/restart`,
+        `${BACKEND_URL}/api/observability/traces/${traceId}/restart`,
         {
           method: 'POST',
           headers: getHeaders({

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { api, getHeaders } from '@/lib/api';
+import { api, BACKEND_URL, getHeaders } from '@/lib/api';
 import { IconMap } from '@/lib/icons';
 import { MetricCard } from '@/app/components/MetricCard';
 import { JsonTreeView } from '@components/JsonTreeView';
@@ -56,7 +56,7 @@ export default function MetricsTab({ userRole }: MetricsTabProps) {
     setMetricsLoading(true);
     setMetricsError(null);
     try {
-      const url = new URL('http://localhost:8000/api/observability/traces');
+      const url = new URL(`${BACKEND_URL}/api/observability/traces`);
       url.searchParams.append('minutes', metricsTimeRange.toString());
       if (metricsSelectedWorkflow && metricsSelectedWorkflow !== 'all') {
         url.searchParams.append('workflow_id', metricsSelectedWorkflow);
@@ -81,7 +81,7 @@ export default function MetricsTab({ userRole }: MetricsTabProps) {
       }
 
       // Fetch Knowledge Base metrics
-      const kbUrl = new URL('http://localhost:8000/api/observability/knowledge-metrics');
+      const kbUrl = new URL(`${BACKEND_URL}/api/observability/knowledge-metrics`);
       if (
         (userRole === 'system_admin' || userRole === 'admin') &&
         metricsSelectedCustomer &&
@@ -127,7 +127,7 @@ export default function MetricsTab({ userRole }: MetricsTabProps) {
     }
     try {
       const response = await fetch(
-        `http://localhost:8000/api/observability/traces/${traceId}/stop`,
+        `${BACKEND_URL}/api/observability/traces/${traceId}/stop`,
         {
           method: 'POST',
           headers: getHeaders({
@@ -155,7 +155,7 @@ export default function MetricsTab({ userRole }: MetricsTabProps) {
     }
     try {
       const response = await fetch(
-        `http://localhost:8000/api/observability/traces/${traceId}/restart`,
+        `${BACKEND_URL}/api/observability/traces/${traceId}/restart`,
         {
           method: 'POST',
           headers: getHeaders({

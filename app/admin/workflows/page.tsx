@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useCallback, useRef } from 'react';
-import { api, getHeaders } from '@/lib/api';
+import { api, BACKEND_URL, getHeaders } from '@/lib/api';
 import { IconMap } from '@/lib/icons';
 import {
   Workflow,
@@ -122,7 +122,7 @@ export default function WorkflowsTab({ userRole, customerId }: WorkflowsTabProps
     }
 
     try {
-      const url = new URL('http://localhost:8000/workflows/cache/clear');
+      const url = new URL(`${BACKEND_URL}/workflows/cache/clear`);
       if (workflowId) {
         url.searchParams.append('workflow_id', workflowId);
       }
