@@ -40,6 +40,7 @@ export default function StudioMcpServerDrawer({
   const [isEnabled, setIsEnabled] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirmUrlChange, setConfirmUrlChange] = useState(false);
   const [jsonInput, setJsonInput] = useState('');
   const [jsonNotice, setJsonNotice] = useState<string | null>(null);
   const [showJsonImport, setShowJsonImport] = useState(false);
@@ -151,7 +152,7 @@ export default function StudioMcpServerDrawer({
     if (entry?.oauth) {
       setAuthType('oauth2');
       notices.push(
-        'OAuth config detected. Save your clientId/clientSecret as a named app under "OAuth Apps" in /studio/mcp, select it below, then click Connect OAuth.',
+        'OAuth config detected. Save your clientId/clientSecret as a named app under "OAuth Apps" (/studio/oauth), select it below, then click Connect OAuth.',
       );
     }
     setJsonNotice(
@@ -177,6 +178,12 @@ export default function StudioMcpServerDrawer({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    const trimmedUrl = endpointUrl.trim();
+    const urlChanged = Boolean(isEdit && server && trimmedUrl !== server.endpoint_url);
+    if (urlChanged && !confirmUrlChange) {
+      setConfirmUrlChange(true);
+      return;
+    }
     const allowedHosts = allowedHostsText
       .split(',')
       .map((h) => h.trim())
@@ -188,7 +195,7 @@ export default function StudioMcpServerDrawer({
         await api.updateMcpServer(server.id, {
           name: name.trim(),
           description: description.trim() || null,
-          endpoint_url: endpointUrl.trim(),
+          endpoint_url: trimmedUrl,
           allowed_hosts: allowedHosts,
           auth_type: authType,
           auth_header_name: authType === 'api_key_header' ? authHeaderName.trim() || 'X-API-Key' : null,
@@ -252,7 +259,44 @@ export default function StudioMcpServerDrawer({
           </button>
         </div>
 
+        {/* UX-6: Sticky scope context bar so admins never edit the wrong scope */}
+        <div
+          className={`px-6 py-2 text-[11px] font-medium border-b border-border flex items-center gap-2 ${
+            scope === 'generic'
+              ? 'bg-warning/10 text-on-warning-container'
+              : 'bg-secondary/60 text-foreground'
+          }`}
+        >
+          <span>
+            {scope === 'generic'
+              ? 'Scope: Global Default (shared across tenants)'
+              : 'Scope: Tenant Server (isolated to this tenant)'}
+          </span>
+        </div>
+
         <div className="flex-1 overflow-y-auto p-6 space-y-4 text-xs">
+          {confirmUrlChange && server && (
+            <div className="rounded-field border border-warning/50 bg-warning/10 p-3 text-on-warning-container space-y-2">
+              <p className="font-semibold">Confirm Endpoint URL Change</p>
+              <p className="text-[11px]">
+                Changing <span className="font-mono">{server.endpoint_url}</span> to{' '}
+                <span className="font-mono">{endpointUrl.trim()}</span> will reset health to{' '}
+                <span className="font-semibold">untested</span>, pause auto-sync, mark synced tools
+                and resources stale
+                {server.scope === 'generic'
+                  ? ', and pause all tenant opt-ins and credential overrides'
+                  : ''}
+                . Click save again to confirm.
+              </p>
+              <button
+                type="button"
+                onClick={() => setConfirmUrlChange(false)}
+                className="text-[11px] underline cursor-pointer"
+              >
+                Cancel URL change confirmation
+              </button>
+            </div>
+          )}
           {error && (
             <div className="rounded-field border border-error/40 bg-error/10 p-2.5 text-error">
               {error}
@@ -435,8 +479,44 @@ export default function StudioMcpServerDrawer({
                   ))}
                 </select>
                 <span className="text-xs text-muted-foreground block">
-                  Create named OAuth apps in the <strong>OAuth Apps</strong> drawer on /studio/mcp, then click <strong>Connect OAuth</strong> on the server row.
+                  Create named OAuth apps in <strong>OAuth Apps</strong> (/studio/oauth), then click <strong>Connect OAuth</strong> on the server row.
                 </span>
+                {isEdit && server && (
+                  <div className="mt-2 rounded-field border border-border bg-secondary/40 p-2.5 grid grid-cols-2 gap-x-4 gap-y-1.5 text-[11px]">
+                    <div>
+                      <span className="text-muted-foreground">Auth Source: </span>
+                      <span className="font-medium text-foreground">
+                        {server.auth_mode === 'override' ? 'Tenant Override' : server.scope === 'generic' ? 'Inherited Global' : 'Tenant Server'}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">OAuth App: </span>
+                      <span className="font-medium text-foreground">
+                        {server.oauth_app_name || oauthApps.find((a) => a.id === oauthAppId)?.name || 'Unassigned'}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">Status: </span>
+                      <span className="font-medium text-foreground capitalize">
+                        {(server.oauth_connection_status || 'unconfigured').replace('_', ' ')}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">Refresh Token: </span>
+                      <span className="font-medium text-foreground">
+                        {server.oauth_has_refresh_token ? 'Available' : 'None'}
+                      </span>
+                    </div>
+                    {server.oauth_expires_at && (
+                      <div className="col-span-2">
+                        <span className="text-muted-foreground">Token Expiry: </span>
+                        <span className="font-mono text-foreground">
+                          {new Date(server.oauth_expires_at).toLocaleString()}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                )}
               </label>
             )}
 

@@ -122,7 +122,7 @@ export default function StudioResourceDrawer({
   const [categoryId, setCategoryId] = useState('');
   const [resourceMode, setResourceMode] = useState<TenantResourceMode>('BASE_ONLY');
   const [sysProps, setSysProps] = useState<
-    Array<{ key: string; value: string; label?: string; isSecret?: boolean; isFromManifest?: boolean }>
+    Array<{ key: string; value: string; label?: string; description?: string; isSecret?: boolean; isFromManifest?: boolean }>
   >([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -189,6 +189,7 @@ export default function StudioResourceDrawer({
         key: p.key,
         value: rawVal == null ? '' : typeof rawVal === 'object' ? JSON.stringify(rawVal) : String(rawVal),
         label: p.label,
+        description: p.description,
         isSecret: Boolean(p.is_secret || /pass|secret|token|key/i.test(p.key)),
         isFromManifest: true,
       };
@@ -217,6 +218,7 @@ export default function StudioResourceDrawer({
       key: string;
       value: string;
       label?: string;
+      description?: string;
       isSecret?: boolean;
       isFromManifest?: boolean;
     }> = [];
@@ -229,6 +231,7 @@ export default function StudioResourceDrawer({
         key: p.key,
         value: rawVal == null ? '' : typeof rawVal === 'object' ? JSON.stringify(rawVal) : String(rawVal),
         label: p.label,
+        description: p.description,
         isSecret: Boolean(p.is_secret || /pass|secret|token|key/i.test(p.key)),
         isFromManifest: true,
       });
@@ -485,55 +488,62 @@ export default function StudioResourceDrawer({
                 sysProps.map((row, idx) => {
                   const isSecret = row.isSecret ?? /pass|secret|token|key/i.test(row.key);
                   return (
-                    <div key={`${row.key}-${idx}`} className="flex items-center gap-2">
-                      <input
-                        value={row.key}
-                        readOnly={Boolean(row.isFromManifest)}
-                        onChange={(e) => {
-                          if (row.isFromManifest) return;
-                          const next = [...sysProps];
-                          next[idx] = { ...next[idx], key: e.target.value };
-                          setSysProps(next);
-                        }}
-                        placeholder="property_key"
-                        title={
-                          row.isFromManifest
-                            ? `${row.label || row.key} (defined by Base Node — cannot be renamed or deleted)`
-                            : row.label || row.key
-                        }
-                        className={`w-40 rounded-md border border-border px-2.5 py-1.5 font-mono text-xs ${
-                          row.isFromManifest
-                            ? 'bg-muted/50 text-muted-foreground cursor-not-allowed'
-                            : 'bg-card text-foreground'
-                        }`}
-                      />
-                      <input
-                        type={isSecret ? 'password' : 'text'}
-                        value={row.value}
-                        onChange={(e) => {
-                          const next = [...sysProps];
-                          next[idx] = { ...next[idx], value: e.target.value };
-                          setSysProps(next);
-                        }}
-                        placeholder={isSecret ? '••••••••' : row.label || 'value'}
-                        className="flex-1 rounded-md border border-border bg-card px-2.5 py-1.5 text-xs text-foreground"
-                      />
-                      {row.isFromManifest ? (
-                        <span
-                          title="Required by Base Node manifest (cannot delete)"
-                          className="inline-flex items-center justify-center rounded p-1.5 text-muted-foreground/70"
-                        >
-                          <Lock className="h-3.5 w-3.5" />
-                        </span>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setSysProps(sysProps.filter((_, i) => i !== idx))}
-                          aria-label={`Remove ${row.key || 'property'}`}
-                          className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-destructive cursor-pointer"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                    <div key={`${row.key}-${idx}`} className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <input
+                          value={row.key}
+                          readOnly={Boolean(row.isFromManifest)}
+                          onChange={(e) => {
+                            if (row.isFromManifest) return;
+                            const next = [...sysProps];
+                            next[idx] = { ...next[idx], key: e.target.value };
+                            setSysProps(next);
+                          }}
+                          placeholder="property_key"
+                          title={
+                            row.isFromManifest
+                              ? `${row.label || row.key} (defined by Base Node — cannot be renamed or deleted)`
+                              : row.label || row.key
+                          }
+                          className={`w-40 rounded-md border border-border px-2.5 py-1.5 font-mono text-xs ${
+                            row.isFromManifest
+                              ? 'bg-muted/50 text-muted-foreground cursor-not-allowed'
+                              : 'bg-card text-foreground'
+                          }`}
+                        />
+                        <input
+                          type={isSecret ? 'password' : 'text'}
+                          value={row.value}
+                          onChange={(e) => {
+                            const next = [...sysProps];
+                            next[idx] = { ...next[idx], value: e.target.value };
+                            setSysProps(next);
+                          }}
+                          placeholder={isSecret ? '••••••••' : row.label || 'value'}
+                          className="flex-1 rounded-md border border-border bg-card px-2.5 py-1.5 text-xs text-foreground"
+                        />
+                        {row.isFromManifest ? (
+                          <span
+                            title="Required by Base Node manifest (cannot delete)"
+                            className="inline-flex items-center justify-center rounded p-1.5 text-muted-foreground/70"
+                          >
+                            <Lock className="h-3.5 w-3.5" />
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setSysProps(sysProps.filter((_, i) => i !== idx))}
+                            aria-label={`Remove ${row.key || 'property'}`}
+                            className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-destructive cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                      {row.description && (
+                        <p className="pl-42 text-[11px] leading-snug text-muted-foreground">
+                          {row.description}
+                        </p>
                       )}
                     </div>
                   );
