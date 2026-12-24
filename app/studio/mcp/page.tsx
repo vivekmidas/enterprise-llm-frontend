@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BookOpen, KeyRound, Plug, Plus, Server, Wrench } from 'lucide-react';
 import { api } from '@/lib/api';
@@ -11,7 +12,6 @@ import StudioMcpServerDrawer from '../components/StudioMcpServerDrawer';
 import StudioMcpOverrideDrawer from '../components/StudioMcpOverrideDrawer';
 import StudioMcpTenantsDrawer from '../components/StudioMcpTenantsDrawer';
 import StudioMcpToolsDrawer from '../components/StudioMcpToolsDrawer';
-import StudioMcpOAuthAppsDrawer from '../components/StudioMcpOAuthAppsDrawer';
 import type {
   ContextResourceSummary,
   McpServerScope,
@@ -28,7 +28,6 @@ export default function StudioMcpPage() {
   const [mcpModalTool, setMcpModalTool] = useState<McpModalTool | null>(null);
   const [scopeFilter, setScopeFilter] = useState<'all' | McpServerScope>('all');
   const [serverDrawerOpen, setServerDrawerOpen] = useState(false);
-  const [oauthAppsDrawerOpen, setOauthAppsDrawerOpen] = useState(false);
   const [editingServer, setEditingServer] = useState<McpServerSummary | null>(null);
   const [overrideServer, setOverrideServer] = useState<McpServerSummary | null>(null);
   const [tenantsDrawerServer, setTenantsDrawerServer] = useState<McpServerSummary | null>(null);
@@ -196,14 +195,17 @@ export default function StudioMcpPage() {
         </div>
         {canManage && (
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setOauthAppsDrawerOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-field border border-outline-variant/60 bg-surface-container text-foreground text-xs font-semibold hover:bg-surface-container-high cursor-pointer"
+            <Link
+              href={
+                isSystemAdmin && selectedCustomerId && selectedCustomerId !== 'all'
+                  ? `/studio/oauth?customer_id=${encodeURIComponent(selectedCustomerId)}`
+                  : '/studio/oauth'
+              }
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-field border border-outline-variant/60 bg-surface-container text-foreground text-xs font-semibold hover:bg-surface-container-high"
             >
               <KeyRound className="h-4 w-4 text-primary" />
               OAuth Apps
-            </button>
+            </Link>
             <button
               type="button"
               onClick={() => {
@@ -789,11 +791,6 @@ export default function StudioMcpPage() {
           initialStagesLabel={rowStages[toolsDrawerServer.id]?.label}
         />
       )}
-      <StudioMcpOAuthAppsDrawer
-        open={oauthAppsDrawerOpen}
-        selectedCustomerId={selectedCustomerId}
-        onClose={() => setOauthAppsDrawerOpen(false)}
-      />
     </div>
   );
 }

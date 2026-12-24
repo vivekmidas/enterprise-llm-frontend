@@ -1,14 +1,87 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { KeyRound, Pencil, Plus, Trash2 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { authQueries, customerQueries, studioQueries } from '@/lib/queries';
 import { IconMap } from '@/lib/icons';
+import StudioOAuthAppDrawer from '@/app/studio/components/StudioOAuthAppDrawer';
+import type { McpOAuthAppSummary } from '@/lib/types/studio';
 
 export default function OAuthTab() {
+  const queryClient = useQueryClient();
   const [providers, setProviders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [editingProvider, setEditingProvider] = useState<any | null>(null);
+  const [tenantDrawerOpen, setTenantDrawerOpen] = useState(false);
+  const [editingTenantApp, setEditingTenantApp] = useState<McpOAuthAppSummary | null>(null);
+  const [tenantActionError, setTenantActionError] = useState<string | null>(null);
+
+  const meQuery = useQuery(authQueries.me(true));
+  const isSystemAdmin =
+    String(meQuery.data?.role || '').toLowerCase() === 'system_admin' ||
+    String(meQuery.data?.role_type || '').toLowerCase() === 'system_admin';
+
+  const customersQuery = useQuery({
+    ...customerQueries.list(),
+    enabled: isSystemAdmin,
+  });
+
+  // Fetch all tenant OAuth apps (no customer_id => system_admin gets every tenant).
+  // Shares the exact same table & React Query cache key as /studio/oauth.
+  const tenantAppsQuery = useQuery({
+    ...studioQueries.mcpOAuthApps(null),
+    enabled: isSystemAdmin,
+  });
+
+  const customers = useMemo(
+    () =>
+      Array.isArray(customersQuery.data)
+        ? customersQuery.data.map((c: any) => ({
+            id: String(c.id),
+            name: String(c.name || c.id),
+          }))
+        : [],
+    [customersQuery.data],
+  );
+
+  const customerNameById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const c of customers) map.set(c.id, c.name);
+    return map;
+  }, [customers]);
+
+  const tenantAppsByCustomer = useMemo(() => {
+    const items = (tenantAppsQuery.data?.items ?? []) as McpOAuthAppSummary[];
+    const groups = new Map<string, { customerName: string; apps: McpOAuthAppSummary[] }>();
+    for (const app of items) {
+      const cid = app.customer_id;
+      if (!groups.has(cid)) {
+        groups.set(cid, {
+          customerName: customerNameById.get(cid) || cid,
+          apps: [],
+        });
+      }
+      groups.get(cid)!.apps.push(app);
+    }
+    return Array.from(groups.entries()).sort((a, b) =>
+      a[1].customerName.localeCompare(b[1].customerName),
+    );
+  }, [tenantAppsQuery.data?.items, customerNameById]);
+
+  const deleteTenantAppMut = useMutation({
+    mutationFn: (appId: string) => api.deleteMcpOAuthApp(appId),
+    onSuccess: () => {
+      setTenantActionError(null);
+      queryClient.invalidateQueries({ queryKey: [...studioQueries.all(), 'mcp-oauth-apps'] });
+      queryClient.invalidateQueries({ queryKey: [...studioQueries.all(), 'mcp-servers'] });
+    },
+    onError: (err: any) =>
+      setTenantActionError(err?.message || 'Failed to delete tenant OAuth app.'),
+  });
 
   const fetchProviders = async () => {
     setLoading(true);
@@ -300,6 +373,173 @@ export default function OAuthTab() {
               </button>
             </div>
           </div>
+        </div>
+      )}
+      {/* Tenant OAuth Apps (Studio) — live unified view over mcp_oauth_apps */}
+      {isSystemAdmin && (
+        <div className="pt-8 border-t border-outline-variant/50 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
+                <KeyRound className="h-5 w-5 text-primary" />
+                Tenant OAuth Apps (Studio)
+              </h2>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Live view synced with{' '}
+                <Link href="/studio/oauth" className="text-primary hover:underline font-medium">
+                  /studio/oauth
+                </Link>
+                . Changes here immediately reflect in each tenant&apos;s Studio and vice versa.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setTenantActionError(null);
+                setEditingTenantApp(null);
+                setTenantDrawerOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 cursor-pointer"
+            >
+              <Plus className="h-4 w-4" />
+              New Tenant OAuth App
+            </button>
+          </div>
+
+          {tenantActionError && (
+            <div className="rounded-lg border border-error/40 bg-error/10 px-4 py-2.5 text-xs text-error">
+              {tenantActionError}
+            </div>
+          )}
+
+          {tenantAppsQuery.isLoading ? (
+            <div className="rounded-xl border border-outline-variant/50 bg-surface-container-low p-6 text-xs text-muted-foreground">
+              Loading tenant OAuth apps...
+            </div>
+          ) : tenantAppsByCustomer.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-outline-variant bg-surface-container-low p-6 text-center text-xs text-muted-foreground">
+              No tenant OAuth apps configured in Studio yet.
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {tenantAppsByCustomer.map(([cid, group]) => (
+                <div
+                  key={cid}
+                  className="rounded-xl border border-outline-variant/50 bg-surface-container-low overflow-hidden"
+                >
+                  <div className="px-4 py-2.5 border-b border-outline-variant/50 bg-surface-container flex items-center justify-between text-xs">
+                    <div className="font-semibold text-foreground">
+                      {group.customerName}{' '}
+                      <span className="font-normal text-muted-foreground">
+                        ({group.apps.length})
+                      </span>
+                    </div>
+                    <Link
+                      href={`/studio/oauth?customer_id=${encodeURIComponent(cid)}`}
+                      className="text-primary hover:underline font-medium"
+                    >
+                      Open in Studio
+                    </Link>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead className="border-b border-outline-variant/40 text-muted-foreground">
+                        <tr>
+                          <th className="px-4 py-2 font-semibold">App Name</th>
+                          <th className="px-4 py-2 font-semibold">Provider</th>
+                          <th className="px-4 py-2 font-semibold">Client ID</th>
+                          <th className="px-4 py-2 font-semibold">Secret</th>
+                          <th className="px-4 py-2 font-semibold">PKCE</th>
+                          <th className="px-4 py-2 font-semibold">Scopes</th>
+                          <th className="px-4 py-2 font-semibold text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-outline-variant/40">
+                        {group.apps.map((app) => (
+                          <tr key={app.id} className="hover:bg-surface-container/60">
+                            <td className="px-4 py-2.5">
+                              <div className="font-semibold text-foreground">{app.name}</div>
+                              <div className="font-mono text-muted-foreground truncate max-w-[240px]">
+                                {app.auth_url}
+                              </div>
+                            </td>
+                            <td className="px-4 py-2.5">
+                              <span className="px-2 py-0.5 rounded-chip bg-primary/10 text-primary font-medium capitalize">
+                                {app.provider_preset}
+                              </span>
+                            </td>
+                            <td className="px-4 py-2.5 font-mono text-foreground whitespace-nowrap">
+                              {app.client_id_hint}
+                            </td>
+                            <td className="px-4 py-2.5 whitespace-nowrap">
+                              <span
+                                className={`px-2 py-0.5 rounded-chip font-medium ${
+                                  app.has_client_secret
+                                    ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                                    : 'bg-secondary text-muted-foreground'
+                                }`}
+                              >
+                                {app.has_client_secret ? 'Set' : 'None'}
+                              </span>
+                            </td>
+                            <td className="px-4 py-2.5 whitespace-nowrap text-muted-foreground">
+                              {app.use_pkce ? 'S256' : 'Off'}
+                            </td>
+                            <td className="px-4 py-2.5 text-muted-foreground max-w-[220px] truncate">
+                              {app.scopes || 'default'}
+                            </td>
+                            <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                              <div className="inline-flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setTenantActionError(null);
+                                    setEditingTenantApp(app);
+                                    setTenantDrawerOpen(true);
+                                  }}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-field border border-outline-variant/60 hover:bg-surface-container-high cursor-pointer"
+                                >
+                                  <Pencil className="h-3 w-3" />
+                                  Edit
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (
+                                      confirm(
+                                        `Delete OAuth app "${app.name}"? Connected servers using it will require re-auth.`,
+                                      )
+                                    ) {
+                                      deleteTenantAppMut.mutate(app.id);
+                                    }
+                                  }}
+                                  className="p-1.5 rounded-field border border-error/40 text-error hover:bg-error/10 cursor-pointer"
+                                  aria-label={`Delete ${app.name}`}
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <StudioOAuthAppDrawer
+            open={tenantDrawerOpen}
+            editing={editingTenantApp}
+            customers={customers}
+            showTenantSelect
+            onClose={() => {
+              setTenantDrawerOpen(false);
+              setEditingTenantApp(null);
+            }}
+          />
         </div>
       )}
     </section>

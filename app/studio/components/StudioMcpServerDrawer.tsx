@@ -151,7 +151,7 @@ export default function StudioMcpServerDrawer({
     if (entry?.oauth) {
       setAuthType('oauth2');
       notices.push(
-        'OAuth config detected. Save your clientId/clientSecret as a named app under "OAuth Apps" in /studio/mcp, select it below, then click Connect OAuth.',
+        'OAuth config detected. Save your clientId/clientSecret as a named app under "OAuth Apps" (/studio/oauth), select it below, then click Connect OAuth.',
       );
     }
     setJsonNotice(
@@ -435,7 +435,7 @@ export default function StudioMcpServerDrawer({
                   ))}
                 </select>
                 <span className="text-xs text-muted-foreground block">
-                  Create named OAuth apps in the <strong>OAuth Apps</strong> drawer on /studio/mcp, then click <strong>Connect OAuth</strong> on the server row.
+                  Create named OAuth apps in <strong>OAuth Apps</strong> (/studio/oauth), then click <strong>Connect OAuth</strong> on the server row.
                 </span>
               </label>
             )}

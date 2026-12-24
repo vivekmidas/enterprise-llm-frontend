@@ -11,6 +11,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Key,
+  KeyRound,
   LayoutDashboard,
   MoreHorizontal,
   Plug,
@@ -98,6 +99,18 @@ export default function StudioSidebar({
       icon: Plug,
       badge: undefined,
     },
+    ...(isSystemAdmin || isTenantAdmin
+      ? [
+          {
+            id: 'oauth',
+            label: 'OAuth Apps',
+            href: `/studio/oauth${cidQuery}`,
+            match: (p: string) => p.startsWith('/studio/oauth'),
+            icon: KeyRound,
+            badge: undefined,
+          },
+        ]
+      : []),
     {
       id: 'workflows',
       label: 'Workflows',
