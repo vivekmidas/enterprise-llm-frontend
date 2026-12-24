@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { api, BACKEND_URL, getHeaders } from '@/lib/api';
 import { IconMap } from '@/lib/icons';
 import { MetricCard } from '@/app/components/MetricCard';
+import { MetricsKpiShell } from './components/MetricsKpiShell';
 import { JsonTreeView } from '@components/JsonTreeView';
 import RunVisualizerModal from '@components/RunVisualizerModal';
 import {
@@ -179,6 +180,7 @@ export default function MetricsTab({ userRole }: MetricsTabProps) {
 
   return (
     <section className="space-y-6">
+      <MetricsKpiShell userRole={userRole} customers={customers} />
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-4">
         <div className="flex items-center gap-2">
           <Activity className="h-5 w-5 text-primary animate-pulse" />

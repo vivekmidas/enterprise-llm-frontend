@@ -3189,4 +3189,28 @@ export const api = {
     );
     return handleResponse(res, 'Failed to submit decision');
   },
+
+  getMetricsKpi: async (
+    params: import('./types/metrics').MetricsKpiQueryParams,
+    signal?: AbortSignal,
+  ): Promise<import('./types/metrics').MetricsKpiResponse> => {
+    const qs = new URLSearchParams();
+    qs.set('range', params.range);
+    if (params.customerId && params.customerId !== 'all') qs.set('customer_id', params.customerId);
+    if (params.workflowId && params.workflowId !== 'all') qs.set('workflow_id', params.workflowId);
+    if (params.agentId && params.agentId !== 'all') qs.set('agent_id', params.agentId);
+    if (params.status && params.status !== 'all') qs.set('status', params.status);
+    if (params.environment) qs.set('environment', params.environment);
+    if (params.dimension) qs.set('dimension', params.dimension);
+    if (params.percentile) qs.set('percentile', params.percentile);
+    if (params.tools && params.tools.length > 0) {
+      for (const tool of params.tools) qs.append('tools', tool);
+    }
+    const res = await fetch(`${BACKEND_URL}/api/observability/metrics-kpi?${qs.toString()}`, {
+      credentials: 'include',
+      headers: getHeaders(),
+      signal,
+    });
+    return handleResponse(res, 'Failed to load Metrics / KPI data');
+  },
 };

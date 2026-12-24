@@ -301,13 +301,13 @@ export const DEFAULT_ROUTE_PATTERNS: RoutePermissionRule[] = [
     label: 'Workflows Sub-routes',
   },
 
-  // Metrics
+  // Metrics / KPI
   {
     pattern: '/admin/metrics',
     permission: 'admin:metrics:view',
     module: 'admin',
     submodule: 'metrics',
-    label: 'Metrics & Telemetry',
+    label: 'Metrics / KPI',
   },
   {
     pattern: '/admin/metrics/**',
