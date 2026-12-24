@@ -40,6 +40,7 @@ export default function StudioMcpServerDrawer({
   const [isEnabled, setIsEnabled] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirmUrlChange, setConfirmUrlChange] = useState(false);
   const [jsonInput, setJsonInput] = useState('');
   const [jsonNotice, setJsonNotice] = useState<string | null>(null);
   const [showJsonImport, setShowJsonImport] = useState(false);
@@ -177,6 +178,12 @@ export default function StudioMcpServerDrawer({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    const trimmedUrl = endpointUrl.trim();
+    const urlChanged = Boolean(isEdit && server && trimmedUrl !== server.endpoint_url);
+    if (urlChanged && !confirmUrlChange) {
+      setConfirmUrlChange(true);
+      return;
+    }
     const allowedHosts = allowedHostsText
       .split(',')
       .map((h) => h.trim())
@@ -188,7 +195,7 @@ export default function StudioMcpServerDrawer({
         await api.updateMcpServer(server.id, {
           name: name.trim(),
           description: description.trim() || null,
-          endpoint_url: endpointUrl.trim(),
+          endpoint_url: trimmedUrl,
           allowed_hosts: allowedHosts,
           auth_type: authType,
           auth_header_name: authType === 'api_key_header' ? authHeaderName.trim() || 'X-API-Key' : null,
@@ -253,6 +260,28 @@ export default function StudioMcpServerDrawer({
         </div>
 
         <div className="flex-1 overflow-y-auto p-6 space-y-4 text-xs">
+          {confirmUrlChange && server && (
+            <div className="rounded-field border border-warning/50 bg-warning/10 p-3 text-on-warning-container space-y-2">
+              <p className="font-semibold">Confirm Endpoint URL Change</p>
+              <p className="text-[11px]">
+                Changing <span className="font-mono">{server.endpoint_url}</span> to{' '}
+                <span className="font-mono">{endpointUrl.trim()}</span> will reset health to{' '}
+                <span className="font-semibold">untested</span>, pause auto-sync, mark synced tools
+                and resources stale
+                {server.scope === 'generic'
+                  ? ', and pause all tenant opt-ins and credential overrides'
+                  : ''}
+                . Click save again to confirm.
+              </p>
+              <button
+                type="button"
+                onClick={() => setConfirmUrlChange(false)}
+                className="text-[11px] underline cursor-pointer"
+              >
+                Cancel URL change confirmation
+              </button>
+            </div>
+          )}
           {error && (
             <div className="rounded-field border border-error/40 bg-error/10 p-2.5 text-error">
               {error}
