@@ -252,6 +252,21 @@ export default function StudioMcpServerDrawer({
           </button>
         </div>
 
+        {/* UX-6: Sticky scope context bar so admins never edit the wrong scope */}
+        <div
+          className={`px-6 py-2 text-[11px] font-medium border-b border-border flex items-center gap-2 ${
+            scope === 'generic'
+              ? 'bg-warning/10 text-on-warning-container'
+              : 'bg-secondary/60 text-foreground'
+          }`}
+        >
+          <span>
+            {scope === 'generic'
+              ? 'Scope: Global Default (shared across tenants)'
+              : 'Scope: Tenant Server (isolated to this tenant)'}
+          </span>
+        </div>
+
         <div className="flex-1 overflow-y-auto p-6 space-y-4 text-xs">
           {error && (
             <div className="rounded-field border border-error/40 bg-error/10 p-2.5 text-error">
