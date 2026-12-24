@@ -481,6 +481,42 @@ export default function StudioMcpServerDrawer({
                 <span className="text-xs text-muted-foreground block">
                   Create named OAuth apps in <strong>OAuth Apps</strong> (/studio/oauth), then click <strong>Connect OAuth</strong> on the server row.
                 </span>
+                {isEdit && server && (
+                  <div className="mt-2 rounded-field border border-border bg-secondary/40 p-2.5 grid grid-cols-2 gap-x-4 gap-y-1.5 text-[11px]">
+                    <div>
+                      <span className="text-muted-foreground">Auth Source: </span>
+                      <span className="font-medium text-foreground">
+                        {server.auth_mode === 'override' ? 'Tenant Override' : server.scope === 'generic' ? 'Inherited Global' : 'Tenant Server'}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">OAuth App: </span>
+                      <span className="font-medium text-foreground">
+                        {server.oauth_app_name || oauthApps.find((a) => a.id === oauthAppId)?.name || 'Unassigned'}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">Status: </span>
+                      <span className="font-medium text-foreground capitalize">
+                        {(server.oauth_connection_status || 'unconfigured').replace('_', ' ')}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">Refresh Token: </span>
+                      <span className="font-medium text-foreground">
+                        {server.oauth_has_refresh_token ? 'Available' : 'None'}
+                      </span>
+                    </div>
+                    {server.oauth_expires_at && (
+                      <div className="col-span-2">
+                        <span className="text-muted-foreground">Token Expiry: </span>
+                        <span className="font-mono text-foreground">
+                          {new Date(server.oauth_expires_at).toLocaleString()}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                )}
               </label>
             )}
 
