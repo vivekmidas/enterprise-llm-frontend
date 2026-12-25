@@ -132,6 +132,19 @@ export default function StudioMcpTenantsDrawer({
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4 text-xs">
+          {/* Guided 3-step checklist */}
+          <div className="rounded-field border border-outline-variant/50 bg-surface-container p-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+            <span className={server.is_enabled ? 'text-primary font-medium' : 'text-warning font-medium'}>
+              1. Global: {server.is_enabled ? 'On ✓' : 'Off'}
+            </span>
+            <span>→</span>
+            <span className={changedAssignments.length > 0 ? 'text-foreground font-medium' : ''}>
+              2. Check tenant, enter Audit Reason &amp; click <strong>Save Assignments</strong>
+            </span>
+            <span>→</span>
+            <span>3. Click <strong>Assign Tools</strong></span>
+          </div>
+
           {banner && (
             <div
               className={`rounded-field border p-2.5 text-xs flex items-start gap-2 ${
@@ -222,11 +235,21 @@ export default function StudioMcpTenantsDrawer({
 
                     <button
                       type="button"
-                      onClick={() => onManageTools(t.customer_id)}
+                      onClick={() => {
+                        if (
+                          changedAssignments.length > 0 &&
+                          !confirm(
+                            `You have ${changedAssignments.length} unsaved tenant change(s). Discard them and open Assign Tools?`,
+                          )
+                        ) {
+                          return;
+                        }
+                        onManageTools(t.customer_id);
+                      }}
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-outline-variant/60 hover:bg-surface-container-high text-xs font-medium shrink-0 cursor-pointer"
                     >
                       <Wrench className="h-3 w-3" />
-                      Manage Tools
+                      Assign Tools
                     </button>
                   </div>
                 );
@@ -254,6 +277,9 @@ export default function StudioMcpTenantsDrawer({
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs text-muted-foreground">
               {changedAssignments.length} pending change{changedAssignments.length === 1 ? '' : 's'}
+              {changedAssignments.length > 0 && enablingAny && !reason.trim()
+                ? ' · Enter Audit Reason to save'
+                : ''}
             </span>
             <div className="flex items-center gap-2">
               <button

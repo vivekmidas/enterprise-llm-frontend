@@ -486,7 +486,7 @@ export default function StudioMcpPage() {
                         }}
                         className="px-2.5 py-1 rounded border border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 text-xs font-medium cursor-pointer"
                       >
-                        View Tools
+                        {canManage ? 'Assign Tools' : 'View Tools'}
                       </button>
                       {((srv.auth_mode === 'override' ? srv.override_auth_type : srv.auth_type) === 'oauth2') && (
                         <>
@@ -524,7 +524,7 @@ export default function StudioMcpPage() {
                           onClick={() => setTenantsDrawerServer(srv)}
                           className="px-2.5 py-1 rounded border border-outline-variant/60 hover:bg-surface-container-high text-xs cursor-pointer"
                         >
-                          Tenants{srv.opted_in_tenants_count !== null && srv.opted_in_tenants_count !== undefined ? ` (${srv.opted_in_tenants_count})` : ''}
+                          Assign Tenants{srv.opted_in_tenants_count !== null && srv.opted_in_tenants_count !== undefined ? ` (${srv.opted_in_tenants_count})` : ''}
                         </button>
                       )}
                       {isGeneric && !sysGlobalView && (
