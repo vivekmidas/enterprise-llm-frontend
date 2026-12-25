@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import {
   Activity,
+  BarChart3,
   BookOpen,
   Bot,
   ChevronLeft,
@@ -135,6 +136,18 @@ export default function StudioSidebar({
       icon: Activity,
       badge: undefined,
     },
+    ...(isSystemAdmin || isTenantAdmin
+      ? [
+          {
+            id: 'metrics-kpi',
+            label: 'Metrics / KPI',
+            href: `/admin/metrics${cidQuery}`,
+            match: (p: string) => p.startsWith('/admin/metrics'),
+            icon: BarChart3,
+            badge: undefined,
+          },
+        ]
+      : []),
     {
       id: 'approvals',
       label: 'Approvals',
