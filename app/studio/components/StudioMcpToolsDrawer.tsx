@@ -837,6 +837,14 @@ export default function StudioMcpToolsDrawer({
                 )}
               </div>
 
+              {canManage && isTenantOnGenericView && tools.some((t) => !t.is_stale && !t.global_enabled_for_agent) && (
+                <div className="rounded-field border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    {tools.filter((t) => !t.is_stale && !t.global_enabled_for_agent).length} tool(s) are currently <strong>off globally</strong>. Enable them in <strong>Global view</strong> (clear the tenant filter) before assigning them to this tenant.
+                  </span>
+                </div>
+              )}
+
               {canManage && filteredTools.length > 0 && (
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="text-muted-foreground">

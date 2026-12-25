@@ -357,7 +357,7 @@ export default function StudioToolsPage() {
           </p>
         </div>
 
-        {canCreate && (
+        {/* {canCreate && (
           <button
             type="button"
             onClick={() =>
@@ -371,7 +371,7 @@ export default function StudioToolsPage() {
             <Plus className="h-4 w-4" />
             <span>Create Tool</span>
           </button>
-        )}
+        )} */}
       </div>
 
       {/* Sub-Tabs + Category & Search Bar */}
@@ -545,9 +545,9 @@ export default function StudioToolsPage() {
               </div>
             ) : tenantResources.length === 0 ? (
               <div className="rounded-card border border-dashed border-border bg-card p-8 text-center space-y-2">
-                <p className="text-sm font-medium text-foreground">No Tenant Resources configured yet</p>
+                <p className="text-sm font-medium text-foreground">No Node Config configured yet,</p>
                 <p className="text-xs text-muted-foreground">
-                  Create a Tier-1 Resource (e.g., SQLite DB, MySQL DB, Ollama Server) to start deriving reusable Tools.
+                  Create a Tier-1 Node Config (e.g., SQLite DB, MySQL DB, Ollama Server) to start deriving reusable Tools.
                 </p>
               </div>
             ) : (
