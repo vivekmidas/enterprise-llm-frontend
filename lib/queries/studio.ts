@@ -432,6 +432,14 @@ export const studioQueries = {
       staleTime: 15 * 1000,
     }),
 
+  /* End-User Workspace (`/home`): Available agents, caller's OAuth status & recent runs */
+  myAgents: (hours = 24) =>
+    queryOptions({
+      queryKey: [...studioQueries.all(), 'my-agents', { hours }] as const,
+      queryFn: ({ signal }) => api.getMyStudioAgents(hours, signal),
+      staleTime: 15 * 1000,
+    }),
+
   /* EPIC-RESOURCE-001 (Phase B): Dedicated No-Graph Agent Detail */
   agentDetail: (agentId?: string | null, customerId?: string | null) =>
     queryOptions({

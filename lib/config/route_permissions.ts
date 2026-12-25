@@ -495,9 +495,13 @@ export function getDefaultRedirectForPermissions(
   const isTenantAdmin = normalizedRole === 'tenant_admin' || normalizedRole === 'admin';
 
   // STORY-AGENT-001: System Admin stays on /admin (with 1-click Header switch to /studio);
-  // Workflow Designer and Tenant Admin land directly on /studio.
+  // Workflow Designer and Tenant Admin land directly on /studio; ordinary users land on /home.
   if (isSystemAdmin) {
     return '/admin';
+  }
+
+  if (normalizedRole === 'tenant_user') {
+    return '/home';
   }
 
   if (isWorkflowDesigner || isTenantAdmin || (hasStudioAccess && normalizedRole !== 'tenant_user')) {

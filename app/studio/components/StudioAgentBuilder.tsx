@@ -33,6 +33,7 @@ import StudioResourceDrawer from './StudioResourceDrawer';
 import StudioV2ToolDrawer from './StudioV2ToolDrawer';
 import StudioContextResourceDrawer from './StudioContextResourceDrawer';
 import AgentTracePanel from './AgentTracePanel';
+import FormattedMarkdown from '@/app/components/FormattedMarkdown';
 import RunVisualizerModal, { type AgentTraceModalPayload } from '@/app/components/RunVisualizerModal';
 import type {
   AgentReasoningStep,
@@ -1110,7 +1111,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                           }}
                         />
                         <div className="rounded-card border border-border bg-background px-3 py-2 text-foreground">
-                          {turn.text}
+                          <FormattedMarkdown content={turn.text} variant="bot" />
                         </div>
                       </div>
                     )}

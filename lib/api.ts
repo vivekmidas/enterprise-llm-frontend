@@ -3099,6 +3099,111 @@ export const api = {
   },
 
   /* ============================================================================
+     End-User Workspace (`/home`): Least-Privilege Agent List, Invoke & Per-User OAuth
+     ============================================================================ */
+
+  getMyStudioAgents: async (
+    hours = 24,
+    signal?: AbortSignal,
+  ): Promise<{
+    items: Array<{
+      id: string;
+      name: string;
+      description?: string | null;
+      tags: string[];
+      oauth_requirements: Array<{
+        server_id: string;
+        server_name: string;
+        server_slug: string;
+        status: 'connected' | 'needs_reauth' | 'disconnected';
+        connected_email?: string | null;
+        last_error?: string | null;
+      }>;
+      ready: boolean;
+      run_count: number;
+      last_run_status?: string | null;
+      last_run_at?: string | null;
+      recent_runs: Array<{
+        id: string;
+        status: string;
+        latency_ms: number;
+        error_code?: string | null;
+        error_message?: string | null;
+        started_at: string;
+      }>;
+    }>;
+    total: number;
+    hours: number;
+  }> => {
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/me/agents?hours=${encodeURIComponent(String(hours))}`,
+      {
+        credentials: 'include',
+        headers: getHeaders(),
+        signal,
+      },
+    );
+    return handleResponse(res, 'Failed to load available agents');
+  },
+
+  invokeStudioAgent: async (
+    agentId: string,
+    payload: { message: string; session_id?: string; context?: Record<string, any> },
+  ): Promise<{
+    session_id?: string | null;
+    status: string;
+    final_answer?: string | null;
+    latency_ms?: number | null;
+    steps?: Array<any>;
+  }> => {
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/me/agents/${encodeURIComponent(agentId)}/invoke`,
+      {
+        method: 'POST',
+        credentials: 'include',
+        headers: getHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(payload),
+      },
+    );
+    return handleResponse(res, 'Failed to run agent');
+  },
+
+  authorizeMyMcpServerOAuth: async (
+    serverId: string,
+  ): Promise<{ authorize_url: string; redirect_uri: string; state_ttl_seconds: number }> => {
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/me/mcp-servers/${encodeURIComponent(serverId)}/oauth/authorize`,
+      {
+        method: 'POST',
+        credentials: 'include',
+        headers: getHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({}),
+      },
+    );
+    return handleResponse(res, 'Failed to start OAuth authorization');
+  },
+
+  disconnectMyMcpServerOAuth: async (
+    serverId: string,
+  ): Promise<{
+    server_id: string;
+    customer_id: string;
+    status: 'connected' | 'needs_reauth' | 'disconnected';
+    revoked_upstream: boolean;
+  }> => {
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/me/mcp-servers/${encodeURIComponent(serverId)}/oauth/disconnect`,
+      {
+        method: 'POST',
+        credentials: 'include',
+        headers: getHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({}),
+      },
+    );
+    return handleResponse(res, 'Failed to disconnect account');
+  },
+
+  /* ============================================================================
      EPIC-RESOURCE-001 (Phase B): Dedicated No-Graph Agent Builder APIs
      ============================================================================ */
 

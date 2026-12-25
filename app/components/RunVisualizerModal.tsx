@@ -28,7 +28,7 @@ export interface AgentTraceModalPayload {
   user_message: string;
   final_answer?: string;
   llm_model?: string | null;
-  llm_mode?: 'llm' | 'deterministic_fallback';
+  llm_mode?: 'llm' | 'deterministic_fallback' | 'error';
   total_latency_ms?: number;
   llm_latency_ms?: number;
   tool_latency_ms?: number;

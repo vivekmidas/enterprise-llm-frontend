@@ -47,6 +47,8 @@ export interface ProviderPreset {
   rerank_endpoint?: string;
   default_temperature: number;
   default_max_tokens: number;
+  connect_timeout_seconds?: number | null;
+  read_timeout_seconds?: number | null;
   api_key_header?: string;
   capability_configs?: Record<string, any>;
   is_active: boolean;
@@ -69,6 +71,8 @@ const EMPTY_PRESET: Omit<ProviderPreset, 'id'> = {
   rerank_endpoint: '/api/chat',
   default_temperature: 0.7,
   default_max_tokens: 1024,
+  connect_timeout_seconds: 5,
+  read_timeout_seconds: 60,
   api_key_header: 'Authorization',
   capability_configs: {},
   is_active: true,
@@ -429,7 +433,7 @@ export default function ProviderPresetsAdminTab({ userRole }: { userRole?: strin
               {/* Card Footer */}
               <div className="mt-5 pt-3 border-t border-gray-100 flex items-center justify-between text-[11px] text-gray-400">
                 <span>
-                  Temp: {preset.default_temperature} | MaxTokens: {preset.default_max_tokens}
+                  Temp: {preset.default_temperature} | MaxTokens: {preset.default_max_tokens} | Timeout: {preset.connect_timeout_seconds ?? 5}s / {preset.read_timeout_seconds ?? 60}s
                 </span>
                 <span
                   className={`flex items-center gap-1 font-medium ${preset.is_active ? 'text-emerald-600' : 'text-gray-400'}`}
@@ -660,6 +664,43 @@ export default function ProviderPresetsAdminTab({ userRole }: { userRole?: strin
                       setEditingPreset({ ...editingPreset, api_key_header: e.target.value })
                     }
                     className="w-full p-2 border border-gray-300 bg-white text-gray-900 placeholder-gray-400 rounded-md font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block font-semibold text-gray-700 mb-1">Connect Timeout (s)</label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="60"
+                    step="1"
+                    value={editingPreset.connect_timeout_seconds ?? 5}
+                    onChange={(e) =>
+                      setEditingPreset({
+                        ...editingPreset,
+                        connect_timeout_seconds: parseFloat(e.target.value),
+                      })
+                    }
+                    className="w-full p-2 border border-gray-300 bg-white text-gray-900 placeholder-gray-400 rounded-md"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-gray-700 mb-1">Read Timeout (s)</label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="600"
+                    step="1"
+                    value={editingPreset.read_timeout_seconds ?? 60}
+                    onChange={(e) =>
+                      setEditingPreset({
+                        ...editingPreset,
+                        read_timeout_seconds: parseFloat(e.target.value),
+                      })
+                    }
+                    className="w-full p-2 border border-gray-300 bg-white text-gray-900 placeholder-gray-400 rounded-md"
                   />
                 </div>
               </div>
