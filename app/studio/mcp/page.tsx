@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BookOpen, KeyRound, Plug, Plus, Server, Wrench } from 'lucide-react';
+import { ArrowRight, BookOpen, KeyRound, Plug, Plus, Server, Wrench } from 'lucide-react';
 import { api } from '@/lib/api';
 import { studioQueries } from '@/lib/queries';
 import { useStudio } from '../context/StudioContext';
@@ -134,6 +134,18 @@ export default function StudioMcpPage() {
       refreshMcpServers();
     },
     onError: (err: any) => setActionError(err?.message || 'Failed to update server status.'),
+  });
+
+  const toggleGlobalServer = useMutation({
+    mutationFn: (srv: McpServerSummary) =>
+      api.toggleMcpServer(srv.id, {
+        is_enabled: !srv.is_enabled,
+      }),
+    onSuccess: () => {
+      setActionError(null);
+      refreshMcpServers();
+    },
+    onError: (err: any) => setActionError(err?.message || 'Failed to update global server status.'),
   });
 
   const deleteExternalServer = useMutation({
@@ -346,20 +358,20 @@ export default function StudioMcpPage() {
                   : 'All server gates active';
               const effectiveTone =
                 effectiveLabel === 'Active'
-                  ? 'border-primary/40 bg-primary/10 text-primary'
-                  : effectiveLabel === 'Blocked (Error)' || effectiveLabel === 'Needs OAuth Re-auth'
-                    ? 'border-error/40 bg-error/10 text-error'
-                    : effectiveLabel === 'Disabled globally by System Admin'
-                      ? 'border-outline-variant/60 text-muted-foreground'
-                      : 'border-warning/40 bg-warning/10 text-warning';
+                  ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                  : effectiveLabel === 'Blocked (Error)' ||
+                      effectiveLabel === 'Needs OAuth Re-auth' ||
+                      effectiveLabel === 'Off' ||
+                      effectiveLabel === 'Disabled globally by System Admin'
+                    ? 'border-red-500/40 bg-red-500/10 text-red-700 dark:text-red-400'
+                    : 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400';
 
               return (
                 <div
                   key={srv.id}
-                  className="rounded-field border border-outline-variant/40 bg-surface-container p-3 space-y-2 text-xs"
+                  className="rounded-field border border-outline-variant/40 bg-surface-container p-3 space-y-2.5 text-xs"
                 >
-                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                  <div className="min-w-0 space-y-1">
+                  <div className="min-w-0 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="font-semibold text-foreground">{srv.name}</span>
                       <span className="px-1.5 py-0.5 rounded bg-primary/10 text-primary text-xs font-medium">
@@ -367,7 +379,7 @@ export default function StudioMcpPage() {
                       </span>
                       <span
                         title={effectiveTitle}
-                        className={`px-1.5 py-0.5 rounded border text-xs font-medium ${effectiveTone}`}
+                        className={`px-1.5 py-0.5 rounded border text-xs font-semibold ${effectiveTone}`}
                       >
                         {effectiveLabel}
                       </span>
@@ -378,18 +390,89 @@ export default function StudioMcpPage() {
                             ? `Last synced: ${new Date(srv.tenant_last_synced_at || srv.last_synced_at || '').toLocaleString()}`
                             : 'Not synced yet')
                         }
-                        className={`px-1.5 py-0.5 rounded border text-xs capitalize ${
+                        className={`px-1.5 py-0.5 rounded border text-xs font-medium capitalize ${
                           (srv.tenant_health_status || srv.health_status) === 'healthy'
-                            ? 'border-primary/40 bg-primary/10 text-primary'
-                            : (srv.tenant_health_status || srv.health_status) === 'degraded'
-                              ? 'border-warning/40 bg-warning/10 text-warning'
-                              : (srv.tenant_health_status || srv.health_status) === 'error'
-                                ? 'border-error/40 bg-error/10 text-error'
-                                : 'border-outline-variant/60 text-muted-foreground'
+                            ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                            : (srv.tenant_health_status || srv.health_status) === 'error'
+                              ? 'border-red-500/40 bg-red-500/10 text-red-700 dark:text-red-400'
+                              : 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400'
                         }`}
                       >
                         Health: {srv.tenant_health_status || srv.health_status}
                       </span>
+                            {/* Row 2: Secondary actions (OAuth, Override Creds, Edit, Delete) */}
+                      <div className="flex flex-1 flex-wrap items-center gap-1.5">
+                        {((srv.auth_mode === 'override' ? srv.override_auth_type : srv.auth_type) === 'oauth2') && (
+                          srv.oauth_connection_status === 'connected' ? (
+                            <button
+                              type="button"
+                              disabled={disconnectOAuthMut.isPending}
+                              title="OAuth is connected — click to disconnect and purge stored tokens"
+                              onClick={() => {
+                                if (confirm(`Disconnect OAuth for "${srv.name}"? Stored tokens will be purged immediately.`)) {
+                                  disconnectOAuthMut.mutate(srv);
+                                }
+                              }}
+                              className="px-2.5 py-1 rounded border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-amber-500/10 hover:border-amber-500/40 hover:text-amber-700 dark:hover:text-amber-400 text-xs font-semibold cursor-pointer disabled:opacity-40 transition-colors"
+                            >
+                              OAuth: Connected (Disconnect)
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={connectOAuthMut.isPending}
+                              title="Click to connect or re-authenticate OAuth"
+                              onClick={() => connectOAuthMut.mutate(srv)}
+                              className={`px-2.5 py-1 rounded border text-xs font-semibold cursor-pointer disabled:opacity-40 ${
+                                srv.oauth_connection_status === 'needs_reauth' ||
+                                srv.oauth_connection_status === 'unconfigured'
+                                  ? 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20'
+                                  : 'border-red-500/40 bg-red-500/10 text-red-700 dark:text-red-400 hover:bg-red-500/20'
+                              }`}
+                            >
+                              {srv.oauth_connection_status === 'needs_reauth'
+                                ? 'OAuth: Needs Re-auth'
+                                : srv.oauth_connection_status === 'unconfigured'
+                                  ? 'OAuth: Select App'
+                                  : 'OAuth: Disconnected · Connect'}
+                            </button>
+                          )
+                        )}
+                        {isGeneric && !sysGlobalView && (
+                          <button
+                            type="button"
+                            onClick={() => setOverrideServer(srv)}
+                            className="px-2.5 py-1 rounded border border-outline-variant/60 hover:bg-surface-container-high text-xs cursor-pointer"
+                          >
+                            Override Creds
+                          </button>
+                        )}
+                        {(isSystemAdmin || !isGeneric) && (
+                          <div className="flex items-center gap-1.5 ml-auto">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingServer(srv);
+                                setServerDrawerOpen(true);
+                              }}
+                              className="px-2.5 py-1 rounded border border-outline-variant/900 hover:bg-surface-container-high text-xs cursor-pointer"
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (confirm(`Delete "${srv.name}"? Secrets will be purged immediately.`)) {
+                                  deleteExternalServer.mutate(srv.id);
+                                }
+                              }}
+                              className="px-2.5 py-1 rounded border border-red-500/40 bg-red-500/10 text-red-700 dark:text-red-400 hover:bg-red-500/20 text-xs font-medium cursor-pointer"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        )}
+                      </div>
                       {srv.auto_sync_enabled && (
                         <span className="px-1.5 py-0.5 rounded bg-secondary text-foreground text-xs">
                           Auto-sync {srv.auto_sync_interval_hours || 24}h
@@ -400,14 +483,14 @@ export default function StudioMcpPage() {
                           Tenant Override
                         </span>
                       )}
-                      {((srv.auth_mode === 'override' ? srv.override_auth_type : srv.auth_type) === 'oauth2') && (
+                      {!canManage && ((srv.auth_mode === 'override' ? srv.override_auth_type : srv.auth_type) === 'oauth2') && (
                         <span
-                          className={`px-1.5 py-0.5 rounded border text-xs ${
+                          className={`px-1.5 py-0.5 rounded border text-xs font-medium ${
                             srv.oauth_connection_status === 'connected'
-                              ? 'border-primary/40 bg-primary/10 text-primary'
-                              : srv.oauth_connection_status === 'needs_reauth'
-                                ? 'border-warning/40 bg-warning/10 text-warning'
-                                : 'border-outline-variant/60 text-muted-foreground'
+                              ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                              : srv.oauth_connection_status === 'needs_reauth' || srv.oauth_connection_status === 'unconfigured'
+                                ? 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400'
+                                : 'border-red-500/40 bg-red-500/10 text-red-700 dark:text-red-400'
                           }`}
                         >
                           OAuth:{' '}
@@ -424,34 +507,38 @@ export default function StudioMcpPage() {
                     <div className="font-mono text-xs text-muted-foreground truncate">
                       {srv.slug} · {srv.endpoint_url}
                     </div>
-                    {canManage && (
-                      <div className="text-xs text-muted-foreground flex flex-wrap gap-3">
-                        <span>
-                          Auth: {srv.auth_type || 'none'}
-                          {srv.has_secret ? ' (secret set)' : ''}
-                        </span>
-                        {isSystemAdmin && isGeneric && srv.opted_in_tenants_count !== null && (
-                          <span>Opted-in tenants: {srv.opted_in_tenants_count}</span>
+                    <div className="text-xs text-muted-foreground flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                      <div className="flex flex-wrap items-center gap-3">
+                        {canManage && (
+                          <>
+                            <span>
+                              Auth: {srv.auth_type || 'none'}
+                              {srv.has_secret ? ' (secret set)' : ''}
+                            </span>
+                            {isSystemAdmin && isGeneric && srv.opted_in_tenants_count !== null && (
+                              <span>Opted-in tenants: {srv.opted_in_tenants_count}</span>
+                            )}
+                          </>
                         )}
                       </div>
-                    )}
-                    <div className="text-xs text-muted-foreground flex flex-wrap gap-3">
-                      <span>
-                        Last tested:{' '}
-                        {(sysGlobalView ? srv.last_tested_at : srv.tenant_last_tested_at || srv.last_tested_at)
-                          ? new Date(
-                              (sysGlobalView ? srv.last_tested_at : srv.tenant_last_tested_at || srv.last_tested_at) || '',
-                            ).toLocaleString()
-                          : 'Never'}
-                      </span>
-                      <span>
-                        Last synced:{' '}
-                        {(sysGlobalView ? srv.last_synced_at : srv.tenant_last_synced_at || srv.last_synced_at)
-                          ? new Date(
-                              (sysGlobalView ? srv.last_synced_at : srv.tenant_last_synced_at || srv.last_synced_at) || '',
-                            ).toLocaleString()
-                          : 'Never'}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-3 ml-auto">
+                        <span>
+                          Last tested:{' '}
+                          {(sysGlobalView ? srv.last_tested_at : srv.tenant_last_tested_at || srv.last_tested_at)
+                            ? new Date(
+                                (sysGlobalView ? srv.last_tested_at : srv.tenant_last_tested_at || srv.last_tested_at) || '',
+                              ).toLocaleString()
+                            : 'Never'}
+                        </span>
+                        <span>
+                          Last synced:{' '}
+                          {(sysGlobalView ? srv.last_synced_at : srv.tenant_last_synced_at || srv.last_synced_at)
+                            ? new Date(
+                                (sysGlobalView ? srv.last_synced_at : srv.tenant_last_synced_at || srv.last_synced_at) || '',
+                              ).toLocaleString()
+                            : 'Never'}
+                        </span>
+                      </div>
                     </div>
                     {activeHealth === 'error' && activeError && (
                       <div className="text-xs text-error break-all">
@@ -461,135 +548,100 @@ export default function StudioMcpPage() {
                   </div>
 
                   {canManage ? (
-                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        disabled={testServerConn.isPending || (isGeneric && !isSystemAdmin && srv.disabled_globally)}
-                        onClick={() => testServerConn.mutate(srv.id)}
-                        className="px-2.5 py-1 rounded border border-outline-variant/60 hover:bg-surface-container-high text-xs cursor-pointer disabled:opacity-40"
-                      >
-                        Test Connection
-                      </button>
-                      <button
-                        type="button"
-                        disabled={syncServerMut.isPending || (isGeneric && !isSystemAdmin && srv.disabled_globally)}
-                        onClick={() => syncServerMut.mutate(srv.id)}
-                        className="px-2.5 py-1 rounded border border-outline-variant/60 hover:bg-surface-container-high text-xs cursor-pointer disabled:opacity-40"
-                      >
-                        Sync Tools/Resources
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setToolsDrawerCustomerId(null);
-                          setToolsDrawerServer(srv);
-                        }}
-                        className="px-2.5 py-1 rounded border border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 text-xs font-medium cursor-pointer"
-                      >
-                        View Tools
-                      </button>
-                      {((srv.auth_mode === 'override' ? srv.override_auth_type : srv.auth_type) === 'oauth2') && (
-                        <>
-                          <button
-                            type="button"
-                            disabled={connectOAuthMut.isPending}
-                            onClick={() => connectOAuthMut.mutate(srv)}
-                            className="px-2.5 py-1 rounded border border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 text-xs font-medium cursor-pointer disabled:opacity-40"
-                          >
-                            {srv.oauth_connection_status === 'connected'
-                              ? 'Reconnect'
-                              : srv.oauth_connection_status === 'needs_reauth'
-                                ? 'Re-auth OAuth'
-                                : 'Connect OAuth'}
-                          </button>
-                          {srv.oauth_connection_status === 'connected' && (
+                    <div className="space-y-2 pt-2 border-t border-outline-variant/30">
+                      {/* Row 1: Linear activation flow */}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={testServerConn.isPending || (isGeneric && !isSystemAdmin && srv.disabled_globally)}
+                          onClick={() => testServerConn.mutate(srv.id)}
+                          className="px-2.5 py-1 rounded border border-outline-variant/800 hover:bg-surface-container-high text-xs cursor-pointer disabled:opacity-40"
+                        >
+                          Test Connection
+                        </button>
+                        <ArrowRight className="h-3.5 w-3.5 text-primary/80 shrink-0" aria-hidden="true" />
+                        <button
+                          type="button"
+                          disabled={syncServerMut.isPending || (isGeneric && !isSystemAdmin && srv.disabled_globally)}
+                          onClick={() => syncServerMut.mutate(srv.id)}
+                          className="px-2.5 py-1 rounded border border-outline-variant/900 hover:bg-surface-container-high text-xs cursor-pointer disabled:opacity-40"
+                        >
+                          Sync Tools
+                        </button>
+                        <ArrowRight className="h-3.5 w-3.5 text-primary/80 shrink-0" aria-hidden="true" />
+                        {isSystemAdmin && isGeneric ? (
+                          <>
                             <button
                               type="button"
-                              disabled={disconnectOAuthMut.isPending}
-                              onClick={() => {
-                                if (confirm(`Disconnect OAuth for "${srv.name}"? Stored tokens will be purged immediately.`)) {
-                                  disconnectOAuthMut.mutate(srv);
-                                }
-                              }}
-                              className="px-2.5 py-1 rounded border border-warning/40 text-warning hover:bg-warning/10 text-xs cursor-pointer disabled:opacity-40"
-                            >
-                              Disconnect
-                            </button>
-                          )}
-                        </>
-                      )}
-                      {isSystemAdmin && isGeneric && (
-                        <button
-                          type="button"
-                          onClick={() => setTenantsDrawerServer(srv)}
-                          className="px-2.5 py-1 rounded border border-outline-variant/60 hover:bg-surface-container-high text-xs cursor-pointer"
-                        >
-                          Tenants{srv.opted_in_tenants_count !== null && srv.opted_in_tenants_count !== undefined ? ` (${srv.opted_in_tenants_count})` : ''}
-                        </button>
-                      )}
-                      {isGeneric && !sysGlobalView && (
-                        <button
-                          type="button"
-                          onClick={() => setOverrideServer(srv)}
-                          className="px-2.5 py-1 rounded border border-outline-variant/60 hover:bg-surface-container-high text-xs cursor-pointer"
-                        >
-                          Override Creds
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        disabled={(isGeneric && !isSystemAdmin && srv.disabled_globally) || blockedByHealth}
-                        title={blockedByHealth ? 'Health check failed — run Test Connection and pass before enabling' : undefined}
-                        onClick={() => {
-                          if (isSystemAdmin && isGeneric && !sysGlobalView && !isTenantOn) {
-                            setTenantsDrawerServer(srv);
-                            return;
-                          }
-                          toggleExternalServer.mutate(srv);
-                        }}
-                        className={`px-2.5 py-1 rounded border text-xs font-medium cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-                          (sysGlobalView ? srv.is_enabled : isGeneric ? isTenantOn : srv.is_enabled)
-                            ? 'border-primary/40 bg-primary/10 text-primary'
-                            : 'border-outline-variant/60 text-muted-foreground'
-                        }`}
-                      >
-                        {sysGlobalView
-                          ? srv.is_enabled
-                            ? 'Global: On'
-                            : 'Global: Off'
-                          : isGeneric
-                            ? isTenantOn
-                              ? 'Tenant: On'
-                              : 'Tenant: Off'
-                            : srv.is_enabled
-                              ? 'Enabled'
-                              : 'Off'}
-                      </button>
-                      {(isSystemAdmin || !isGeneric) && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditingServer(srv);
-                              setServerDrawerOpen(true);
-                            }}
-                            className="px-2.5 py-1 rounded border border-outline-variant/60 hover:bg-surface-container-high text-xs cursor-pointer"
-                          >
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (confirm(`Delete "${srv.name}"? Secrets will be purged immediately.`)) {
-                                deleteExternalServer.mutate(srv.id);
+                              disabled={toggleGlobalServer.isPending || srv.health_status === 'error'}
+                              title={
+                                srv.health_status === 'error'
+                                  ? 'Health check failed — run Test Connection and pass before enabling globally'
+                                  : 'Enable or disable this generic MCP server globally across all tenants'
                               }
-                            }}
-                            className="px-2.5 py-1 rounded border border-error/40 text-error hover:bg-error/10 text-xs cursor-pointer"
+                              onClick={() => toggleGlobalServer.mutate(srv)}
+                              className={`px-2.5 py-1 rounded border text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                                srv.is_enabled
+                                  ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20'
+                                  : 'border-red-500/40 bg-red-500/10 text-red-700 dark:text-red-400 hover:bg-red-500/20'
+                              }`}
+                            >
+                              {srv.is_enabled ? 'Global: On' : 'Global: Off'}
+                            </button>
+                            <ArrowRight className="h-3.5 w-3.5 text-primary/80 shrink-0" aria-hidden="true" />
+                            <button
+                              type="button"
+                              onClick={() => setTenantsDrawerServer(srv)}
+                              title="Assign this MCP server to tenants and manage per-tenant tools"
+                              className={`px-2.5 py-1 rounded border text-xs font-semibold cursor-pointer ${
+                                (srv.opted_in_tenants_count ?? 0) > 0
+                                  ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20'
+                                  : 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20'
+                              }`}
+                            >
+                              Tenants{srv.opted_in_tenants_count !== null && srv.opted_in_tenants_count !== undefined ? ` (${srv.opted_in_tenants_count})` : ''}
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={(isGeneric && !isSystemAdmin && srv.disabled_globally) || blockedByHealth}
+                            title={blockedByHealth ? 'Health check failed — run Test Connection and pass before enabling' : undefined}
+                            onClick={() => toggleExternalServer.mutate(srv)}
+                            className={`px-2.5 py-1 rounded border text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                              (isGeneric ? isTenantOn : srv.is_enabled)
+                                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20'
+                                : 'border-red-500/40 bg-red-500/10 text-red-700 dark:text-red-400 hover:bg-red-500/20'
+                            }`}
                           >
-                            Delete
+                            {isGeneric
+                              ? isTenantOn
+                                ? 'Tenant: On'
+                                : 'Tenant: Off'
+                              : srv.is_enabled
+                                ? 'Enabled'
+                                : 'Off'}
                           </button>
-                        </>
-                      )}
+                        )}
+                        <ArrowRight className="h-3.5 w-3.5 text-primary/80 shrink-0" aria-hidden="true" />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setToolsDrawerCustomerId(null);
+                            setToolsDrawerServer(srv);
+                          }}
+                          title={
+                            isGeneric && sysGlobalView
+                              ? 'Allow discovered tools globally before tenants can enable them for Agents'
+                              : 'Choose which discovered tools are available for Agents in this tenant'
+                          }
+                          className="px-2.5 py-1 rounded border border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 text-xs font-semibold cursor-pointer"
+                        >
+                          Assign Tools
+                        </button>
+                      </div>
+
+                
                     </div>
                   ) : (
                     <button
@@ -600,7 +652,6 @@ export default function StudioMcpPage() {
                       View Tools
                     </button>
                   )}
-                  </div>
 
                   {serverStageInfo && serverStageInfo.stages.length > 0 && (
                     <div className="rounded border border-outline-variant/50 bg-surface-container-low p-2.5 space-y-1 text-xs">
