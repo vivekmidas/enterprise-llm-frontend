@@ -104,6 +104,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
   const [resourceBindings, setResourceBindings] = useState<LocalResourceBinding[]>([]);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerTab, setPickerTab] = useState<'v2' | 'mcp'>('v2');
+  const [selectedMcpServerId, setSelectedMcpServerId] = useState<string>('all');
   const [resourcePickerOpen, setResourcePickerOpen] = useState(false);
   const [createToolOpen, setCreateToolOpen] = useState(false);
   const [contextResDrawer, setContextResDrawer] = useState<{ open: boolean; editId: string | null }>({
@@ -428,8 +429,36 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
   const availableTools = (v2ToolsQuery.data?.items ?? []).filter(
     (t) => !attachedKeys.has(`TENANT_TOOL:${t.id}`),
   );
-  const availableMcpTools = (availableMcpToolsQuery.data?.items ?? []).filter(
-    (m) => !attachedKeys.has(`MCP_TOOL:${m.id}`),
+  const availableMcpTools = useMemo(
+    () =>
+      (availableMcpToolsQuery.data?.items ?? []).filter(
+        (m) => !attachedKeys.has(`MCP_TOOL:${m.id}`),
+      ),
+    [availableMcpToolsQuery.data?.items, attachedKeys],
+  );
+  const mcpServers = useMemo(() => {
+    const map = new Map<string, { id: string; name: string; count: number }>();
+    for (const m of availableMcpTools) {
+      const existing = map.get(m.server_id);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        map.set(m.server_id, { id: m.server_id, name: m.server_name, count: 1 });
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
+  }, [availableMcpTools]);
+  // Fall back to 'all' if the last unattached tool from the selected server was just attached
+  const activeMcpServerId =
+    selectedMcpServerId === 'all' || mcpServers.some((s) => s.id === selectedMcpServerId)
+      ? selectedMcpServerId
+      : 'all';
+  const filteredMcpTools = useMemo(
+    () =>
+      activeMcpServerId === 'all'
+        ? availableMcpTools
+        : availableMcpTools.filter((m) => m.server_id === activeMcpServerId),
+    [availableMcpTools, activeMcpServerId],
   );
   const availableResources = (runnableResQuery.data?.items ?? []).filter(
     (r) => !attachedKeys.has(`TENANT_RESOURCE:${r.id}`),
@@ -1237,8 +1266,28 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
               </div>
             ) : (
               <div className="space-y-2">
-                <div className="text-xs font-semibold text-muted-foreground uppercase">
-                  Approved External MCP Tools
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-xs font-semibold text-muted-foreground uppercase">
+                    Approved External MCP Tools
+                  </div>
+                  {availableMcpTools.length > 0 && (
+                    <label className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <span>MCP Server</span>
+                      <select
+                        aria-label="Filter by MCP Server"
+                        value={activeMcpServerId}
+                        onChange={(e) => setSelectedMcpServerId(e.target.value)}
+                        className="rounded-field border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                      >
+                        <option value="all">All servers ({availableMcpTools.length})</option>
+                        {mcpServers.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.name} ({s.count})
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
                 </div>
                 {isSystemAdmin && !effectiveCustomerId ? (
                   <p className="text-xs text-muted-foreground">
@@ -1264,7 +1313,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                     </p>
                   </div>
                 ) : (
-                  availableMcpTools.map((m) => (
+                  filteredMcpTools.map((m) => (
                     <div
                       key={m.id}
                       className="rounded-card border border-border bg-background p-3 flex items-start justify-between gap-3 text-xs"
