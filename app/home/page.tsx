@@ -21,6 +21,7 @@ import { Badge } from '@components/ui/badge';
 import { Card } from '@components/ui/card';
 import { EmptyState } from '@components/ui/empty-state';
 import { Snackbar, type SnackbarSeverity } from '@components/ui/snackbar';
+import FormattedMarkdown from '@/app/components/FormattedMarkdown';
 
 interface ChatTurn {
   id: string;
@@ -477,9 +478,9 @@ export default function UserHomePage() {
                 {turns.map((turn) => (
                   <div
                     key={turn.id}
-                    className={`rounded-xl px-4 py-3 text-sm whitespace-pre-wrap ${
+                    className={`rounded-xl px-4 py-3 text-sm ${
                       turn.role === 'user'
-                        ? 'bg-primary text-primary-foreground ml-auto max-w-[85%]'
+                        ? 'bg-primary text-primary-foreground ml-auto max-w-[85%] whitespace-pre-wrap'
                         : turn.role === 'system'
                           ? 'bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-foreground max-w-[95%]'
                           : 'bg-muted text-foreground max-w-[95%]'
@@ -491,7 +492,11 @@ export default function UserHomePage() {
                         {turn.latencyMs != null && <span>• {Math.round(turn.latencyMs)} ms</span>}
                       </div>
                     )}
-                    <div>{turn.text}</div>
+                    {turn.role === 'user' ? (
+                      <div>{turn.text}</div>
+                    ) : (
+                      <FormattedMarkdown content={turn.text} variant="bot" />
+                    )}
                     {turn.needsOAuth && turn.needsOAuth.length > 0 && (
                       <div className="mt-3 flex flex-wrap gap-2">
                         {turn.needsOAuth.map((req) => (
