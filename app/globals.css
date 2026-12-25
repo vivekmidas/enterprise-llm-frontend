@@ -28,7 +28,7 @@
   --surface-variant: #f1f5f9;
   --on-surface-variant: #475569;
   --outline: #cbd5e1;
-  --outline-variant: #e2e8f0;
+  --outline-variant: #cbd5e1;
   --inverse-surface: #0f172a;
   --inverse-on-surface: #f8fafc;
   --scrim: rgba(15, 23, 42, 0.55);
@@ -242,7 +242,7 @@
   --surface-variant: #252834;
   --on-surface-variant: #cbd5e1;
   --outline: #475569;
-  --outline-variant: #2d3342;
+  --outline-variant: #475569;
   --inverse-surface: #f8fafc;
   --inverse-on-surface: #0f172a;
   --scrim: rgba(2, 6, 23, 0.72);
