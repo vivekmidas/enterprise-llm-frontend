@@ -132,6 +132,21 @@ function buildDynamicAdminTabs(routes: RoutePermissionRule[]): AdminTabItem[] {
     });
   }
 
+  // Ensure Metrics / KPI link is always registered for authorized admins (EPIC-DASHBOARD-001 / #45)
+  if (!tabsMap.has('metrics')) {
+    tabsMap.set('metrics', {
+      id: 'metrics',
+      href: '/admin/metrics',
+      label: 'Metrics / KPI',
+      permission: 'admin:metrics:view',
+    });
+  } else {
+    const existing = tabsMap.get('metrics')!;
+    if (existing.label === 'Metrics & Telemetry') {
+      tabsMap.set('metrics', { ...existing, label: 'Metrics / KPI' });
+    }
+  }
+
   return Array.from(tabsMap.values()).sort((a, b) => {
     const idxA = defaultTabOrder.indexOf(a.id);
     const idxB = defaultTabOrder.indexOf(b.id);
