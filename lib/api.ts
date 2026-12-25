@@ -728,6 +728,41 @@ export const api = {
     return handleResponse(res, 'Failed to fetch customer system settings');
   },
 
+  getMcpPlatformSettings: async (signal?: AbortSignal): Promise<{
+    mcp_observation_max_chars: number;
+    mcp_description_max_chars: number;
+    defaults: { mcp_observation_max_chars: number; mcp_description_max_chars: number };
+    bounds: {
+      mcp_observation_max_chars: { min: number; max: number };
+      mcp_description_max_chars: { min: number; max: number };
+    };
+  }> => {
+    const res = await fetch(`${BACKEND_URL}/admin/platform-settings/mcp`, {
+      headers: getHeaders(),
+      credentials: 'include',
+      method: 'GET',
+      signal,
+    });
+    return handleResponse(res, 'Failed to fetch MCP platform settings');
+  },
+
+  updateMcpPlatformSettings: async (payload: {
+    mcp_observation_max_chars: number;
+    mcp_description_max_chars: number;
+  }): Promise<{
+    status: string;
+    mcp_observation_max_chars: number;
+    mcp_description_max_chars: number;
+  }> => {
+    const res = await fetch(`${BACKEND_URL}/admin/platform-settings/mcp`, {
+      headers: getHeaders({ 'Content-Type': 'application/json' }),
+      credentials: 'include',
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+    return handleResponse(res, 'Failed to save MCP platform settings');
+  },
+
   createCustomer: async (customer: any) => {
     const res = await fetch(`${BACKEND_URL}/admin/customers`, {
       method: 'POST',

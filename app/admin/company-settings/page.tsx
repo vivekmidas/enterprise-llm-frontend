@@ -89,6 +89,53 @@ export default function CompanySettingsTab({ userRole, customerId }: CompanySett
   }>({ status: null, message: '' });
   const [tempFileSectionOpen, setTempFileSectionOpen] = useState(false);
 
+  // Platform-wide MCP Runtime Limits (System Admin only, L1 + Redis cached)
+  const [mcpObsMaxChars, setMcpObsMaxChars] = useState<number>(2000);
+  const [mcpDescMaxChars, setMcpDescMaxChars] = useState<number>(1000);
+  const [mcpSettingsOpen, setMcpSettingsOpen] = useState(false);
+  const [mcpSettingsSaving, setMcpSettingsSaving] = useState(false);
+  const [mcpSettingsResult, setMcpSettingsResult] = useState<{
+    status: 'success' | 'error' | null;
+    message: string;
+  }>({ status: null, message: '' });
+
+  useEffect(() => {
+    if (userRole !== 'system_admin') return;
+    api
+      .getMcpPlatformSettings()
+      .then((res) => {
+        setMcpObsMaxChars(res.mcp_observation_max_chars);
+        setMcpDescMaxChars(res.mcp_description_max_chars);
+      })
+      .catch(() => {
+        // Keep defaults if unavailable
+      });
+  }, [userRole]);
+
+  const handleSaveMcpPlatformSettings = async () => {
+    setMcpSettingsSaving(true);
+    setMcpSettingsResult({ status: null, message: '' });
+    try {
+      const res = await api.updateMcpPlatformSettings({
+        mcp_observation_max_chars: Number(mcpObsMaxChars),
+        mcp_description_max_chars: Number(mcpDescMaxChars),
+      });
+      setMcpObsMaxChars(res.mcp_observation_max_chars);
+      setMcpDescMaxChars(res.mcp_description_max_chars);
+      setMcpSettingsResult({
+        status: 'success',
+        message: 'Saved and refreshed cache for all subsequent agent runs.',
+      });
+    } catch (err: any) {
+      setMcpSettingsResult({
+        status: 'error',
+        message: err?.message || 'Failed to save MCP runtime limits.',
+      });
+    } finally {
+      setMcpSettingsSaving(false);
+    }
+  };
+
   useEffect(() => {
     if (customerId) {
       setSelectedCustomerId(customerId);
@@ -1285,6 +1332,103 @@ export default function CompanySettingsTab({ userRole, customerId }: CompanySett
           </div>
         )}
       </div>
+
+      {/* System Admin: Platform-wide MCP Runtime Limits */}
+      {userRole === 'system_admin' && (
+        <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setMcpSettingsOpen((v) => !v)}
+            className="w-full flex items-center justify-between px-6 py-4 text-left hover:bg-muted/30 transition cursor-pointer"
+          >
+            <div>
+              <h3 className="text-sm font-bold text-foreground">
+                MCP Runtime Limits (Platform-Wide)
+              </h3>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Cached in Redis + memory. Changes apply immediately to subsequent agent runs.
+              </p>
+            </div>
+            {mcpSettingsOpen ? (
+              <ChevronUp className="h-4 w-4 text-muted-foreground" />
+            ) : (
+              <ChevronDown className="h-4 w-4 text-muted-foreground" />
+            )}
+          </button>
+
+          {mcpSettingsOpen && (
+            <div className="px-6 pb-6 pt-2 border-t border-border space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-bold text-muted-foreground uppercase tracking-wider">
+                    MCP Observation Max Chars
+                  </label>
+                  <input
+                    type="number"
+                    min={500}
+                    max={100000}
+                    step={500}
+                    value={mcpObsMaxChars}
+                    onChange={(e) => setMcpObsMaxChars(Number(e.target.value))}
+                    className="w-full border border-border bg-background rounded-lg px-3 py-2 text-sm font-mono"
+                  />
+                  <p className="text-[11px] text-muted-foreground">
+                    Default: 2000 (bounds: 500–100000). Larger values let tools like Gmail return more items per call; higher values widen prompt-injection surface and token usage.
+                  </p>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-bold text-muted-foreground uppercase tracking-wider">
+                    MCP Description Max Chars
+                  </label>
+                  <input
+                    type="number"
+                    min={200}
+                    max={10000}
+                    step={100}
+                    value={mcpDescMaxChars}
+                    onChange={(e) => setMcpDescMaxChars(Number(e.target.value))}
+                    className="w-full border border-border bg-background rounded-lg px-3 py-2 text-sm font-mono"
+                  />
+                  <p className="text-[11px] text-muted-foreground">
+                    Default: 1000 (bounds: 200–10000).
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between pt-2 border-t border-border">
+                <div>
+                  {mcpSettingsResult.status && (
+                    <span
+                      className={`text-xs font-semibold ${
+                        mcpSettingsResult.status === 'success' ? 'text-green-600' : 'text-red-600'
+                      }`}
+                    >
+                      {mcpSettingsResult.message}
+                    </span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleSaveMcpPlatformSettings}
+                  disabled={mcpSettingsSaving}
+                  className="flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg text-xs font-bold shadow-sm transition-all cursor-pointer disabled:opacity-50"
+                >
+                  {mcpSettingsSaving ? (
+                    <>
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" /> Saving…
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle className="w-3.5 h-3.5" /> Save MCP Limits
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
