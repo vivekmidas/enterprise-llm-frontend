@@ -19,7 +19,7 @@ import type { AgentReasoningStep, AgentTraceEvent } from '@/lib/types/studio';
 interface AgentTracePanelProps {
   trace?: AgentTraceEvent[];
   steps?: AgentReasoningStep[];
-  llmMode?: 'llm' | 'deterministic_fallback';
+  llmMode?: 'llm' | 'deterministic_fallback' | 'error';
   llmModel?: string | null;
   llmFallbackReason?: string | null;
   totalLatencyMs?: number;
@@ -111,6 +111,7 @@ export default function AgentTracePanel({
 }: AgentTracePanelProps) {
   const hasAnomaly =
     llmMode === 'deterministic_fallback' ||
+    llmMode === 'error' ||
     trace.some((ev) => ev.status === 'SKIPPED' || ev.status === 'ERROR' || ev.kind === 'tool_skipped') ||
     steps.some((st) => st.status === 'SKIPPED' || st.status === 'ERROR');
 
@@ -165,6 +166,11 @@ export default function AgentTracePanel({
             <span className="inline-flex items-center gap-1 rounded-full border border-warning/30 bg-warning/10 px-1.5 py-0.5 text-xs font-medium text-warning ">
               <AlertTriangle className="h-2.5 w-2.5" />
               Fallback
+            </span>
+          ) : llmMode === 'error' ? (
+            <span className="inline-flex items-center gap-1 rounded-full border border-destructive/30 bg-destructive/10 px-1.5 py-0.5 text-xs font-medium text-destructive">
+              <AlertTriangle className="h-2.5 w-2.5" />
+              LLM Error
             </span>
           ) : null}
           {tokenUsage?.total_tokens ? (

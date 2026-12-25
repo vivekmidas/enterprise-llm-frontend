@@ -741,7 +741,7 @@ export interface AgentTestResponse {
   tools_used?: string[];
   pending_action_id?: string | null;
   pending_action_short_code?: string | null;
-  llm_mode?: 'llm' | 'deterministic_fallback';
+  llm_mode?: 'llm' | 'deterministic_fallback' | 'error';
   llm_model?: string | null;
   llm_provider?: string | null;
   llm_fallback_reason?: string | null;
@@ -862,7 +862,7 @@ export interface DraftAgentInstructionsPayload {
 
 export interface DraftAgentInstructionsResponse {
   instructions: string;
-  llm_mode: 'llm' | 'deterministic_fallback';
+  llm_mode: 'llm' | 'deterministic_fallback' | 'error';
 }
 
 export interface DraftToolDescriptionPayload {
@@ -883,7 +883,7 @@ export interface DraftToolDescriptionPayload {
 
 export interface DraftToolDescriptionResponse {
   description: string;
-  llm_mode: 'llm' | 'deterministic_fallback';
+  llm_mode: 'llm' | 'deterministic_fallback' | 'error';
 }
 
 /* EPIC-MCP-001 / STORY-MCP-002 (Issue #11): External MCP Server Registry */
