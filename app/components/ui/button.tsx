@@ -15,23 +15,24 @@ const buttonVariants = cva(
         // MD3 Filled (Primary)
         default: 'bg-primary text-primary-foreground shadow-xs hover:bg-primary/90',
         // MD3 Tonal
-        tonal: 'bg-primary-container text-on-primary-container hover:bg-primary-container/80',
+        tonal:
+          'bg-primary-container text-on-primary-container shadow-xs hover:bg-primary-container/80',
         // MD3 Outlined
         outline:
-          'border-outline bg-card text-card-foreground hover:bg-surface-container hover:border-foreground/30',
+          'border-outline bg-card text-card-foreground shadow-xs hover:bg-surface-container hover:border-foreground/30',
         // MD3 Secondary
         secondary:
-          'bg-secondary-container text-on-secondary-container border-outline-variant hover:bg-surface-container-high',
+          'bg-secondary-container text-on-secondary-container border-outline-variant shadow-xs hover:bg-surface-container-high',
         // MD3 Text / Ghost
         ghost: 'text-foreground hover:bg-muted',
         // Semantic Warning (e.g., validation / caution actions)
         warning:
-          'border-warning/30 bg-warning-container text-on-warning-container hover:bg-warning-container/80',
+          'border-warning/30 bg-warning-container text-on-warning-container shadow-xs hover:bg-warning-container/80',
         // MD3 Error / Destructive
         destructive:
-          'bg-destructive text-destructive-foreground hover:bg-destructive/90 focus-visible:ring-destructive/30',
+          'bg-destructive text-destructive-foreground shadow-xs hover:bg-destructive/90 focus-visible:ring-destructive/30',
         'destructive-tonal':
-          'bg-error-container text-on-error-container hover:bg-destructive/15 focus-visible:ring-destructive/30',
+          'bg-error-container text-on-error-container shadow-xs hover:bg-destructive/15 focus-visible:ring-destructive/30',
         link: 'text-primary underline-offset-4 hover:underline',
       },
       size: {
