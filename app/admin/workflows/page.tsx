@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useCallback, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import { api, BACKEND_URL, getHeaders } from '@/lib/api';
 import { IconMap } from '@/lib/icons';
 import {
@@ -14,6 +15,7 @@ import {
   CheckCircle2,
   X,
   Loader2,
+  Edit3,
 } from 'lucide-react';
 
 interface WorkflowsTabProps {
@@ -34,6 +36,7 @@ function downloadJsonFile(data: any, defaultFilename: string) {
 }
 
 export default function WorkflowsTab({ userRole, customerId }: WorkflowsTabProps) {
+  const router = useRouter();
   const [workflows, setWorkflows] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [workflowViewMode, setWorkflowViewMode] = useState<'list' | 'card'>('list');
@@ -148,6 +151,34 @@ export default function WorkflowsTab({ userRole, customerId }: WorkflowsTabProps
       console.error('Failed to clear graph cache', err);
       alert('Error occurred while clearing graph cache.');
     }
+  };
+
+  const canEditWorkflow = (wf: any): boolean => {
+    const allowedRole =
+      userRole === 'system_admin' || userRole === 'tenant_admin' || userRole === 'admin';
+    if (!allowedRole) return false;
+    // Ensure only tenant-owned workflows (non-empty customer_id) are editable;
+    // non-system_admin users can only edit workflows owned by their own tenant.
+    const wfCid = wf?.customer_id;
+    if (wfCid === null || wfCid === undefined || String(wfCid).trim() === '') return false;
+    if (userRole === 'system_admin') return true;
+    if (customerId === null || customerId === undefined || String(customerId) === 'all') {
+      return false;
+    }
+    return String(wfCid) === String(customerId);
+  };
+
+  const handleEditWorkflow = (wf: any) => {
+    if (!canEditWorkflow(wf)) return;
+    const cidQuery =
+      userRole === 'system_admin' && wf.customer_id !== null && wf.customer_id !== undefined
+        ? `&customer_id=${encodeURIComponent(String(wf.customer_id))}`
+        : '';
+    const href =
+      wf.asset_type === 'agent'
+        ? `/studio/agents/${encodeURIComponent(wf.id)}`
+        : `/workflow-builder?workflowId=${encodeURIComponent(wf.id)}${cidQuery}`;
+    router.push(href);
   };
 
   const handleDeleteWorkflow = async (workflowId: string) => {
@@ -368,6 +399,16 @@ export default function WorkflowsTab({ userRole, customerId }: WorkflowsTabProps
                   </td>
                   <td className="px-4 py-3 text-xs text-right">
                     <div className="flex items-center justify-end gap-2">
+                      {canEditWorkflow(wf) && (
+                        <button
+                          onClick={() => handleEditWorkflow(wf)}
+                          className="p-1.5 rounded text-gray-400 hover:text-primary hover:bg-primary/5 transition-colors cursor-pointer"
+                          title="Edit Workflow"
+                          aria-label={`Edit ${wf.name}`}
+                        >
+                          <Edit3 className="h-4 w-4" />
+                        </button>
+                      )}
                       {(userRole === 'admin' || userRole === 'system_admin') && (
                         <>
                           <button
@@ -452,6 +493,16 @@ export default function WorkflowsTab({ userRole, customerId }: WorkflowsTabProps
                     {wf.is_enabled !== false ? 'Active' : 'Disabled'}
                   </span>
                   <div className="flex gap-1">
+                    {canEditWorkflow(wf) && (
+                      <button
+                        onClick={() => handleEditWorkflow(wf)}
+                        className="p-1 rounded text-gray-400 hover:text-primary hover:bg-primary/5 transition-colors cursor-pointer"
+                        title="Edit Workflow"
+                        aria-label={`Edit ${wf.name}`}
+                      >
+                        <Edit3 className="h-4 w-4" />
+                      </button>
+                    )}
                     {(userRole === 'admin' || userRole === 'system_admin') && (
                       <>
                         <button
