@@ -63,7 +63,7 @@ import type {
   PendingActionSummary,
 } from '@/lib/types/studio';
 
-export const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
+export const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://127.0.0.1:8000';
 import { CategoryItem, AgentPayload } from '@/app/components/component-categoriees';
 
 /* ==============================================================================
