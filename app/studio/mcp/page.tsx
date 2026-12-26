@@ -12,6 +12,7 @@ import StudioMcpServerDrawer from '../components/StudioMcpServerDrawer';
 import StudioMcpOverrideDrawer from '../components/StudioMcpOverrideDrawer';
 import StudioMcpTenantsDrawer from '../components/StudioMcpTenantsDrawer';
 import StudioMcpToolsDrawer from '../components/StudioMcpToolsDrawer';
+import StudioMcpRuntimeLimitsCard from '../components/StudioMcpRuntimeLimitsCard';
 import type {
   ContextResourceSummary,
   McpServerScope,
@@ -257,6 +258,12 @@ export default function StudioMcpPage() {
         </div>
       </div>
 
+      <StudioMcpRuntimeLimitsCard
+        customerId={selectedCustomerId}
+        isSystemAdmin={isSystemAdmin}
+        canManage={canManage}
+      />
+
       {/* External MCP Servers (EPIC-MCP-001 / STORY-MCP-002 / Issue #11) */}
       <section className="rounded-card border border-outline-variant/50 bg-surface-container-low p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -377,32 +384,44 @@ export default function StudioMcpPage() {
                       <span className="px-1.5 py-0.5 rounded bg-primary/10 text-primary text-xs font-medium">
                         {isGeneric ? 'Generic' : srv.customer_name || 'Tenant'}
                       </span>
-                      <span
-                        title={effectiveTitle}
-                        className={`px-1.5 py-0.5 rounded border text-xs font-semibold ${effectiveTone}`}
-                      >
-                        {effectiveLabel}
-                      </span>
-                      <span
-                        title={
-                          (sysGlobalView ? srv.last_error : srv.tenant_last_error || srv.last_error) ||
-                          (srv.tenant_last_synced_at || srv.last_synced_at
-                            ? `Last synced: ${new Date(srv.tenant_last_synced_at || srv.last_synced_at || '').toLocaleString()}`
-                            : 'Not synced yet')
-                        }
-                        className={`px-1.5 py-0.5 rounded border text-xs font-medium capitalize ${
-                          (srv.tenant_health_status || srv.health_status) === 'healthy'
-                            ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-                            : (srv.tenant_health_status || srv.health_status) === 'error'
-                              ? 'border-red-500/40 bg-red-500/10 text-red-700 dark:text-red-400'
-                              : 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400'
-                        }`}
-                      >
-                        Health: {srv.tenant_health_status || srv.health_status}
-                      </span>
+                      {sysGlobalView ? (
+                        <span
+                          title="Status, health, and OAuth connection are tenant-specific. Select a tenant in the top bar to view status or test."
+                          className="px-1.5 py-0.5 rounded border border-outline-variant/60 bg-surface-container-high text-muted-foreground text-xs font-medium"
+                        >
+                          Select a tenant to see status
+                        </span>
+                      ) : (
+                        <>
+                          <span
+                            title={effectiveTitle}
+                            className={`px-1.5 py-0.5 rounded border text-xs font-semibold ${effectiveTone}`}
+                          >
+                            {effectiveLabel}
+                          </span>
+                          <span
+                            title={
+                              srv.tenant_last_error ||
+                              srv.last_error ||
+                              (srv.tenant_last_synced_at || srv.last_synced_at
+                                ? `Last synced: ${new Date(srv.tenant_last_synced_at || srv.last_synced_at || '').toLocaleString()}`
+                                : 'Not synced yet')
+                            }
+                            className={`px-1.5 py-0.5 rounded border text-xs font-medium capitalize ${
+                              (srv.tenant_health_status || srv.health_status) === 'healthy'
+                                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                                : (srv.tenant_health_status || srv.health_status) === 'error'
+                                  ? 'border-red-500/40 bg-red-500/10 text-red-700 dark:text-red-400'
+                                  : 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400'
+                            }`}
+                          >
+                            Health: {srv.tenant_health_status || srv.health_status}
+                          </span>
+                        </>
+                      )}
                             {/* Row 2: Secondary actions (OAuth, Override Creds, Edit, Delete) */}
                       <div className="flex flex-1 flex-wrap items-center gap-1.5">
-                        {((srv.auth_mode === 'override' ? srv.override_auth_type : srv.auth_type) === 'oauth2') && (
+                        {!sysGlobalView && ((srv.auth_mode === 'override' ? srv.override_auth_type : srv.auth_type) === 'oauth2') && (
                           srv.oauth_connection_status === 'connected' ? (
                             <button
                               type="button"
@@ -521,26 +540,24 @@ export default function StudioMcpPage() {
                           </>
                         )}
                       </div>
-                      <div className="flex flex-wrap items-center gap-3 ml-auto">
-                        <span>
-                          Last tested:{' '}
-                          {(sysGlobalView ? srv.last_tested_at : srv.tenant_last_tested_at || srv.last_tested_at)
-                            ? new Date(
-                                (sysGlobalView ? srv.last_tested_at : srv.tenant_last_tested_at || srv.last_tested_at) || '',
-                              ).toLocaleString()
-                            : 'Never'}
-                        </span>
-                        <span>
-                          Last synced:{' '}
-                          {(sysGlobalView ? srv.last_synced_at : srv.tenant_last_synced_at || srv.last_synced_at)
-                            ? new Date(
-                                (sysGlobalView ? srv.last_synced_at : srv.tenant_last_synced_at || srv.last_synced_at) || '',
-                              ).toLocaleString()
-                            : 'Never'}
-                        </span>
-                      </div>
+                      {!sysGlobalView && (
+                        <div className="flex flex-wrap items-center gap-3 ml-auto">
+                          <span>
+                            Last tested:{' '}
+                            {srv.tenant_last_tested_at || srv.last_tested_at
+                              ? new Date(srv.tenant_last_tested_at || srv.last_tested_at || '').toLocaleString()
+                              : 'Never'}
+                          </span>
+                          <span>
+                            Last synced:{' '}
+                            {srv.tenant_last_synced_at || srv.last_synced_at
+                              ? new Date(srv.tenant_last_synced_at || srv.last_synced_at || '').toLocaleString()
+                              : 'Never'}
+                          </span>
+                        </div>
+                      )}
                     </div>
-                    {activeHealth === 'error' && activeError && (
+                    {!sysGlobalView && activeHealth === 'error' && activeError && (
                       <div className="text-xs text-error break-all">
                         Failed: {activeError}
                       </div>
@@ -553,18 +570,28 @@ export default function StudioMcpPage() {
                       <div className="flex flex-wrap items-center gap-1.5">
                         <button
                           type="button"
-                          disabled={testServerConn.isPending || (isGeneric && !isSystemAdmin && srv.disabled_globally)}
+                          disabled={
+                            sysGlobalView ||
+                            testServerConn.isPending ||
+                            (isGeneric && !isSystemAdmin && srv.disabled_globally)
+                          }
+                          title={sysGlobalView ? 'Select a tenant first to test connection' : undefined}
                           onClick={() => testServerConn.mutate(srv.id)}
-                          className="px-2.5 py-1 rounded border border-outline-variant/800 hover:bg-surface-container-high text-xs cursor-pointer disabled:opacity-40"
+                          className="px-2.5 py-1 rounded border border-outline-variant/800 hover:bg-surface-container-high text-xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                           Test Connection
                         </button>
                         <ArrowRight className="h-3.5 w-3.5 text-primary/80 shrink-0" aria-hidden="true" />
                         <button
                           type="button"
-                          disabled={syncServerMut.isPending || (isGeneric && !isSystemAdmin && srv.disabled_globally)}
+                          disabled={
+                            sysGlobalView ||
+                            syncServerMut.isPending ||
+                            (isGeneric && !isSystemAdmin && srv.disabled_globally)
+                          }
+                          title={sysGlobalView ? 'Select a tenant first to sync tools' : undefined}
                           onClick={() => syncServerMut.mutate(srv.id)}
-                          className="px-2.5 py-1 rounded border border-outline-variant/900 hover:bg-surface-container-high text-xs cursor-pointer disabled:opacity-40"
+                          className="px-2.5 py-1 rounded border border-outline-variant/900 hover:bg-surface-container-high text-xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                           Sync Tools
                         </button>

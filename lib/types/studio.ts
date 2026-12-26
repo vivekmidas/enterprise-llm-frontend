@@ -610,6 +610,7 @@ export interface AgentToolBindingInput {
   require_hitl?: boolean;
   sla_seconds_override?: number | null;
   usage_instructions_override?: string | null;
+  observation_max_chars?: number | null;
   is_enabled?: boolean;
 }
 
@@ -636,8 +637,49 @@ export interface AgentToolBindingDetail {
   exposed_param_names: string[];
   llm_visible_param_names: string[];
   usage_instructions_override?: string | null;
+  observation_max_chars?: number | null;
+  effective_observation_max_chars?: number | null;
+  observation_limit_source?: 'agent' | 'tenant' | 'platform' | null;
+  platform_observation_default?: number | null;
+  platform_observation_ceiling?: number | null;
+  tenant_observation_override?: number | null;
+  observation_capped_by_ceiling?: boolean;
   is_enabled: boolean;
   is_available: boolean;
+}
+
+export interface McpRuntimeLimitObservation {
+  platform_default: number;
+  platform_ceiling: number;
+  tenant_override: number | null;
+  agent_override: number | null;
+  effective: number;
+  source: 'agent' | 'tenant' | 'platform';
+  capped_by_ceiling: boolean;
+}
+
+export interface McpRuntimeLimitDescription {
+  platform_default: number;
+  tenant_override: number | null;
+  effective: number;
+  source: 'tenant' | 'platform';
+}
+
+export interface McpRuntimeLimitsResponse {
+  customer_id: string | null;
+  can_edit_platform: boolean;
+  can_edit_tenant: boolean;
+  observation: McpRuntimeLimitObservation;
+  description: McpRuntimeLimitDescription;
+  defaults: {
+    observation_max_chars: number;
+    observation_ceiling_chars: number;
+    description_max_chars: number;
+  };
+  bounds: {
+    observation_max_chars: { min: number; max: number };
+    description_max_chars: { min: number; max: number };
+  };
 }
 
 export interface AgentConfigResponse {
