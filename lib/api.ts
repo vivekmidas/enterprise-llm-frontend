@@ -2972,6 +2972,45 @@ export const api = {
     return handleResponse(res, 'Failed to update tenant assignments');
   },
 
+  getMcpRuntimeLimits: async (
+    customerId?: string | null,
+    signal?: AbortSignal,
+  ): Promise<import('@/lib/types/studio').McpRuntimeLimitsResponse> => {
+    const sp = new URLSearchParams();
+    if (customerId && customerId !== 'all') sp.set('customer_id', customerId);
+    const qs = sp.toString();
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/mcp-servers/runtime-limits${qs ? `?${qs}` : ''}`,
+      {
+        credentials: 'include',
+        headers: getHeaders(),
+        signal,
+      },
+    );
+    return handleResponse(res, 'Failed to load MCP runtime limits');
+  },
+
+  updateMcpRuntimeLimits: async (payload: {
+    scope: 'platform' | 'tenant';
+    customer_id?: string | null;
+    observation_max_chars?: number | null;
+    observation_ceiling_chars?: number;
+    description_max_chars?: number | null;
+  }): Promise<{
+    status: string;
+    customer_id: string | null;
+    observation: import('@/lib/types/studio').McpRuntimeLimitObservation;
+    description: import('@/lib/types/studio').McpRuntimeLimitDescription;
+  }> => {
+    const res = await fetch(`${BACKEND_URL}/api/studio/mcp-servers/runtime-limits`, {
+      method: 'PUT',
+      credentials: 'include',
+      headers: getHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(payload),
+    });
+    return handleResponse(res, 'Failed to save MCP runtime limits');
+  },
+
   listResourceKnowledgeBases: async (
     customerId?: string,
     signal?: AbortSignal,

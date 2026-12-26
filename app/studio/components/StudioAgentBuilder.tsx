@@ -26,6 +26,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
+import { HelpHint } from './StudioMcpRuntimeLimitsCard';
 import { api } from '@/lib/api';
 import { studioQueries } from '@/lib/queries';
 import { useStudio } from '../context/StudioContext';
@@ -65,6 +66,12 @@ interface LocalBinding extends AgentToolBindingInput {
   is_available?: boolean;
   sla_unit: 'sec' | 'min' | 'hr';
   sla_display: string;
+  platform_observation_default?: number | null;
+  platform_observation_ceiling?: number | null;
+  tenant_observation_override?: number | null;
+  effective_observation_max_chars?: number | null;
+  observation_limit_source?: 'agent' | 'tenant' | 'platform' | null;
+  observation_capped_by_ceiling?: boolean;
 }
 
 interface ChatTurn {
@@ -222,6 +229,7 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
           require_hitl: b.effective_hitl_required,
           sla_seconds_override: b.sla_seconds_override,
           usage_instructions_override: b.usage_instructions_override,
+          observation_max_chars: b.observation_max_chars ?? null,
           is_enabled: b.is_enabled,
           display_name: b.target_name,
           display_slug: b.target_slug,
@@ -233,6 +241,12 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
           is_available: b.is_available,
           sla_unit,
           sla_display,
+          platform_observation_default: b.platform_observation_default,
+          platform_observation_ceiling: b.platform_observation_ceiling,
+          tenant_observation_override: b.tenant_observation_override,
+          effective_observation_max_chars: b.effective_observation_max_chars,
+          observation_limit_source: b.observation_limit_source,
+          observation_capped_by_ceiling: b.observation_capped_by_ceiling,
         };
       }),
     );
@@ -275,6 +289,10 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
         require_hitl: Boolean(b.require_hitl),
         sla_seconds_override: slaSeconds,
         usage_instructions_override: b.usage_instructions_override || undefined,
+        observation_max_chars:
+          b.target_type === 'MCP_TOOL' && b.observation_max_chars != null
+            ? Number(b.observation_max_chars)
+            : null,
         is_enabled: b.is_enabled ?? true,
       };
     });
@@ -1010,6 +1028,88 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                           </div>
                         )}
                       </div>
+
+                      {/* MCP Output Char Limit Override (Platform -> Tenant -> Agent) */}
+                      {b.target_type === 'MCP_TOOL' && (() => {
+                        const platDef = b.platform_observation_default ?? 2000;
+                        const platCeil = b.platform_observation_ceiling ?? 100000;
+                        const tenantOv = b.tenant_observation_override ?? null;
+                        const inheritedVal = tenantOv ?? platDef;
+                        const inheritedSource = tenantOv != null ? 'Tenant' : 'Platform';
+                        const agentOv = b.observation_max_chars ?? null;
+                        const rawEff = agentOv ?? inheritedVal;
+                        const effVal = Math.min(rawEff, platCeil);
+                        const activeSource = agentOv != null ? 'Agent' : inheritedSource;
+                        const isCapped = rawEff > platCeil;
+
+                        return (
+                          <div className="space-y-1.5 border-t border-border pt-2">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+                                Max output chars
+                                <HelpHint
+                                  title="Agent Output Limit"
+                                  text="Max characters from this tool's response passed back to the LLM for this agent only. Leave blank to inherit the Tenant or Platform setting. Always capped by the Platform Hard Ceiling."
+                                />
+                              </span>
+                              <div className="flex items-center gap-1.5">
+                                <input
+                                  type="number"
+                                  min={500}
+                                  max={100000}
+                                  step={500}
+                                  value={agentOv ?? ''}
+                                  placeholder={`Inherit (${inheritedVal} — ${inheritedSource})`}
+                                  onChange={(e) => {
+                                    const next = [...bindings];
+                                    const raw = e.target.value.trim();
+                                    next[idx] = {
+                                      ...next[idx],
+                                      observation_max_chars: raw === '' ? null : Number(raw),
+                                    };
+                                    setBindings(next);
+                                  }}
+                                  className="w-44 rounded border border-border bg-card px-2 py-0.5 text-xs font-mono"
+                                />
+                                {agentOv != null && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const next = [...bindings];
+                                      next[idx] = { ...next[idx], observation_max_chars: null };
+                                      setBindings(next);
+                                    }}
+                                    className="text-[10px] text-primary hover:underline cursor-pointer"
+                                  >
+                                    Reset
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono text-muted-foreground">
+                              <span className={activeSource === 'Platform' ? 'text-foreground font-semibold' : ''}>
+                                Platform {platDef.toLocaleString()}
+                              </span>
+                              <span>→</span>
+                              <span className={activeSource === 'Tenant' ? 'text-foreground font-semibold' : ''}>
+                                Tenant {tenantOv != null ? tenantOv.toLocaleString() : 'inherit'}
+                              </span>
+                              <span>→</span>
+                              <span className={activeSource === 'Agent' ? 'text-foreground font-semibold' : ''}>
+                                Agent {agentOv != null ? agentOv.toLocaleString() : 'inherit'}
+                              </span>
+                              <span className="ml-auto text-foreground">
+                                Effective: <strong>{effVal.toLocaleString()}</strong>
+                              </span>
+                              {isCapped && (
+                                <span className="text-warning font-semibold">
+                                  (Capped at ceiling {platCeil.toLocaleString()})
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })()}
                     </div>
                   );
                 })}
