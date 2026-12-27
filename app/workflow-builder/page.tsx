@@ -346,6 +346,9 @@ function AgentBuilderContent() {
 
         // Handle cases where response might be the property bag directly or wrapped in an object
         const fetchedProperties = response.properties || response;
+        const fetchedInContract = response.input_contract || response.inputContract;
+        const fetchedOutContract = response.output_contract || response.outputContract;
+        const fetchedSystemProps = response.system_level_properties || response.system_properties;
 
         setNodes((nds) =>
           nds.map((n: Node<WorkflowNodeData>) => {
@@ -355,6 +358,15 @@ function AgentBuilderContent() {
                 data: {
                   ...n.data,
                   properties: { ...(n.data.properties || {}), ...fetchedProperties },
+                  ...(fetchedSystemProps && Object.keys(fetchedSystemProps).length > 0
+                    ? { system_properties: fetchedSystemProps }
+                    : {}),
+                  ...(fetchedInContract && Object.keys(fetchedInContract).length > 0
+                    ? { input_contract: fetchedInContract }
+                    : {}),
+                  ...(fetchedOutContract && Object.keys(fetchedOutContract).length > 0
+                    ? { output_contract: fetchedOutContract }
+                    : {}),
                   property_schema:
                     response.property_schema ||
                     response.propertySchema ||

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Node, Edge } from '@xyflow/react';
 import {
   X,
@@ -24,8 +25,11 @@ import {
   Upload,
   FileText,
   XCircle,
+  Pencil,
 } from 'lucide-react';
 import { api, BACKEND_URL, getHeaders } from '@/lib/api';
+import { studioQueries } from '@/lib/queries';
+import StudioResourceDrawer from '@/app/studio/components/StudioResourceDrawer';
 import { formatIdentifierToTitleCase } from '@/lib/utils';
 import { NodePropertyDefinition, PropertyValue, resolveSchemaEntryValue } from './component-categoriees';
 import JsonSchemaGeneratorModal from './JsonSchemaGeneratorModal';
@@ -1384,6 +1388,16 @@ export default function PropertiesPanel({
   const [selectedProvider, setSelectedProvider] = useState<string>('');
   const [viewMode, setViewMode] = useState<'config' | 'contract'>('config');
   const [isGeneratorModalOpen, setIsGeneratorModalOpen] = useState(false);
+  const [tier1DrawerResourceId, setTier1DrawerResourceId] = useState<string | null>(null);
+  const canEditTier1 = userRole === 'system_admin' || userRole === 'tenant_admin';
+  const tier1MetaQuery = useQuery({
+    ...studioQueries.tools({ tab: 'all', taxonomy: 'all', limit: 100 }),
+    enabled: Boolean(tier1DrawerResourceId),
+  });
+  const selectedTier1ResourceId: string | null = (() => {
+    const d = (selectedNode?.data as any) || {};
+    return d.parent_resource_id || d.node_config_id || d.resource_id || null;
+  })();
   const [generatorModalType, setGeneratorModalType] = useState<'input' | 'output'>('input');
   const [activeOutputPickerField, setActiveOutputPickerField] = useState<string | null>(null);
   const [activeApprovalRulePickerIdx, setActiveApprovalRulePickerIdx] = useState<number | null>(null);
@@ -1803,8 +1817,18 @@ export default function PropertiesPanel({
             const apiOut = res?.output_contract || res?.outputContract || {};
             const apiProps = (res?.properties || {}) as NodeProperties;
 
-            // Preserve unsaved local edits over stale DB snapshot when re-clicking a node.
-            setInputContract(Object.keys(localInContract).length > 0 ? localInContract : apiIn);
+            // Preserve unsaved local edits over stale DB snapshot for regular nodes;
+            // for v2 configured tools, always prefer the live tool version's exposed_input_schema.
+            const isConfiguredTool = Boolean(
+              (localData as any)?.tool_id || (localData as any)?.is_configured_tool,
+            );
+            setInputContract(
+              isConfiguredTool && Object.keys(apiIn).length > 0
+                ? apiIn
+                : Object.keys(localInContract).length > 0
+                  ? localInContract
+                  : apiIn,
+            );
             setOutputContract(Object.keys(localOutContract).length > 0 ? localOutContract : apiOut);
             setProperties({ ...apiProps, ...localProps });
             setSystemProperties(
@@ -4668,6 +4692,16 @@ export default function PropertiesPanel({
                   </button>
                   {!collapsedSections.system && (
                     <div className="p-4 space-y-4 border-t border-slate-100 bg-white">
+                      {canEditTier1 && selectedTier1ResourceId && (
+                        <button
+                          type="button"
+                          onClick={() => setTier1DrawerResourceId(selectedTier1ResourceId)}
+                          className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-primary/40 bg-primary/5 px-3 py-2 text-xs font-semibold text-primary hover:bg-primary/10 transition-colors cursor-pointer"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                          <span>Edit Tier-1 Config</span>
+                        </button>
+                      )}
                       <div className="bg-slate-50/75 rounded-xl p-3 border border-border space-y-2.5 shadow-sm">
                         {systemEntries.map(([key, value]) => {
                           // EPIC-NODE-PROPS-UI-001: schema label + read-only textarea for textarea/long values
@@ -4840,6 +4874,26 @@ export default function PropertiesPanel({
               ? `Define Input Contract for ${(selectedNode?.data as any)?.label || 'Node'}`
               : `Define Output Contract for ${(selectedNode?.data as any)?.label || 'Node'}`
           }
+        />
+        <StudioResourceDrawer
+          open={Boolean(tier1DrawerResourceId)}
+          onClose={() => {
+            setTier1DrawerResourceId(null);
+            if (selectedNode && workflowId) {
+              api
+                .getAgentNodeProperties(workflowId, selectedNode.id)
+                .then((res) => {
+                  if (!res) return;
+                  setSystemProperties(
+                    parseSystemProperties(res?.system_level_properties || res?.system_properties || {}),
+                  );
+                })
+                .catch(() => {});
+            }
+          }}
+          resourceId={tier1DrawerResourceId}
+          baseTools={tier1MetaQuery.data?.base_tools ?? []}
+          categories={tier1MetaQuery.data?.categories ?? []}
         />
       </div>
     </div>

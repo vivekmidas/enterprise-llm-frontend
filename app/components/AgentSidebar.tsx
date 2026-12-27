@@ -10,6 +10,7 @@ import {
   Database,
   FileText,
   Loader2,
+  Pencil,
   Plus,
   Search,
   ShieldAlert,
@@ -66,6 +67,9 @@ export default function AgentSidebar({
   const [createMenuOpen, setCreateMenuOpen] = useState(false);
   const [configDrawerOpen, setConfigDrawerOpen] = useState(false);
   const [toolDrawerOpen, setToolDrawerOpen] = useState(false);
+  const [editingToolId, setEditingToolId] = useState<string | null>(null);
+  const [editingToolParentId, setEditingToolParentId] = useState<string | null>(null);
+  const [editingResourceId, setEditingResourceId] = useState<string | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
   const createMenuRef = useRef<HTMLDivElement | null>(null);
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
@@ -359,6 +363,33 @@ export default function AgentSidebar({
           ) : node.version ? (
             <span className="font-mono text-[10px] text-muted-foreground">v{node.version}</span>
           ) : null}
+          {canManageTools && (node.tool_id || node.node_config_id || node.resource_id) && (
+            <button
+              type="button"
+              draggable={false}
+              title={node.tool_id ? 'Edit Tool (Tier 2)' : 'Edit Node Config (Tier 1)'}
+              aria-label={
+                node.tool_id
+                  ? `Edit ${node.label || node.name} tool config`
+                  : `Edit ${node.label || node.name} node config`
+              }
+              onMouseDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (node.tool_id) {
+                  setEditingToolId(node.tool_id);
+                  setEditingToolParentId(node.parent_resource_id || null);
+                  setToolDrawerOpen(true);
+                } else {
+                  setEditingResourceId(node.node_config_id || node.resource_id);
+                  setConfigDrawerOpen(true);
+                }
+              }}
+              className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-primary transition-colors cursor-pointer"
+            >
+              <Pencil className="h-3 w-3" />
+            </button>
+          )}
         </div>
       </div>
     );
@@ -572,21 +603,37 @@ export default function AgentSidebar({
         open={configDrawerOpen}
         onClose={() => {
           setConfigDrawerOpen(false);
+          setEditingResourceId(null);
           setRefreshTick((t) => t + 1);
         }}
+        resourceId={editingResourceId}
         initialResourceMode="RUNNABLE"
         baseTools={studioToolsQuery.data?.base_tools ?? []}
         categories={studioToolsQuery.data?.categories ?? []}
+        zIndexClass={toolDrawerOpen ? 'z-[60]' : 'z-50'}
+        backdropClassName={toolDrawerOpen ? 'bg-scrim' : undefined}
       />
       <StudioV2ToolDrawer
         open={toolDrawerOpen}
         onClose={() => {
           setToolDrawerOpen(false);
+          setEditingToolId(null);
+          setEditingToolParentId(null);
           setRefreshTick((t) => t + 1);
         }}
+        toolId={editingToolId}
+        initialParentResourceId={editingToolParentId}
         resources={studioAllResourcesQuery.data?.items ?? []}
         categories={studioToolsQuery.data?.categories ?? []}
         isAdmin={canManageTools}
+        onOpenParentResource={
+          canManageTools
+            ? (resourceId) => {
+                setEditingResourceId(resourceId);
+                setConfigDrawerOpen(true);
+              }
+            : undefined
+        }
       />
     </div>
   );

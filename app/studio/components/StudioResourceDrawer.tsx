@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, Database, Loader2, Lock, Plus, Trash2, X } from 'lucide-react';
 import { api, formatApiError } from '@/lib/api';
@@ -127,6 +127,11 @@ export default function StudioResourceDrawer({
     Array<{ key: string; value: string; label?: string; description?: string; isSecret?: boolean; isFromManifest?: boolean }>
   >([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  // Hydration guards prevent background TanStack Query refetches (e.g. window focus
+  // while copying DB credentials) from wiping in-progress form edits.
+  const initializedCreateRef = useRef(false);
+  const hydratedCreateBaseRef = useRef<string | null>(null);
+  const hydratedEditKeyRef = useRef<string | null>(null);
 
   const detailQuery = useQuery({
     ...studioQueries.resourceDetail(open ? resourceId : null, customerId),
@@ -156,9 +161,15 @@ export default function StudioResourceDrawer({
   };
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      initializedCreateRef.current = false;
+      hydratedCreateBaseRef.current = null;
+      hydratedEditKeyRef.current = null;
+      return;
+    }
     setErrorMsg(null);
-    if (!isEdit) {
+    if (!isEdit && !initializedCreateRef.current) {
+      initializedCreateRef.current = true;
       const initialBase = initialBaseNodeName
         ? baseTools.find((b) => b.name === initialBaseNodeName)
         : undefined;
@@ -174,15 +185,18 @@ export default function StudioResourceDrawer({
     }
   }, [open, isEdit, initialBaseNodeName, initialResourceMode, baseTools, categories]);
 
-  // Sync system_properties dynamically whenever selected Platform Base Node changes (create mode)
+  // Sync system_properties once per selected Platform Base Node (create mode).
   useEffect(() => {
     if (!open || isEdit) return;
     if (!baseNodeName) {
+      hydratedCreateBaseRef.current = null;
       setSysProps([]);
       return;
     }
     const bp = blueprintQuery.data;
     if (!bp || bp.base_node_name !== baseNodeName) return;
+    if (hydratedCreateBaseRef.current === baseNodeName) return;
+    hydratedCreateBaseRef.current = baseNodeName;
     const props = (bp.properties || [])
       .filter((p) => p.scope === 'system')
       .map((p) => {
@@ -202,55 +216,69 @@ export default function StudioResourceDrawer({
   useEffect(() => {
     if (!open || !isEdit || !detailQuery.data) return;
     const d = detailQuery.data;
-    setBaseNodeName(d.base_node_name);
-    setName(d.name);
-    setSlug(d.slug);
-    setSlugEdited(true);
-    setDescription(d.description || '');
-    setCategoryId(d.category_id || '');
-    setResourceMode(d.resource_mode);
-    const bpProps =
-      blueprintQuery.data?.base_node_name === d.base_node_name
-        ? (blueprintQuery.data.properties || []).filter((p) => p.scope === 'system')
-        : [];
+    const bpLoaded = blueprintQuery.data?.base_node_name === d.base_node_name;
+    const editKey = `${d.id}:${bpLoaded ? 'bp' : 'no-bp'}`;
+    if (hydratedEditKeyRef.current === editKey) return;
+    const isInitialForResource = !hydratedEditKeyRef.current?.startsWith(`${d.id}:`);
+    hydratedEditKeyRef.current = editKey;
+
+    if (isInitialForResource) {
+      setBaseNodeName(d.base_node_name);
+      setName(d.name);
+      setSlug(d.slug);
+      setSlugEdited(true);
+      setDescription(d.description || '');
+      setCategoryId(d.category_id || '');
+      setResourceMode(d.resource_mode);
+    }
+
+    const bpProps = bpLoaded
+      ? (blueprintQuery.data!.properties || []).filter((p) => p.scope === 'system')
+      : [];
     const bpMap = new Map(bpProps.map((p) => [p.key, p]));
     const saved = d.system_properties || {};
-    const seen = new Set<string>();
-    const merged: Array<{
-      key: string;
-      value: string;
-      label?: string;
-      description?: string;
-      isSecret?: boolean;
-      isFromManifest?: boolean;
-    }> = [];
 
-    // First include all manifest-defined properties (non-deletable)
-    for (const p of bpProps) {
-      seen.add(p.key);
-      const rawVal = p.key in saved ? saved[p.key] : p.default;
-      merged.push({
-        key: p.key,
-        value: rawVal == null ? '' : typeof rawVal === 'object' ? JSON.stringify(rawVal) : String(rawVal),
-        label: p.label,
-        description: p.description,
-        isSecret: Boolean(p.is_secret || /pass|secret|token|key/i.test(p.key)),
-        isFromManifest: true,
-      });
-    }
-    // Then include any extra custom properties saved on the resource (deletable once blueprint loaded)
-    const bpLoaded = blueprintQuery.data?.base_node_name === d.base_node_name;
-    for (const [key, val] of Object.entries(saved)) {
-      if (seen.has(key)) continue;
-      merged.push({
-        key,
-        value: val == null ? '' : String(val),
-        label: bpMap.get(key)?.label,
-        isSecret: /pass|secret|token|key/i.test(key),
-        isFromManifest: !bpLoaded,
-      });
-    }
-    setSysProps(merged);
+    setSysProps((prev) => {
+      // Preserve any values the user already edited before blueprint arrived.
+      const prevMap = isInitialForResource ? new Map<string, string>() : new Map(prev.map((p) => [p.key, p.value]));
+      const seen = new Set<string>();
+      const merged: Array<{
+        key: string;
+        value: string;
+        label?: string;
+        description?: string;
+        isSecret?: boolean;
+        isFromManifest?: boolean;
+      }> = [];
+
+      // First include all manifest-defined properties (non-deletable)
+      for (const p of bpProps) {
+        seen.add(p.key);
+        const rawVal = p.key in saved ? saved[p.key] : p.default;
+        const serverVal = rawVal == null ? '' : typeof rawVal === 'object' ? JSON.stringify(rawVal) : String(rawVal);
+        merged.push({
+          key: p.key,
+          value: prevMap.has(p.key) ? prevMap.get(p.key)! : serverVal,
+          label: p.label,
+          description: p.description,
+          isSecret: Boolean(p.is_secret || /pass|secret|token|key/i.test(p.key)),
+          isFromManifest: true,
+        });
+      }
+      // Then include any extra custom properties saved on the resource (deletable once blueprint loaded)
+      for (const [key, val] of Object.entries(saved)) {
+        if (seen.has(key)) continue;
+        const serverVal = val == null ? '' : String(val);
+        merged.push({
+          key,
+          value: prevMap.has(key) ? prevMap.get(key)! : serverVal,
+          label: bpMap.get(key)?.label,
+          isSecret: /pass|secret|token|key/i.test(key),
+          isFromManifest: !bpLoaded,
+        });
+      }
+      return merged;
+    });
   }, [open, isEdit, detailQuery.data, blueprintQuery.data]);
 
   const saveMutation = useMutation({

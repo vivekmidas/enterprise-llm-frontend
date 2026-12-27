@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, Loader2, Lock, Plus, ShieldAlert, Sparkles, Trash2, Undo2, Wrench, X } from 'lucide-react';
+import { AlertCircle, Loader2, Lock, Pencil, Plus, ShieldAlert, Sparkles, Trash2, Undo2, Wrench, X } from 'lucide-react';
 import { api, formatApiError } from '@/lib/api';
 import { studioQueries } from '@/lib/queries';
 import { slugify as baseSlugify, toTitleCase } from '@/lib/utils';
@@ -418,23 +418,24 @@ export default function StudioV2ToolDrawer({
               ))}
             </select>
             {parentResource && (
-              <div className="flex items-center gap-1.5 rounded-md border border-border bg-muted/30 px-2.5 py-1.5 text-xs text-muted-foreground">
-                <Lock className="h-3 w-3 shrink-0" />
-                <span>
-                  Inheriting locked <code className="font-mono">system_properties</code> live from{' '}
-                  {onOpenParentResource ? (
-                    <button
-                      type="button"
-                      onClick={() => onOpenParentResource(parentResource.id)}
-                      className="font-semibold font-mono text-primary hover:underline cursor-pointer"
-                    >
-                      {parentResource.slug}
-                    </button>
-                  ) : (
-                    <strong className="text-foreground">{parentResource.slug}</strong>
-                  )}{' '}
-                  (secrets hidden).
-                </span>
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-muted/30 px-2.5 py-2 text-xs text-muted-foreground">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <Lock className="h-3 w-3 shrink-0" />
+                  <span className="truncate">
+                    Inheriting locked <code className="font-mono">system_properties</code> live from{' '}
+                    <strong className="font-mono text-foreground">{parentResource.slug}</strong> (secrets hidden).
+                  </span>
+                </div>
+                {onOpenParentResource && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenParentResource(parentResource.id)}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-md border border-primary/40 bg-background px-2 py-1 text-xs font-semibold text-primary hover:bg-primary/5 cursor-pointer"
+                  >
+                    <Pencil className="h-3 w-3" />
+                    <span>Edit Tier-1 Config</span>
+                  </button>
+                )}
               </div>
             )}
           </div>
