@@ -25,6 +25,7 @@ import {
 } from '@/lib/config/route_permissions';
 import AgentSidebar from '../components/AgentSidebar';
 import PropertiesPanel from '../components/PropertiesPanel';
+import { Snackbar, type SnackbarSeverity } from '../components/ui/snackbar';
 import { getCategory, normalizeAgent, resolveThemeColor } from '../components/component-categoriees';
 import FieldMappingController from './components/FieldMappingController';
 import {
@@ -58,6 +59,14 @@ function AgentBuilderContent() {
   const [availableCategories, setAvailableCategories] = useState<any[]>(['default']);
   const [agentVersion, setAgentVersion] = useState<number | null>(null);
   const [status, setStatus] = useState('');
+  const [snackbar, setSnackbar] = useState<{
+    open: boolean;
+    message: string;
+    severity: SnackbarSeverity;
+  }>({ open: false, message: '', severity: 'info' });
+  const showSnackbar = useCallback((message: string, severity: SnackbarSeverity = 'info') => {
+    setSnackbar({ open: true, message, severity });
+  }, []);
   const [executionTrace, setExecutionTrace] = useState<WorkflowTraceStep[]>([]);
   const [isRunLogOpen, setIsRunLogOpen] = useState(false);
   const [availableAgentNames, setAvailableAgentNames] = useState<string[]>([]);
@@ -530,6 +539,7 @@ function AgentBuilderContent() {
     const validationError = validateAgent();
     if (validationError) {
       setStatus(validationError);
+      showSnackbar(validationError, 'error');
       return;
     }
 
@@ -598,10 +608,19 @@ function AgentBuilderContent() {
       } else {
         await refreshInvocationSpec(resolvedId);
       }
-      setStatus(`Saved ${savedAgent.name || currentName} v${savedAgent.version ?? 1}.`);
+      const okMsg = `Saved ${savedAgent.name || currentName} v${savedAgent.version ?? 1}.`;
+      setStatus(okMsg);
+      showSnackbar(okMsg, 'success');
       setIsDirty(false);
-    } catch {
-      setStatus('Unable to save agent.');
+    } catch (err: any) {
+      const detail =
+        err?.response?.data?.detail ||
+        err?.detail ||
+        err?.message ||
+        'Unable to save workflow.';
+      const errMsg = `Save failed: ${typeof detail === 'string' ? detail : JSON.stringify(detail)}`;
+      setStatus(errMsg);
+      showSnackbar(errMsg, 'error');
     }
   }, [
     edges,
@@ -614,6 +633,7 @@ function AgentBuilderContent() {
     userId,
     customerId,
     refreshInvocationSpec,
+    showSnackbar,
   ]);
 
   const onSaveAs = useCallback(async () => {
@@ -630,6 +650,7 @@ function AgentBuilderContent() {
     const validationError = validateAgent();
     if (validationError) {
       setStatus(validationError);
+      showSnackbar(validationError, 'error');
       return;
     }
 
@@ -669,11 +690,18 @@ function AgentBuilderContent() {
       nextParams.delete('mode');
       nextParams.delete('type');
       router.replace(`/workflow-builder?${nextParams.toString()}`);
-      setStatus(
-        `Saved new agent ${savedAgent.name || nextName.trim()} v${savedAgent.version ?? 1}.`,
-      );
-    } catch {
-      setStatus('Unable to save agent as new agent.');
+      const okMsg = `Saved new agent ${savedAgent.name || nextName.trim()} v${savedAgent.version ?? 1}.`;
+      setStatus(okMsg);
+      showSnackbar(okMsg, 'success');
+    } catch (err: any) {
+      const detail =
+        err?.response?.data?.detail ||
+        err?.detail ||
+        err?.message ||
+        'Unable to save agent as new agent.';
+      const errMsg = `Save failed: ${typeof detail === 'string' ? detail : JSON.stringify(detail)}`;
+      setStatus(errMsg);
+      showSnackbar(errMsg, 'error');
     }
   }, [
     edges,
@@ -687,6 +715,7 @@ function AgentBuilderContent() {
     refreshInvocationSpec,
     router,
     searchParams,
+    showSnackbar,
   ]);
 
   const onGet = useCallback(async () => {
@@ -1363,6 +1392,15 @@ function AgentBuilderContent() {
           onUpdateNode={onUpdateNode}
           onSaveInstanceProperties={onSaveInstanceProperties}
           userRole={userRole}
+        />
+
+        <Snackbar
+          open={snackbar.open}
+          message={snackbar.message}
+          severity={snackbar.severity}
+          autoHideDuration={5000}
+          position="bottom-right"
+          onClose={() => setSnackbar((prev) => ({ ...prev, open: false }))}
         />
       </div>
     </main>

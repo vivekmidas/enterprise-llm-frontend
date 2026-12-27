@@ -25,27 +25,37 @@ const SEVERITY_CONFIG: Record<
   {
     icon: React.ComponentType<{ className?: string }>;
     classes: string;
+    iconClass: string;
+    barClass: string;
     role: 'alert' | 'status';
   }
 > = {
   error: {
     icon: AlertCircle,
-    classes: 'bg-destructive text-destructive-foreground border-destructive',
+    classes: 'bg-card text-card-foreground border-border border-l-2 border-l-red-500',
+    iconClass: 'text-red-500',
+    barClass: 'bg-red-500',
     role: 'alert',
   },
   success: {
     icon: CheckCircle2,
-    classes: 'bg-inverse-surface text-inverse-on-surface border-outline/40',
+    classes: 'bg-card text-card-foreground border-border border-l-2 border-l-emerald-500',
+    iconClass: 'text-emerald-600 dark:text-emerald-400',
+    barClass: 'bg-emerald-500',
     role: 'status',
   },
   warning: {
     icon: AlertTriangle,
-    classes: 'bg-warning-container text-on-warning-container border-warning/40',
+    classes: 'bg-warning-container text-on-warning-container border-warning/40 border-l-2 border-l-amber-500',
+    iconClass: 'text-amber-600 dark:text-amber-400',
+    barClass: 'bg-amber-500',
     role: 'alert',
   },
   info: {
     icon: Info,
-    classes: 'bg-card text-card-foreground border-border',
+    classes: 'bg-card text-card-foreground border-border border-l-2 border-l-primary',
+    iconClass: 'text-primary',
+    barClass: 'bg-primary',
     role: 'status',
   },
 };
@@ -65,11 +75,18 @@ export function Snackbar({
   actionHref,
   className,
 }: SnackbarProps) {
+  const [barWidth, setBarWidth] = React.useState(100);
+
   React.useEffect(() => {
     if (!open || !autoHideDuration) return;
+    setBarWidth(100);
+    const raf = window.requestAnimationFrame(() => setBarWidth(0));
     const timer = window.setTimeout(onClose, autoHideDuration);
-    return () => window.clearTimeout(timer);
-  }, [open, autoHideDuration, onClose, message]);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
+    };
+  }, [open, autoHideDuration, onClose, message, severity]);
 
   React.useEffect(() => {
     if (!open) return;
@@ -82,7 +99,7 @@ export function Snackbar({
 
   if (!open) return null;
 
-  const { icon: Icon, classes, role } = SEVERITY_CONFIG[severity];
+  const { icon: Icon, classes, iconClass, barClass, role } = SEVERITY_CONFIG[severity];
   const positionClasses =
     position === 'top-center'
       ? 'top-20 left-1/2 -translate-x-1/2'
@@ -93,31 +110,45 @@ export function Snackbar({
       role={role}
       aria-live={role === 'alert' ? 'assertive' : 'polite'}
       className={cn(
-        'fixed z-50 flex w-[calc(100vw-2rem)] max-w-md items-center gap-3 rounded-card border px-4 py-3 text-sm font-medium shadow-lg animate-fade-in',
+        'fixed z-50 flex w-[calc(100vw-2rem)] max-w-md flex-col overflow-hidden rounded-card border text-sm font-medium shadow-lg animate-fade-in',
         positionClasses,
         classes,
         className,
       )}
     >
-      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-      <span className="flex-1 break-words">{message}</span>
-      {actionLabel && actionHref && (
-        <Link
-          href={actionHref}
+      <div className="flex items-center gap-3 px-4 py-3">
+        <Icon className={cn('h-4 w-4 shrink-0', iconClass)} aria-hidden="true" />
+        <span className="flex-1 break-words">{message}</span>
+        {actionLabel && actionHref && (
+          <Link
+            href={actionHref}
+            onClick={onClose}
+            className="shrink-0 font-semibold underline underline-offset-2 hover:opacity-85"
+          >
+            {actionLabel}
+          </Link>
+        )}
+        <button
+          type="button"
           onClick={onClose}
-          className="shrink-0 font-semibold underline underline-offset-2 hover:opacity-85"
+          aria-label="Dismiss notification"
+          className="shrink-0 rounded-md p-1 opacity-80 transition-opacity hover:opacity-100 cursor-pointer"
         >
-          {actionLabel}
-        </Link>
-      )}
-      <button
-        type="button"
-        onClick={onClose}
-        aria-label="Dismiss notification"
-        className="shrink-0 rounded-md p-1 opacity-80 transition-opacity hover:opacity-100 cursor-pointer"
-      >
-        <X className="h-4 w-4" aria-hidden="true" />
-      </button>
+          <X className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
+      {autoHideDuration ? (
+        <div className="h-0.5 w-full bg-muted/60" aria-hidden="true">
+          <div
+            className={cn('h-full ease-linear', barClass)}
+            style={{
+              width: `${barWidth}%`,
+              transitionProperty: 'width',
+              transitionDuration: barWidth === 0 ? `${autoHideDuration}ms` : '0ms',
+            }}
+          />
+        </div>
+      ) : null}
     </div>
   );
 }
