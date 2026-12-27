@@ -260,7 +260,7 @@ export const CustomNode = ({ data, selected }: NodeProps<Node<CustomNodeData>>) 
 
   return (
     <div
-      className={`relative w-[210px] bg-white border rounded-xl p-2.5 flex flex-col gap-1 transition-all duration-300 ${statusStyles.cardBorder}`}
+      className={`relative w-52.5 bg-white border rounded-xl p-2 flex flex-col gap-1 transition-all duration-300 ${statusStyles.cardBorder}`}
       style={{
         borderLeft: `3px solid ${themeColor}`,
         borderLeftColor: themeColor,
@@ -304,16 +304,16 @@ export const CustomNode = ({ data, selected }: NodeProps<Node<CustomNodeData>>) 
             </div>
           </div>
 
-          {description && (
+          {/* {description && (
             <p
               className="text-[9px] text-muted-foreground leading-tight truncate"
               title={String(description)}
             >
               {String(description)}
             </p>
-          )}
+          )} */}
 
-          <div className="flex items-center gap-1 mt-1 flex-wrap">
+          <div className="flex items-center gap-0 mt-0 flex-wrap">
             {model && (
               <span className="inline-block text-[12px] font-mono text-slate-600 bg-slate-50 border border-slate-200 rounded px-1 py-0.2 leading-none">
                 {model}
