@@ -505,6 +505,44 @@ export const api = {
     return handleResponse(res, 'Failed to export workflows');
   },
 
+  /** Exports a secret-scrubbed tenant bundle of all agents, linked tools, node configs, and optional workflows (#67) */
+  exportAgentsBundle: async (customerId?: string | number | null, includeWorkflows: boolean = true) => {
+    const url = new URL(`${BACKEND_URL}/studio/agents/export-bundle`);
+    url.searchParams.set('include_workflows', String(includeWorkflows));
+    if (
+      customerId !== undefined &&
+      customerId !== null &&
+      String(customerId) !== '' &&
+      String(customerId) !== 'all'
+    ) {
+      url.searchParams.set('customer_id', String(customerId));
+    }
+    const res = await fetch(url.toString(), {
+      method: 'GET',
+      headers: getHeaders(),
+    });
+    return handleResponse(res, 'Failed to export agents bundle');
+  },
+
+  /** Imports a tenant_agents_bundle JSON safely in copy mode (never overwrites existing records) (#67) */
+  importAgentsBundle: async (payload: any, customerId?: string | number | null) => {
+    const url = new URL(`${BACKEND_URL}/studio/agents/import-bundle`);
+    if (
+      customerId !== undefined &&
+      customerId !== null &&
+      String(customerId) !== '' &&
+      String(customerId) !== 'all'
+    ) {
+      url.searchParams.set('customer_id', String(customerId));
+    }
+    const res = await fetch(url.toString(), {
+      method: 'POST',
+      headers: getHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(payload),
+    });
+    return handleResponse(res, 'Failed to import agents bundle');
+  },
+
   /** Restores / imports workflows from a backup JSON (supports target customer_id for system_admin) */
   importWorkflows: async (payload: any, customerId?: string | number | null) => {
     const url = new URL(`${BACKEND_URL}/workflows/import`);

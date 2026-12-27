@@ -56,6 +56,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
   const {
     selectedCustomerId,
     isSystemAdmin,
+    isTenantAdmin,
     canCreate,
     canEdit,
     canDelete,
@@ -64,6 +65,7 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
     openApiDetails,
     showToast,
   } = useStudio();
+  const [isExportingBundle, setIsExportingBundle] = useState(false);
 
   const initialStatus = (searchParams?.get('status') as 'all' | 'enabled' | 'disabled') || 'all';
   const [scope, setScope] = useState<'all' | 'mine'>('all');
@@ -185,12 +187,26 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
   });
 
   const importMutation = useMutation({
-    mutationFn: (payload: any) =>
-      api.importWorkflows(payload, isSystemAdmin ? selectedCustomerId : undefined),
+    mutationFn: (payload: any) => {
+      const isBundle =
+        payload?.export_type === 'tenant_agents_bundle' ||
+        Array.isArray(payload?.agents) ||
+        Array.isArray(payload?.node_configs) ||
+        Array.isArray(payload?.tools);
+      const targetCid = isSystemAdmin ? selectedCustomerId : undefined;
+      return isBundle
+        ? api.importAgentsBundle(payload, targetCid)
+        : api.importWorkflows(payload, targetCid);
+    },
     onSuccess: (res: any) => {
       queryClient.invalidateQueries({ queryKey: studioQueries.all() });
+      const secretsCount = Array.isArray(res?.required_secrets_reminder)
+        ? res.required_secrets_reminder.length
+        : 0;
+      const suffix =
+        secretsCount > 0 ? ` (${secretsCount} secret/OAuth item(s) need configuration)` : '';
       showToast({
-        message: `Imported ${res?.imported_count ?? 1} item(s).`,
+        message: `Imported ${res?.imported_count ?? 1} item(s)${suffix}.`,
         severity: 'success',
       });
     },
@@ -229,6 +245,27 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
       downloadJson(data, `${safe}_backup.json`);
     } catch (err: any) {
       showToast({ message: err?.message || 'Export failed.', severity: 'error' });
+    }
+  };
+
+  const handleExportAllBundle = async () => {
+    setIsExportingBundle(true);
+    try {
+      const data = await api.exportAgentsBundle(
+        isSystemAdmin ? selectedCustomerId : undefined,
+        true,
+      );
+      const stamp = new Date().toISOString().slice(0, 10);
+      downloadJson(data, `tenant_agents_bundle_${stamp}.json`);
+      const secretsCount = Array.isArray(data?.required_secrets) ? data.required_secrets.length : 0;
+      showToast({
+        message: `Exported bundle (${data?.agents?.length ?? 0} agents, ${data?.tools?.length ?? 0} tools, ${secretsCount} secret placeholder(s) scrubbed).`,
+        severity: 'success',
+      });
+    } catch (err: any) {
+      showToast({ message: err?.message || 'Bundle export failed.', severity: 'error' });
+    } finally {
+      setIsExportingBundle(false);
     }
   };
 
@@ -499,6 +536,17 @@ export default function StudioAssetCatalog({ assetType }: StudioAssetCatalogProp
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {isAgent && (isSystemAdmin || isTenantAdmin) && (
+            <button
+              type="button"
+              disabled={isExportingBundle}
+              onClick={handleExportAllBundle}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-card border border-outline-variant bg-card text-xs font-semibold text-foreground hover:bg-surface-container cursor-pointer disabled:opacity-60"
+            >
+              <Download className="h-3.5 w-3.5" />
+              {isExportingBundle ? 'Exporting...' : 'Export All'}
+            </button>
+          )}
           {canCreate && (
             <>
               <input
