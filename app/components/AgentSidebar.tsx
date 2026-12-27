@@ -1,18 +1,25 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DragEvent } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   Bot,
   ChevronDown,
   ChevronRight,
+  Database,
   FileText,
   Loader2,
+  Plus,
   Search,
   ShieldAlert,
+  Wrench,
 } from 'lucide-react';
 
 import { api } from '@/lib/api';
+import { studioQueries } from '@/lib/queries';
+import StudioResourceDrawer from '@/app/studio/components/StudioResourceDrawer';
+import StudioV2ToolDrawer from '@/app/studio/components/StudioV2ToolDrawer';
 import {
   getCategory,
   resolveThemeColor,
@@ -55,12 +62,61 @@ export default function AgentSidebar({
   const [categories, setCategories] = useState<CategoryItem[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
+  const [canManageTools, setCanManageTools] = useState(false);
+  const [createMenuOpen, setCreateMenuOpen] = useState(false);
+  const [configDrawerOpen, setConfigDrawerOpen] = useState(false);
+  const [toolDrawerOpen, setToolDrawerOpen] = useState(false);
+  const [refreshTick, setRefreshTick] = useState(0);
+  const createMenuRef = useRef<HTMLDivElement | null>(null);
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
     triggers: false,
     guardrails: false,
     agents: false,
     saved_workflows: false,
   });
+
+  const studioToolsQuery = useQuery({
+    ...studioQueries.tools({ tab: 'all', taxonomy: 'all', limit: 100 }),
+    enabled: configDrawerOpen || toolDrawerOpen,
+  });
+  const studioAllResourcesQuery = useQuery({
+    ...studioQueries.resources({}),
+    enabled: toolDrawerOpen,
+  });
+
+  useEffect(() => {
+    api
+      .getCurrentUser()
+      .then((u) => {
+        const r = u?.role || '';
+        const rt = u?.role_type || '';
+        setCanManageTools(
+          r === 'system_admin' ||
+            r === 'tenant_admin' ||
+            rt === 'system_admin' ||
+            rt === 'tenant_admin',
+        );
+      })
+      .catch(() => setCanManageTools(false));
+  }, []);
+
+  useEffect(() => {
+    if (!createMenuOpen) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (createMenuRef.current && !createMenuRef.current.contains(e.target as Node)) {
+        setCreateMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setCreateMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onDocClick);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [createMenuOpen]);
 
   const isTrigger = (n: any) => n.node_type?.toUpperCase() === 'TRIGGER';
   const isLogicOrGuard = (n: any) =>
@@ -77,10 +133,11 @@ export default function AgentSidebar({
       (n: any) =>
         n.is_enabled !== false &&
         n.show_in_palette !== false &&
-        n.available_for_end_user !== false,
+        n.available_for_end_user !== false &&
+        (isTrigger(n) || isLogicOrGuard(n) || n.requires_tenant_config === false),
     );
 
-  useEffect(() => {
+  const loadPalette = useCallback(() => {
     Promise.all([
       api.getNodes({ designerOnly: true }).catch(() => ({ nodes: [] })),
       api.getSavedAgents().catch(() => ({ workflows: [] })),
@@ -179,6 +236,10 @@ export default function AgentSidebar({
       .catch(() => undefined)
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => {
+    loadPalette();
+  }, [loadPalette, refreshTick]);
 
   useEffect(() => {
     if (!loading && onAllAgentsLoaded) {
@@ -354,7 +415,59 @@ export default function AgentSidebar({
     <div className="w-[300px] shrink-0 flex flex-col h-full border-r border-sidebar-border bg-sidebar-bg text-sidebar-fg overflow-hidden shadow-sm">
       {/* Header + Search */}
       <div className="border-b border-border p-3 space-y-2">
-        <div className="text-xs font-semibold text-foreground">DAG Palette (Runnable Only)</div>
+        <div className="flex items-center justify-between gap-2">
+          <div className="text-xs font-semibold text-foreground">DAG Palette (Runnable Only)</div>
+          {canManageTools && (
+            <div ref={createMenuRef} className="relative">
+              <div className="group relative">
+                <button
+                  type="button"
+                  onClick={() => setCreateMenuOpen((prev) => !prev)}
+                  title="Create Node Config (Tier 1) or Tool (Tier 2)"
+                  aria-label="Create Node Config (Tier 1) or Tool (Tier 2)"
+                  aria-expanded={createMenuOpen}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 transition-colors cursor-pointer"
+                >
+                  <Plus className="h-4 w-4 stroke-[2.5]" />
+                </button>
+                {!createMenuOpen && (
+                  <span
+                    role="tooltip"
+                    className="pointer-events-none absolute right-0 top-9 z-40 whitespace-nowrap rounded-md bg-foreground px-2 py-1 text-[11px] font-medium text-background opacity-0 shadow-md transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+                  >
+                    Create Config / Tool
+                  </span>
+                )}
+              </div>
+              {createMenuOpen && (
+                <div className="absolute right-0 top-9 z-40 w-52 rounded-lg border border-border bg-card py-1 shadow-lg">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCreateMenuOpen(false);
+                      setConfigDrawerOpen(true);
+                    }}
+                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-foreground hover:bg-muted cursor-pointer"
+                  >
+                    <Database className="h-3.5 w-3.5 text-primary shrink-0" />
+                    <span>New Node Config (Tier 1)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCreateMenuOpen(false);
+                      setToolDrawerOpen(true);
+                    }}
+                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-foreground hover:bg-muted cursor-pointer"
+                  >
+                    <Wrench className="h-3.5 w-3.5 text-primary shrink-0" />
+                    <span>New Tool (Tier 2)</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
         <div className="flex items-center gap-2 rounded-lg border border-border bg-background px-2.5 py-1.5 focus-within:border-primary transition-colors">
           <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
           <input
@@ -454,6 +567,27 @@ export default function AgentSidebar({
           </>
         )}
       </div>
+
+      <StudioResourceDrawer
+        open={configDrawerOpen}
+        onClose={() => {
+          setConfigDrawerOpen(false);
+          setRefreshTick((t) => t + 1);
+        }}
+        initialResourceMode="RUNNABLE"
+        baseTools={studioToolsQuery.data?.base_tools ?? []}
+        categories={studioToolsQuery.data?.categories ?? []}
+      />
+      <StudioV2ToolDrawer
+        open={toolDrawerOpen}
+        onClose={() => {
+          setToolDrawerOpen(false);
+          setRefreshTick((t) => t + 1);
+        }}
+        resources={studioAllResourcesQuery.data?.items ?? []}
+        categories={studioToolsQuery.data?.categories ?? []}
+        isAdmin={canManageTools}
+      />
     </div>
   );
 }

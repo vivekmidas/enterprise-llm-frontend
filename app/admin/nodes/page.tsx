@@ -1,7 +1,10 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, BACKEND_URL, getHeaders } from '@/lib/api';
+import { studioQueries } from '@/lib/queries';
+import StudioResourceDrawer from '@/app/studio/components/StudioResourceDrawer';
 import { IconMap, renderNodeIcon } from '@/lib/icons';
 import { AgentNode, NodeCategory } from '@components/component-categoriees';
 import JsonSchemaGeneratorModal from '@components/JsonSchemaGeneratorModal';
@@ -511,9 +514,68 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
   const [categories, setCategories] = useState<NodeCategory[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const queryClient = useQueryClient();
+  const [activeTab, setActiveTab] = useState<'base' | 'configs'>('base');
+  const [configBaseNodeFilter, setConfigBaseNodeFilter] = useState('all');
+  const [configDrawerOpen, setConfigDrawerOpen] = useState(false);
+  const [configDrawerResourceId, setConfigDrawerResourceId] = useState<string | null>(null);
+  const [configDrawerBaseNode, setConfigDrawerBaseNode] = useState<string | null>(null);
+
+  const studioToolsQuery = useQuery(
+    studioQueries.tools({
+      tab: 'all',
+      taxonomy: 'all',
+      limit: 100,
+      customerId: customerId ? String(customerId) : undefined,
+    }),
+  );
+  const tenantConfigsQuery = useQuery(
+    studioQueries.resources({
+      customerId: customerId ? String(customerId) : undefined,
+    }),
+  );
+
+  const tenantConfigs = tenantConfigsQuery.data?.items ?? [];
+  const studioBaseTools = studioToolsQuery.data?.base_tools ?? [];
+  const studioCategories = studioToolsQuery.data?.categories ?? [];
+
+  const configCountByBaseNode = useMemo(() => {
+    const counts: Record<string, number> = {};
+    tenantConfigs.forEach((cfg) => {
+      if (!cfg.base_node_name) return;
+      counts[cfg.base_node_name] = (counts[cfg.base_node_name] || 0) + 1;
+    });
+    return counts;
+  }, [tenantConfigs]);
+
   const [filterCategory, setFilterCategory] = useState('all');
   const [filterType, setFilterType] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
+
+  const filteredTenantConfigs = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return tenantConfigs.filter((cfg) => {
+      if (configBaseNodeFilter !== 'all' && cfg.base_node_name !== configBaseNodeFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return `${cfg.name} ${cfg.slug} ${cfg.base_node_name} ${cfg.description || ''}`
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [tenantConfigs, configBaseNodeFilter, searchQuery]);
+  const openCreateConfigDrawer = (baseNodeName?: string | null) => {
+    setConfigDrawerResourceId(null);
+    setConfigDrawerBaseNode(baseNodeName ?? null);
+    setConfigDrawerOpen(true);
+  };
+
+  const openEditConfigDrawer = (resourceId: string) => {
+    setConfigDrawerResourceId(resourceId);
+    setConfigDrawerBaseNode(null);
+    setConfigDrawerOpen(true);
+  };
+
   const [jsonExpandedState, setJsonExpandedState] = useState<Record<string, boolean>>({});
 
   // Category Edit State
@@ -1475,9 +1537,35 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
     <>
       <section className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <Box className="h-5 w-5 text-gray-400" />
-            <h2 className="text-xl font-semibold text-black">Nodes Catalog Registry</h2>
+          <div className="flex items-center gap-3 flex-wrap">
+            <div className="flex items-center gap-2">
+              <Box className="h-5 w-5 text-gray-400" />
+              <h2 className="text-xl font-semibold text-black">Nodes Catalog Registry</h2>
+            </div>
+            <div className="inline-flex rounded-lg border border-gray-200 bg-gray-50 p-0.5 text-xs">
+              <button
+                type="button"
+                onClick={() => setActiveTab('base')}
+                className={`rounded-md px-3 py-1 font-semibold transition-colors cursor-pointer ${
+                  activeTab === 'base'
+                    ? 'bg-white text-black shadow-sm'
+                    : 'text-gray-600 hover:text-black'
+                }`}
+              >
+                Base Nodes ({agents.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('configs')}
+                className={`rounded-md px-3 py-1 font-semibold transition-colors cursor-pointer ${
+                  activeTab === 'configs'
+                    ? 'bg-white text-black shadow-sm'
+                    : 'text-gray-600 hover:text-black'
+                }`}
+              >
+                Node Configs ({tenantConfigs.length})
+              </button>
+            </div>
           </div>
 
           {/* Filters */}
@@ -1503,48 +1591,83 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
               )}
             </div>
 
-            {/* Category Dropdown Filter */}
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-gray-500 uppercase">Category:</span>
-              <select
-                value={filterCategory}
-                onChange={(e) => setFilterCategory(e.target.value)}
-                className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-black focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm cursor-pointer"
-              >
-                <option value="all">All Categories</option>
-                {categories.map((cat, idx) => (
-                  <option
-                    key={`filter-cat-${cat.id ?? ''}-${cat.name ?? ''}-${idx}`}
-                    value={cat.id ? String(cat.id) : cat.name}
+            {/* Base-node filter when viewing Node Configs */}
+            {activeTab === 'configs' ? (
+              <>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold text-gray-500 uppercase">Base Node:</span>
+                  <select
+                    value={configBaseNodeFilter}
+                    onChange={(e) => setConfigBaseNodeFilter(e.target.value)}
+                    className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-black focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm cursor-pointer"
                   >
-                    {cat.label || cat.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+                    <option value="all">All Base Nodes</option>
+                    {Array.from(new Set(tenantConfigs.map((c) => c.base_node_name))).map((bn) => (
+                      <option key={`cfg-bn-${bn}`} value={bn}>
+                        {bn}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    openCreateConfigDrawer(
+                      configBaseNodeFilter !== 'all' ? configBaseNodeFilter : null,
+                    )
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Create Tier-1 Config
+                </button>
+              </>
+            ) : (
+              <>
+                {/* Category Dropdown Filter */}
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold text-gray-500 uppercase">Category:</span>
+                  <select
+                    value={filterCategory}
+                    onChange={(e) => setFilterCategory(e.target.value)}
+                    className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-black focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm cursor-pointer"
+                  >
+                    <option value="all">All Categories</option>
+                    {categories.map((cat, idx) => (
+                      <option
+                        key={`filter-cat-${cat.id ?? ''}-${cat.name ?? ''}-${idx}`}
+                        value={cat.id ? String(cat.id) : cat.name}
+                      >
+                        {cat.label || cat.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-            {/* Type Dropdown Filter */}
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-gray-500 uppercase">Type:</span>
-              <select
-                value={filterType}
-                onChange={(e) => setFilterType(e.target.value)}
-                className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-black focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm cursor-pointer"
-              >
-                <option value="all">All Types</option>
-                <option value="default">Default</option>
-                <option value="trigger">Trigger</option>
-                <option value="tool">Tool</option>
-                <option value="node">Node</option>
-                {nodeTypes
-                  .filter((t) => !['DEFAULT', 'TRIGGER', 'TOOL', 'NODE'].includes(t))
-                  .map((t) => (
-                    <option key={`filter-type-${t}`} value={t.toLowerCase()}>
-                      {t}
-                    </option>
-                  ))}
-              </select>
-            </div>
+                {/* Type Dropdown Filter */}
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold text-gray-500 uppercase">Type:</span>
+                  <select
+                    value={filterType}
+                    onChange={(e) => setFilterType(e.target.value)}
+                    className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-black focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm cursor-pointer"
+                  >
+                    <option value="all">All Types</option>
+                    <option value="default">Default</option>
+                    <option value="trigger">Trigger</option>
+                    <option value="tool">Tool</option>
+                    <option value="node">Node</option>
+                    {nodeTypes
+                      .filter((t) => !['DEFAULT', 'TRIGGER', 'TOOL', 'NODE'].includes(t))
+                      .map((t) => (
+                        <option key={`filter-type-${t}`} value={t.toLowerCase()}>
+                          {t}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+              </>
+            )}
 
             {/* ==============================================================
                 BLOCK COMMENT: DISABLED "+ ADD NEW NODE" BUTTON
@@ -1559,6 +1682,104 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
           </div>
         </div>
 
+        {activeTab === 'configs' ? (
+          <div className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
+            <table className="w-full text-left">
+              <thead className="bg-gray-50 border-b border-gray-200">
+                <tr>
+                  <th className="px-4 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                    Name / Slug
+                  </th>
+                  <th className="px-4 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                    Base Node
+                  </th>
+                  <th className="px-4 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                    Mode
+                  </th>
+                  <th className="px-4 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider text-center">
+                    Tools
+                  </th>
+                  <th className="px-4 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider text-center">
+                    Status
+                  </th>
+                  <th className="px-4 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider text-right">
+                    Actions
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {tenantConfigsQuery.isLoading ? (
+                  <tr>
+                    <td colSpan={6} className="px-4 py-8 text-center text-xs text-gray-500">
+                      Loading Node Configs...
+                    </td>
+                  </tr>
+                ) : filteredTenantConfigs.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="px-4 py-8 text-center text-sm text-gray-500">
+                      No Tier-1 Node Configs found. Use &quot;+ Create Tier-1 Config&quot; or the
+                      &quot;+&quot; icon on any Base Node row.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredTenantConfigs.map((cfg) => (
+                    <tr key={cfg.id} className="hover:bg-gray-50/70 transition-colors">
+                      <td className="px-4 py-3">
+                        <div className="flex flex-col text-xs">
+                          <span className="font-bold text-black">{cfg.name}</span>
+                          <span className="font-mono text-gray-500">{cfg.slug}</span>
+                          {cfg.description && (
+                            <span className="text-gray-600 line-clamp-1 mt-0.5">
+                              {cfg.description}
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 text-xs font-mono text-gray-700">
+                        {cfg.base_node_name}
+                      </td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                            cfg.resource_mode === 'RUNNABLE'
+                              ? 'bg-green-50 text-green-700 border border-green-200'
+                              : 'bg-gray-100 text-gray-700 border border-gray-200'
+                          }`}
+                        >
+                          {cfg.resource_mode}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-center text-xs text-gray-700">
+                        {cfg.child_tool_count ?? 0}
+                      </td>
+                      <td className="px-4 py-3 text-center">
+                        <span
+                          className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                            cfg.is_enabled
+                              ? 'bg-green-50 text-green-700'
+                              : 'bg-gray-100 text-gray-500'
+                          }`}
+                        >
+                          {cfg.is_enabled ? 'Enabled' : 'Disabled'}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <button
+                          type="button"
+                          onClick={() => openEditConfigDrawer(cfg.id)}
+                          className="p-1 rounded text-primary hover:bg-blue-50 cursor-pointer"
+                          title="Edit Tier-1 Config"
+                        >
+                          <Edit2 className="h-4 w-4" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        ) : (
         <div className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
           <table className="w-full text-left">
             <thead className="bg-gray-50 border-b border-gray-200">
@@ -1634,6 +1855,20 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                             <span className="font-bold text-black">
                               {agent.label || agent.name}
                             </span>
+                            {(configCountByBaseNode[agent.name] ?? 0) > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setConfigBaseNodeFilter(agent.name);
+                                  setActiveTab('configs');
+                                }}
+                                className="inline-flex items-center rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700 border border-blue-200 hover:bg-blue-100 cursor-pointer"
+                                title={`View ${configCountByBaseNode[agent.name]} Tier-1 config(s) for ${agent.name}`}
+                              >
+                                {configCountByBaseNode[agent.name]}{' '}
+                                {configCountByBaseNode[agent.name] === 1 ? 'config' : 'configs'}
+                              </button>
+                            )}
                             {isProtectedNode(agent) && (
                               <span
                                 className="inline-flex items-center gap-1 rounded-full bg-surface-container px-2 py-0.5 text-[10px] font-semibold text-on-surface-variant border border-outline-variant"
@@ -1797,6 +2032,23 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
                     <td className="px-4 py-3 text-right min-w-[100px]">
                       <div className="flex items-center justify-end gap-2">
                         <button
+                          type="button"
+                          onClick={() => {
+                            if (agent.is_enabled === false) return;
+                            openCreateConfigDrawer(agent.name);
+                          }}
+                          disabled={agent.is_enabled === false}
+                          className={`p-1 rounded transition-colors ${
+                            agent.is_enabled === false
+                              ? 'text-gray-300 cursor-not-allowed'
+                              : 'text-primary hover:bg-primary/5 cursor-pointer'
+                          }`}
+                          title="Create Tier-1 Config from this Base Node"
+                          aria-label={`Create Tier-1 Config for ${agent.label || agent.name}`}
+                        >
+                          <Plus className="h-4 w-4" />
+                        </button>
+                        <button
                           onClick={() => {
                             if (agent.is_enabled === false) return;
                             setTestingAgent({ ...agent });
@@ -1870,7 +2122,23 @@ export default function NodesTab({ userRole, customerId }: NodesTabProps) {
             </tbody>
           </table>
         </div>
+        )}
       </section>
+
+      <StudioResourceDrawer
+        open={configDrawerOpen}
+        onClose={() => {
+          setConfigDrawerOpen(false);
+          setConfigDrawerResourceId(null);
+          setConfigDrawerBaseNode(null);
+          queryClient.invalidateQueries({ queryKey: [...studioQueries.all(), 'resources'] });
+        }}
+        resourceId={configDrawerResourceId}
+        initialBaseNodeName={configDrawerBaseNode}
+        baseTools={studioBaseTools}
+        categories={studioCategories}
+        customerId={customerId ? String(customerId) : null}
+      />
 
       {/* Edit Agent/Node Modal */}
       {editingAgent && (

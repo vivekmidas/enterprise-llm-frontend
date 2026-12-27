@@ -451,10 +451,71 @@ function AgentBuilderContent() {
         // Better centering (adjust based on your CustomNode size)
         const nodePosition = { x: position.x - 80, y: position.y - 40 };
 
-        normalizeAgent(agentData.name)
-          .then((fullAgent) => {
+        const resolveDroppedNode = async () => {
+          if (agentData.tool_id) {
+            const toolDetail = await api.getStudioV2Tool(String(agentData.tool_id));
+            const baseAgent = toolDetail.base_node_name
+              ? await normalizeAgent(toolDetail.base_node_name).catch(() => null)
+              : null;
+            return {
+              ...(baseAgent || {}),
+              id: `v2tool_${toolDetail.id}`,
+              name: toolDetail.slug,
+              label: toolDetail.name,
+              description: toolDetail.description || baseAgent?.description || '',
+              node_type: 'TOOL',
+              is_configured_tool: true,
+              tool_id: toolDetail.id,
+              parent_resource_id: toolDetail.parent_resource_id,
+              base_node_name: toolDetail.base_node_name || baseAgent?.name,
+              pinned_version_number: toolDetail.active_version_number,
+              version: String(toolDetail.active_version_number),
+              hitl_policy: toolDetail.hitl_policy,
+              risk_level: toolDetail.risk_level,
+              category: toolDetail.category_id || baseAgent?.category || 'tools',
+              icon: 'Wrench',
+              input_contract:
+                toolDetail.active_version?.exposed_input_schema || baseAgent?.input_contract,
+              output_contract:
+                toolDetail.active_version?.output_schema || baseAgent?.output_contract,
+              user_properties: baseAgent?.user_properties || {},
+              system_properties: baseAgent?.system_properties || {},
+            };
+          }
+
+          if (agentData.resource_id) {
+            const resDetail = await api.getStudioResource(String(agentData.resource_id));
+            const baseAgent = resDetail.base_node_name
+              ? await normalizeAgent(resDetail.base_node_name).catch(() => null)
+              : null;
+            return {
+              ...(baseAgent || {}),
+              id: `res_${resDetail.id}`,
+              name: resDetail.slug,
+              label: resDetail.name,
+              description: resDetail.description || baseAgent?.description || '',
+              node_type: 'TOOL',
+              is_configured_tool: true,
+              resource_id: resDetail.id,
+              node_config_id: resDetail.id,
+              base_node_name: resDetail.base_node_name,
+              resource_mode: resDetail.resource_mode,
+              category: resDetail.category_id || baseAgent?.category || 'tools',
+              icon: 'Plug',
+              input_contract: resDetail.manifest_input_contract || baseAgent?.input_contract,
+              output_contract: resDetail.manifest_output_contract || baseAgent?.output_contract,
+              user_properties: baseAgent?.user_properties || {},
+              system_properties: baseAgent?.system_properties || {},
+            };
+          }
+
+          return normalizeAgent(agentData.name);
+        };
+
+        resolveDroppedNode()
+          .then((fullAgent: any) => {
             const newNode: Node<WorkflowNodeData> = {
-              id: `${fullAgent.name.replace(/[^a-zA-Z0-9]/g, '_')}_${Date.now()}`,
+              id: `${String(fullAgent.name || 'node').replace(/[^a-zA-Z0-9]/g, '_')}_${Date.now()}`,
               type: 'custom',
               position: nodePosition,
               data: {
@@ -474,8 +535,8 @@ function AgentBuilderContent() {
             setStatus(`Added ${fullAgent.label || fullAgent.name}`);
           })
           .catch((err) => {
-            console.error('normalizeAgent failed:', err);
-            setStatus(`Failed to load agent details: ${err.message}`);
+            console.error('resolveDroppedNode failed:', err);
+            setStatus(`Failed to load node details: ${err.message}`);
           });
       } catch (err) {
         console.error('Drop parsing error:', err);

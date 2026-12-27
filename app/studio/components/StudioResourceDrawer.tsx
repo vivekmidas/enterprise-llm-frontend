@@ -19,6 +19,7 @@ interface StudioResourceDrawerProps {
   onClose: () => void;
   resourceId?: string | null;
   initialBaseNodeName?: string | null;
+  initialResourceMode?: TenantResourceMode;
   baseTools: StudioBaseToolSummary[];
   categories: StudioCategoryOption[];
   customerId?: string | null;
@@ -103,6 +104,7 @@ export default function StudioResourceDrawer({
   onClose,
   resourceId,
   initialBaseNodeName,
+  initialResourceMode = 'BASE_ONLY',
   baseTools,
   categories,
   customerId,
@@ -167,10 +169,10 @@ export default function StudioResourceDrawer({
       setSlugEdited(false);
       setDescription('');
       setCategoryId(categories[0]?.id || '');
-      setResourceMode('BASE_ONLY');
+      setResourceMode(initialResourceMode);
       setSysProps([]);
     }
-  }, [open, isEdit, initialBaseNodeName, baseTools, categories]);
+  }, [open, isEdit, initialBaseNodeName, initialResourceMode, baseTools, categories]);
 
   // Sync system_properties dynamically whenever selected Platform Base Node changes (create mode)
   useEffect(() => {
