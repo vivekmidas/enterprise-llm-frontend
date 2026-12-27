@@ -524,15 +524,33 @@ function AgentBuilderContent() {
   );
 
   const validateAgent = useCallback(() => {
+    const unconnectedTriggers = nodes.filter(
+      (n) =>
+        String(n.data?.node_type || '').toUpperCase() === 'TRIGGER' &&
+        !edges.some((e) => e.source === n.id),
+    );
+    if (unconnectedTriggers.length > 0) {
+      const labels = unconnectedTriggers
+        .map((n) => `"${n.data?.label || n.data?.name || n.id}"`)
+        .join(', ');
+      return `Unconnected trigger node(s): ${labels}. Connect each trigger to a downstream node before saving.`;
+    }
+
     const { error } = buildExecutionSequence(nodes, edges);
     return error;
   }, [edges, nodes]);
 
   const onValidate = useCallback(() => {
     const validationError = validateAgent();
-    setStatus(validationError || 'Agent is valid.');
-    return !validationError;
-  }, [validateAgent]);
+    if (validationError) {
+      setStatus(validationError);
+      showSnackbar(validationError, 'error');
+      return false;
+    }
+    setStatus('Agent is valid.');
+    showSnackbar('Workflow is valid.', 'success');
+    return true;
+  }, [validateAgent, showSnackbar]);
 
   /** Saves the current graph to the backend API */
   const onSave = useCallback(async () => {
@@ -1399,7 +1417,7 @@ function AgentBuilderContent() {
           message={snackbar.message}
           severity={snackbar.severity}
           autoHideDuration={5000}
-          position="bottom-right"
+          position="top-center"
           onClose={() => setSnackbar((prev) => ({ ...prev, open: false }))}
         />
       </div>
