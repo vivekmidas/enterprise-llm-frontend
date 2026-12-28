@@ -3010,6 +3010,43 @@ export const api = {
     return handleResponse(res, 'Failed to update tenant assignments');
   },
 
+  getMcpConnectionDetails: async (
+    customerId?: string | null,
+    signal?: AbortSignal,
+  ): Promise<{
+    endpoint_url: string;
+    endpoint_path: string;
+    transport: string;
+    method: string;
+    protocol_version: string;
+    server_info: { name: string; version: string };
+    tenant_id: string | null;
+    auth: {
+      type: string;
+      header: string;
+      api_key_note: string;
+      permission_required: string;
+    };
+    tools_count: number;
+    tools: Array<{ name: string; description?: string; inputSchema?: Record<string, unknown> }>;
+    resources_count: number;
+    resources: Array<{ uri: string; name?: string; description?: string; mimeType?: string }>;
+    snippets: {
+      mcp_json: string;
+      curl_tools_list: string;
+    };
+  }> => {
+    const sp = new URLSearchParams();
+    if (customerId && customerId !== 'all') sp.set('customer_id', customerId);
+    const qs = sp.toString();
+    const res = await fetch(`${BACKEND_URL}/api/mcp/details${qs ? `?${qs}` : ''}`, {
+      credentials: 'include',
+      headers: getHeaders(),
+      signal,
+    });
+    return handleResponse(res, 'Failed to load MCP connection details');
+  },
+
   getMcpRuntimeLimits: async (
     customerId?: string | null,
     signal?: AbortSignal,

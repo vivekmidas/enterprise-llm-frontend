@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, BookOpen, KeyRound, Plug, Plus, Server, Wrench } from 'lucide-react';
+import { ArrowRight, BookOpen, Check, ChevronDown, ChevronUp, Copy, KeyRound, Plug, Plus, Server, Wrench } from 'lucide-react';
 import { api } from '@/lib/api';
 import { studioQueries } from '@/lib/queries';
 import { useStudio } from '../context/StudioContext';
@@ -36,9 +36,26 @@ export default function StudioMcpPage() {
   const [toolsDrawerCustomerId, setToolsDrawerCustomerId] = useState<string | null>(null);
   const [rowStages, setRowStages] = useState<Record<string, { label: string; stages: McpStageResult[] }>>({});
   const [actionError, setActionError] = useState<string | null>(null);
+  const [showMcpDetails, setShowMcpDetails] = useState(false);
+  const [copiedMcpKey, setCopiedMcpKey] = useState<string | null>(null);
 
   const toolsQuery = useQuery(studioQueries.v2Tools({ customerId: selectedCustomerId }));
   const resourcesQuery = useQuery(studioQueries.contextResources({ customerId: selectedCustomerId }));
+  const mcpDetailsQuery = useQuery({
+    queryKey: [...studioQueries.all(), 'mcp-connection-details', selectedCustomerId ?? 'self'] as const,
+    queryFn: ({ signal }) => api.getMcpConnectionDetails(selectedCustomerId, signal),
+    staleTime: 30_000,
+  });
+
+  const handleCopyMcp = async (key: string, value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedMcpKey(key);
+      setTimeout(() => setCopiedMcpKey((prev) => (prev === key ? null : prev)), 1800);
+    } catch {
+      // Clipboard blocked in non-HTTPS contexts
+    }
+  };
   const mcpServersQuery = useQuery(
     studioQueries.mcpServers({ scope: scopeFilter, customerId: selectedCustomerId }),
   );
@@ -238,24 +255,109 @@ export default function StudioMcpPage() {
         )}
       </div>
 
-      <div className="rounded-card border border-outline-variant/50 bg-surface-container-low p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div className="space-y-0.5">
-          <div className="font-semibold text-foreground">Gateway Streamable HTTP Endpoint</div>
-          <div className="font-mono text-muted-foreground">
-            POST /api/mcp · Protocol 2025-06-18 · Auth: Bearer &lt;JWT | gw_live_ API Key&gt;
+      <div className="rounded-card border border-outline-variant/50 bg-surface-container-low p-4 space-y-3 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-0.5 min-w-0">
+            <div className="font-semibold text-foreground">Gateway Streamable HTTP Endpoint</div>
+            <div className="font-mono text-muted-foreground break-all">
+              POST {mcpDetailsQuery.data?.endpoint_url || '/api/mcp'} · Protocol{' '}
+              {mcpDetailsQuery.data?.protocol_version || '2025-06-18'} · Auth: Bearer &lt;JWT | gw_live_ API Key&gt;
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="px-2.5 py-1 rounded-field border border-outline-variant/60 bg-surface-container font-mono">
+              external ({externalServers.length})
+            </span>
+            <span className="px-2.5 py-1 rounded-field border border-outline-variant/60 bg-surface-container font-mono">
+              tools/* ({mcpDetailsQuery.data?.tools_count ?? exposedToolsCount})
+            </span>
+            <span className="px-2.5 py-1 rounded-field border border-outline-variant/60 bg-surface-container font-mono">
+              resources/* ({mcpDetailsQuery.data?.resources_count ?? exposedResourcesCount})
+            </span>
+            {mcpDetailsQuery.data && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => handleCopyMcp('url', mcpDetailsQuery.data.endpoint_url)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-field border border-outline-variant/60 bg-surface-container text-foreground font-semibold hover:bg-surface-container-high cursor-pointer"
+                >
+                  {copiedMcpKey === 'url' ? <Check className="h-3.5 w-3.5 text-success" /> : <Copy className="h-3.5 w-3.5" />}
+                  {copiedMcpKey === 'url' ? 'Copied' : 'Copy URL'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowMcpDetails((v) => !v)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-field border border-outline-variant/60 bg-surface-container text-foreground font-semibold hover:bg-surface-container-high cursor-pointer"
+                >
+                  {showMcpDetails ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                  {showMcpDetails ? 'Hide details' : 'Connection details'}
+                </button>
+              </>
+            )}
           </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <span className="px-2.5 py-1 rounded-field border border-outline-variant/60 bg-surface-container font-mono">
-            external ({externalServers.length})
-          </span>
-          <span className="px-2.5 py-1 rounded-field border border-outline-variant/60 bg-surface-container font-mono">
-            tools/* ({exposedToolsCount})
-          </span>
-          <span className="px-2.5 py-1 rounded-field border border-outline-variant/60 bg-surface-container font-mono">
-            resources/* ({exposedResourcesCount})
-          </span>
-        </div>
+
+        {showMcpDetails && mcpDetailsQuery.data && (
+          <div className="pt-3 border-t border-outline-variant/40 space-y-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-foreground">MCP Client Config (JSON)</span>
+                  <button
+                    type="button"
+                    onClick={() => handleCopyMcp('json', mcpDetailsQuery.data.snippets.mcp_json)}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-field border border-outline-variant/60 bg-surface-container hover:bg-surface-container-high cursor-pointer"
+                  >
+                    {copiedMcpKey === 'json' ? <Check className="h-3 w-3 text-success" /> : <Copy className="h-3 w-3" />}
+                    {copiedMcpKey === 'json' ? 'Copied' : 'Copy'}
+                  </button>
+                </div>
+                <pre className="p-2.5 rounded-field bg-surface-container border border-outline-variant/50 overflow-x-auto font-mono text-[11px] leading-relaxed">
+                  {mcpDetailsQuery.data.snippets.mcp_json}
+                </pre>
+              </div>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-foreground">Verify with curl (`tools/list`)</span>
+                  <button
+                    type="button"
+                    onClick={() => handleCopyMcp('curl', mcpDetailsQuery.data.snippets.curl_tools_list)}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-field border border-outline-variant/60 bg-surface-container hover:bg-surface-container-high cursor-pointer"
+                  >
+                    {copiedMcpKey === 'curl' ? <Check className="h-3 w-3 text-success" /> : <Copy className="h-3 w-3" />}
+                    {copiedMcpKey === 'curl' ? 'Copied' : 'Copy'}
+                  </button>
+                </div>
+                <pre className="p-2.5 rounded-field bg-surface-container border border-outline-variant/50 overflow-x-auto font-mono text-[11px] leading-relaxed">
+                  {mcpDetailsQuery.data.snippets.curl_tools_list}
+                </pre>
+              </div>
+            </div>
+
+            <div className="text-muted-foreground">
+              {mcpDetailsQuery.data.auth.api_key_note} Tenant scope is derived automatically from the Bearer token.
+            </div>
+
+            {mcpDetailsQuery.data.tools.length > 0 && (
+              <div className="space-y-1">
+                <div className="font-semibold text-foreground">
+                  Exposed Tools ({mcpDetailsQuery.data.tools.length})
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {mcpDetailsQuery.data.tools.map((t) => (
+                    <span
+                      key={t.name}
+                      title={t.description || t.name}
+                      className="px-2 py-0.5 rounded-field bg-surface-container border border-outline-variant/60 font-mono text-[11px]"
+                    >
+                      {t.name}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       <StudioMcpRuntimeLimitsCard
