@@ -6,27 +6,52 @@ import {
   getDefaultRedirectForPermissions,
 } from '@/lib/config/route_permissions';
 
+const BACKEND_URL = (process.env.NEXT_PUBLIC_BACKEND_URL || 'http://127.0.0.1:8000').replace(
+  /\/+$/,
+  '',
+);
+
+interface VerifiedUser {
+  id?: string | number;
+  role?: string;
+  permissions?: string[];
+  domain_id?: string;
+  default_route?: string;
+}
+
 /**
- * Parses JWT payload at Edge Middleware runtime without native crypto dependencies.
+ * Authoritatively verifies the session token cookie via backend GET /auth/me
+ * (validates signature, expiry, server-side jti revocation, and active status).
+ * Returns null if invalid, expired, revoked, or backend verification fails.
  */
-function parseJwtPayload(token: string) {
+async function verifyTokenWithBackend(token: string): Promise<VerifiedUser | null> {
   try {
-    const base64Url = token.split('.')[1];
-    if (!base64Url) return null;
-    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-    const jsonPayload = decodeURIComponent(
-      atob(base64)
-        .split('')
-        .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
-        .join(''),
-    );
-    return JSON.parse(jsonPayload);
-  } catch (e) {
+    const res = await fetch(`${BACKEND_URL}/auth/me`, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Cookie: `token=${token}`,
+      },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as VerifiedUser;
+    return data && data.id ? data : null;
+  } catch {
     return null;
   }
 }
 
-export function proxy(request: NextRequest) {
+function clearAndRedirectOrNext(request: NextRequest, isPublicPath: boolean): NextResponse {
+  const res = isPublicPath
+    ? NextResponse.next()
+    : NextResponse.redirect(new URL('/login', request.url));
+  res.cookies.delete('token');
+  return res;
+}
+
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const publicPaths = ['/login', '/signup', '/'];
   const isPublicPath = publicPaths.includes(pathname);
@@ -40,19 +65,16 @@ export function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // Extract JWT claims at Edge runtime
-  const payload = parseJwtPayload(token);
-  if (!payload) {
-    if (!isPublicPath) {
-      return NextResponse.redirect(new URL('/login', request.url));
-    }
-    return NextResponse.next();
+  // Verify token authoritatively with backend /auth/me (fail closed & clear stale cookie).
+  const user = await verifyTokenWithBackend(token);
+  if (!user) {
+    return clearAndRedirectOrNext(request, isPublicPath);
   }
 
-  const userPermissions: string[] = payload?.permissions || [];
-  const userRole: string = payload?.role || '';
-  const domainId: string | undefined = payload?.domain_id;
-  const defaultRoute: string | undefined = payload?.default_route;
+  const userPermissions: string[] = user.permissions || [];
+  const userRole: string = user.role || '';
+  const domainId: string | undefined = user.domain_id;
+  const defaultRoute: string | undefined = user.default_route;
 
   // Case 2: Authenticated User Accessing Auth Pages (/login, /signup)
   if (isPublicPath && pathname !== '/') {
@@ -90,8 +112,7 @@ export function proxy(request: NextRequest) {
 
     if (!isAuthorized) {
       const fallbackRoute =
-        getDefaultRedirectForPermissions(userPermissions, userRole, domainId, defaultRoute) ||
-        '/';
+        getDefaultRedirectForPermissions(userPermissions, userRole, domainId, defaultRoute) || '/';
 
       if (fallbackRoute && fallbackRoute !== pathname) {
         return NextResponse.redirect(new URL(fallbackRoute, request.url));

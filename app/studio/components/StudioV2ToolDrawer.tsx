@@ -113,7 +113,7 @@ export default function StudioV2ToolDrawer({
       setSlug('');
       setSlugEdited(false);
       setDescription('');
-      setCategoryId(categories[0]?.id || '');
+      setCategoryId('');
       setRiskLevel('READ_ONLY');
       setHitlPolicy('OPTIONAL');
       setIsMcpExposed(false);
@@ -183,7 +183,7 @@ export default function StudioV2ToolDrawer({
     setSlug(d.slug);
     setSlugEdited(true);
     setDescription(d.description || '');
-    setCategoryId(d.category_id || '');
+    setCategoryId(d.category_inherited ? '' : d.category_id || '');
     setRiskLevel(d.risk_level);
     setHitlPolicy(d.hitl_policy);
     setIsMcpExposed(Boolean(d.is_mcp_exposed));
@@ -476,7 +476,11 @@ export default function StudioV2ToolDrawer({
               value={categoryId}
               onChange={setCategoryId}
               categories={categories}
-              emptyOptionLabel="Inherit from Resource"
+              emptyOptionLabel={
+                parentResource?.category_label
+                  ? `Inherit from Resource (${parentResource.category_label})`
+                  : 'Inherit from Resource'
+              }
               canCreate={isAdmin}
             />
             <div className="space-y-1">
