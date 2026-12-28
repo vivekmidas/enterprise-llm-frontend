@@ -33,6 +33,7 @@ import StudioResourceDrawer from '@/app/studio/components/StudioResourceDrawer';
 import { formatIdentifierToTitleCase } from '@/lib/utils';
 import { NodePropertyDefinition, PropertyValue, resolveSchemaEntryValue } from './component-categoriees';
 import JsonSchemaGeneratorModal from './JsonSchemaGeneratorModal';
+import ScheduleGeneratorModal from './ScheduleGeneratorModal';
 import ChoiceCheckboxList, { toSelectedList } from './ChoiceCheckboxList';
 import {
   buildNodeScopedPath,
@@ -1457,6 +1458,7 @@ export default function PropertiesPanel({
   const [selectedProvider, setSelectedProvider] = useState<string>('');
   const [viewMode, setViewMode] = useState<'config' | 'contract'>('config');
   const [isGeneratorModalOpen, setIsGeneratorModalOpen] = useState(false);
+  const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false);
   const [tier1DrawerResourceId, setTier1DrawerResourceId] = useState<string | null>(null);
   const canEditTier1 = userRole === 'system_admin' || userRole === 'tenant_admin';
   const tier1MetaQuery = useQuery({
@@ -1500,9 +1502,16 @@ export default function PropertiesPanel({
     setFetchedPropertySchema(null);
   }, [selectedNode?.id]);
 
-  // Close the modal with Escape unless the nested JSON schema generator is open
+  // Close the modal with Escape unless a nested generator modal is open
   useEffect(() => {
-    if (isMinimized || (!selectedNode && !selectedEdge) || isGeneratorModalOpen) return;
+    if (
+      isMinimized ||
+      (!selectedNode && !selectedEdge) ||
+      isGeneratorModalOpen ||
+      isScheduleModalOpen
+    ) {
+      return;
+    }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         if (onToggleMinimize) {
@@ -1514,7 +1523,15 @@ export default function PropertiesPanel({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isMinimized, selectedNode, selectedEdge, isGeneratorModalOpen, onToggleMinimize, onClose]);
+  }, [
+    isMinimized,
+    selectedNode,
+    selectedEdge,
+    isGeneratorModalOpen,
+    isScheduleModalOpen,
+    onToggleMinimize,
+    onClose,
+  ]);
 
   useEffect(() => {
     if (!selectedNode) return;
@@ -4584,20 +4601,36 @@ export default function PropertiesPanel({
                               key.toLowerCase().includes('prompt') ||
                               key.toLowerCase().includes('query'));
 
+                          const isScheduleCronField =
+                            key === 'cron_expression' && contractNodeName === 'scheduler_agent';
+
                           return (
                             <div key={key} className="space-y-1.5">
-                              <label
-                                className="flex items-center gap-1.5 text-[10px] font-bold text-slate-455 uppercase tracking-widest cursor-help"
-                                title={fieldSchema?.description}
-                              >
-                                <span>{label}</span>
-                                <InfoTooltip text={fieldSchema?.description} />
-                                {fieldSchema?.optional_in_workflow && (
-                                  <span className="text-[9px] font-medium normal-case tracking-normal text-slate-400">
-                                    (optional — blank uses Admin default)
-                                  </span>
+                              <div className="flex items-center justify-between gap-2">
+                                <label
+                                  className="flex items-center gap-1.5 text-[10px] font-bold text-slate-455 uppercase tracking-widest cursor-help"
+                                  title={fieldSchema?.description}
+                                >
+                                  <span>{label}</span>
+                                  <InfoTooltip text={fieldSchema?.description} />
+                                  {fieldSchema?.optional_in_workflow && (
+                                    <span className="text-[9px] font-medium normal-case tracking-normal text-slate-400">
+                                      (optional — blank uses Admin default)
+                                    </span>
+                                  )}
+                                </label>
+                                {isScheduleCronField && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setIsScheduleModalOpen(true)}
+                                    data-testid="open-schedule-generator"
+                                    className="inline-flex items-center gap-1 rounded-chip border border-primary/25 bg-primary-container/60 px-2.5 py-0.5 text-[10px] font-semibold text-on-primary-container transition-colors hover:bg-primary-container cursor-pointer"
+                                  >
+                                    <Sparkles className="h-3 w-3" aria-hidden="true" />
+                                    Generate
+                                  </button>
                                 )}
-                              </label>
+                              </div>
                               {isMultiline ? (
                                 <textarea
                                   value={displayStr}
@@ -4924,6 +4957,12 @@ export default function PropertiesPanel({
               ? `Define Input Contract for ${(selectedNode?.data as any)?.label || 'Node'}`
               : `Define Output Contract for ${(selectedNode?.data as any)?.label || 'Node'}`
           }
+        />
+        <ScheduleGeneratorModal
+          open={isScheduleModalOpen}
+          onClose={() => setIsScheduleModalOpen(false)}
+          timezone={String(properties?.timezone || systemProperties?.timezone || 'UTC')}
+          onApply={(updates) => handleMultiplePropertiesChange(updates)}
         />
         <StudioResourceDrawer
           open={Boolean(tier1DrawerResourceId)}
