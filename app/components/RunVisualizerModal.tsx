@@ -445,7 +445,12 @@ function buildAgentTraceGraph(payload: AgentTraceModalPayload): {
   };
   if (prevNodeId) pushEdge(prevNodeId, outId);
 
-  return { nodes, edges, nodeMap, defaultNodeId: defaultNodeId || inputId };
+  return {
+    nodes,
+    edges,
+    nodeMap,
+    defaultNodeId: defaultNodeId || (events.length === 0 ? outId : inputId),
+  };
 }
 
 const nodeTypes = {
@@ -629,9 +634,22 @@ interface RunVisualizerModalProps {
   onClose: () => void;
 }
 
-function storedTraceToAgentPayload(trace: any): AgentTraceModalPayload | null {
+function storedTraceToAgentPayload(trace: any, isAgentAsset = false): AgentTraceModalPayload | null {
   const executed = Array.isArray(trace?.agents_executed) ? trace.agents_executed : [];
-  if (executed.length === 0) return null;
+  const rawFinal = trace?.final_response;
+  const formattedFinal =
+    typeof rawFinal === 'string'
+      ? rawFinal
+      : rawFinal != null && typeof rawFinal === 'object'
+        ? JSON.stringify(rawFinal, null, 2)
+        : undefined;
+  const hasFinalResponse = Boolean(formattedFinal && formattedFinal.trim().length > 0);
+  const isStudioSource =
+    trace?.source === 'studio_runner' || trace?.source === 'studio_test';
+  // Studio agents can answer directly with zero tool calls (`agents_executed: []`).
+  if (executed.length === 0 && !isAgentAsset && !isStudioSource && !hasFinalResponse) {
+    return null;
+  }
 
   const events: AgentTraceEvent[] = executed.map((item: any, idx: number) => {
     const rawStatus = String(item?.metadata?.step_status || item?.status || 'OK').toUpperCase();
@@ -674,7 +692,7 @@ function storedTraceToAgentPayload(trace: any): AgentTraceModalPayload | null {
         : trace?.final_response
           ? 'Agent execution'
           : '',
-    final_answer: typeof trace?.final_response === 'string' ? trace.final_response : undefined,
+    final_answer: formattedFinal,
     total_latency_ms: typeof trace?.latency_ms === 'number' ? trace.latency_ms : undefined,
     trace_mode: trace?.source === 'studio_test' ? 'test' : 'prod_on',
     events,
@@ -712,14 +730,22 @@ export default function RunVisualizerModal({
   });
 
   const trace = traceQuery.data ?? initialTrace;
-  const rawWorkflowNodes = workflowQuery.data?.nodes || workflowQuery.data?.nodes_structure || [];
+  const rawWorkflowNodes = Array.isArray(workflowQuery.data?.nodes)
+    ? workflowQuery.data.nodes
+    : Array.isArray(workflowQuery.data?.nodes_structure)
+      ? workflowQuery.data.nodes_structure
+      : [];
+  const isAgentAsset = workflowQuery.data?.asset_type === 'agent';
   // No-graph Studio Agents store execution steps in `trace.agents_executed` with empty workflow nodes.
   const syntheticAgentTrace = useMemo(
     () =>
-      !hasExplicitAgentTrace && rawWorkflowNodes.length === 0 && !workflowQuery.isPending
-        ? storedTraceToAgentPayload(trace)
+      !hasExplicitAgentTrace &&
+      rawWorkflowNodes.length === 0 &&
+      !workflowQuery.isPending &&
+      !workflowQuery.isError
+        ? storedTraceToAgentPayload(trace, isAgentAsset)
         : null,
-    [hasExplicitAgentTrace, rawWorkflowNodes.length, workflowQuery.isPending, trace],
+    [hasExplicitAgentTrace, rawWorkflowNodes.length, workflowQuery.isPending, workflowQuery.isError, trace, isAgentAsset],
   );
   const effectiveAgentTrace = agentTrace ?? syntheticAgentTrace;
   const isAgentMode = Boolean(effectiveAgentTrace);
@@ -756,7 +782,11 @@ export default function RunVisualizerModal({
     const workflowData = workflowQuery.data;
     if (!workflowData) return;
 
-    const rawNodes = workflowData.nodes || workflowData.nodes_structure || [];
+    const rawNodes = Array.isArray(workflowData.nodes)
+      ? workflowData.nodes
+      : Array.isArray(workflowData.nodes_structure)
+        ? workflowData.nodes_structure
+        : [];
     const mappedNodes = rawNodes.map((n: any) => {
       const { status, output, error: nodeError } = getNodeExecution(trace, n.id);
       return {
