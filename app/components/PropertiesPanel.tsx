@@ -40,6 +40,87 @@ import {
   type UpstreamAncestorNode,
 } from '../workflow-builder/utils/upstreamAncestors';
 
+/** Accessible hover/focus tooltip popover using fixed viewport positioning (no overflow clipping). */
+const InfoTooltip = ({ text }: { text?: string }) => {
+  const [open, setOpen] = useState(false);
+  const [coords, setCoords] = useState<{ top: number; left: number; flipUp: boolean } | null>(null);
+  const triggerRef = useRef<HTMLSpanElement | null>(null);
+  const tooltipId = React.useId();
+
+  const updateCoords = () => {
+    const el = triggerRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const width = 240;
+    const left = Math.max(12, Math.min(rect.left, window.innerWidth - width - 12));
+    const flipUp = rect.bottom + 120 > window.innerHeight && rect.top > 120;
+    setCoords({
+      top: flipUp ? rect.top - 6 : rect.bottom + 6,
+      left,
+      flipUp,
+    });
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    const onScrollOrResize = () => updateCoords();
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('scroll', onScrollOrResize, true);
+    window.addEventListener('resize', onScrollOrResize);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('scroll', onScrollOrResize, true);
+      window.removeEventListener('resize', onScrollOrResize);
+    };
+  }, [open]);
+
+  if (!text) return null;
+  const show = () => {
+    updateCoords();
+    setOpen(true);
+  };
+  const hide = () => setOpen(false);
+
+  return (
+    <span
+      className="relative inline-flex items-center shrink-0"
+      onMouseEnter={show}
+      onMouseLeave={hide}
+      onClick={(e) => e.stopPropagation()}
+    >
+      <span
+        ref={triggerRef}
+        tabIndex={0}
+        aria-describedby={open ? tooltipId : undefined}
+        onFocus={show}
+        onBlur={hide}
+        className="inline-flex items-center justify-center w-4 h-4 text-[12px] text-blue-600 font-bold bg-blue-50 border border-blue-200 rounded-full leading-none shadow-sm cursor-help focus:outline-none focus:ring-2 focus:ring-primary/30"
+      >
+        i
+      </span>
+      {open && coords && (
+        <span
+          id={tooltipId}
+          role="tooltip"
+          style={{
+            position: 'fixed',
+            top: coords.top,
+            left: coords.left,
+            width: 240,
+            transform: coords.flipUp ? 'translateY(-100%)' : undefined,
+          }}
+          className="z-[9999] max-w-[calc(100vw-24px)] rounded-lg bg-slate-900 text-slate-50 px-2.5 py-2 text-[11px] font-normal normal-case tracking-normal leading-snug shadow-lg whitespace-normal break-words"
+        >
+          {text}
+        </span>
+      )}
+    </span>
+  );
+};
+
 /* Robust choice options parser supporting arrays, objects, comma-separated strings, and nested schemas */
 const parseChoiceOptions = (rawOptions: any): string[] => {
   if (!rawOptions) return [];
@@ -296,11 +377,7 @@ const PathPropertyField = ({
         title={field.description}
       >
         {field.label}
-        {field.description && (
-          <span className="text-[9px] text-blue-500 font-bold bg-blue-50 border border-blue-100 px-1.5 py-0.5 rounded-full leading-none shadow-sm">
-            i
-          </span>
-        )}
+        <InfoTooltip text={field.description} />
       </label>
 
       {/* Hidden native file input */}
@@ -445,11 +522,7 @@ const JsonObjectPropertyField = ({
           title={description}
         >
           {label}
-          {description && (
-            <span className="text-[9px] text-blue-500 font-bold bg-blue-50 border border-blue-100 px-1.5 py-0.5 rounded-full leading-none shadow-sm">
-              i
-            </span>
-          )}
+          <InfoTooltip text={description} />
         </label>
         <span className="text-[9px] font-mono px-1.5 py-0.5 bg-slate-100 text-slate-500 rounded border border-slate-200">
           {isArrayField ? 'JSON Array' : 'JSON Object'}
@@ -716,11 +789,7 @@ const SourcePropertyField = ({
           title={field.description}
         >
           {field.label}
-          {field.description && (
-            <span className="text-[9px] text-blue-500 font-bold bg-blue-50 border border-blue-100 px-1.5 py-0.5 rounded-full leading-none shadow-sm">
-              i
-            </span>
-          )}
+          <InfoTooltip text={field.description} />
         </label>
         {loading && <span className="text-[10px] text-blue-500 animate-pulse">Loading...</span>}
         {error && (
@@ -2274,11 +2343,7 @@ export default function PropertiesPanel({
           >
             <span className="font-medium flex items-center gap-1.5">
               {field.label}
-              {field.description && (
-                <span className="text-[9px] text-blue-500 font-bold bg-blue-50 border border-blue-100 px-1.5 py-0.5 rounded-full leading-none shadow-sm">
-                  i
-                </span>
-              )}
+              <InfoTooltip text={field.description} />
             </span>
             <input
               type="checkbox"
@@ -2468,11 +2533,7 @@ export default function PropertiesPanel({
               title={field.description}
             >
               {field.label}
-              {field.description && (
-                <span className="text-[9px] text-blue-500 font-bold bg-blue-50 border border-blue-100 px-1.5 py-0.5 rounded-full leading-none shadow-sm">
-                  i
-                </span>
-              )}
+              <InfoTooltip text={field.description} />
             </label>
             <ChoiceCheckboxList
               disabled={isDisabled}
@@ -2492,11 +2553,7 @@ export default function PropertiesPanel({
             title={field.description}
           >
             {field.label}
-            {field.description && (
-              <span className="text-[9px] text-blue-500 font-bold bg-blue-50 border border-blue-100 px-1.5 py-0.5 rounded-full leading-none shadow-sm">
-                i
-              </span>
-            )}
+            <InfoTooltip text={field.description} />
           </label>
           <select
             disabled={false}
@@ -2541,11 +2598,7 @@ export default function PropertiesPanel({
             title={field.description}
           >
             {field.label}
-            {field.description && (
-              <span className="text-[9px] text-blue-500 font-bold bg-blue-50 border border-blue-100 px-1.5 py-0.5 rounded-full leading-none shadow-sm">
-                i
-              </span>
-            )}
+            <InfoTooltip text={field.description} />
           </label>
           <textarea
             disabled={isDisabled}
@@ -2568,11 +2621,7 @@ export default function PropertiesPanel({
           title={field.description}
         >
           {field.label}
-          {field.description && (
-            <span className="text-[9px] text-blue-500 font-bold bg-blue-50 border border-blue-100 px-1.5 py-0.5 rounded-full leading-none shadow-sm">
-              i
-            </span>
-          )}
+          <InfoTooltip text={field.description} />
         </label>
         <input
           type={fieldType === 'password' ? 'password' : fieldType === 'number' ? 'number' : 'text'}
@@ -4034,11 +4083,7 @@ export default function PropertiesPanel({
                                     title={fieldSchema?.description}
                                   >
                                     {label}
-                                    {fieldSchema?.description && (
-                                      <span className="text-[9px] text-blue-500 font-bold bg-blue-50 border border-blue-100 px-1.5 py-0.5 rounded-full leading-none shadow-sm">
-                                        i
-                                      </span>
-                                    )}
+                                    <InfoTooltip text={fieldSchema?.description} />
                                   </label>
                                   <button
                                     type="button"
@@ -4390,11 +4435,7 @@ export default function PropertiesPanel({
                                     title={fieldSchema?.description}
                                   >
                                     {label}
-                                    {fieldSchema?.description && (
-                                      <span className="text-[9px] text-blue-500 font-bold bg-blue-50 border border-blue-100 px-1.5 py-0.5 rounded-full leading-none shadow-sm">
-                                        i
-                                      </span>
-                                    )}
+                                    <InfoTooltip text={fieldSchema?.description} />
                                   </label>
                                   <ChoiceCheckboxList
                                     disabled={false}
@@ -4413,11 +4454,7 @@ export default function PropertiesPanel({
                                   title={fieldSchema?.description}
                                 >
                                   {label}
-                                  {fieldSchema?.description && (
-                                    <span className="text-[9px] text-blue-500 font-bold bg-blue-50 border border-blue-100 px-1.5 py-0.5 rounded-full leading-none shadow-sm">
-                                      i
-                                    </span>
-                                  )}
+                                  <InfoTooltip text={fieldSchema?.description} />
                                 </label>
                                 <select
                                   value={selectedVal}
@@ -4450,15 +4487,7 @@ export default function PropertiesPanel({
                               >
                                 <span className="font-semibold text-slate-655 flex items-center gap-1.5">
                                   {label}
-                                  {fieldSchema?.description && (
-                                    <span
-                                      title={fieldSchema.description}
-                                      aria-label={fieldSchema.description}
-                                      className="text-[9px] text-blue-500 font-bold bg-blue-50 border border-blue-100 px-1.5 py-0.5 rounded-full leading-none shadow-sm cursor-help"
-                                    >
-                                      i
-                                    </span>
-                                  )}
+                                  <InfoTooltip text={fieldSchema?.description} />
                                 </span>
                                 <input
                                   type="checkbox"
@@ -4562,15 +4591,7 @@ export default function PropertiesPanel({
                                 title={fieldSchema?.description}
                               >
                                 <span>{label}</span>
-                                {fieldSchema?.description && (
-                                  <span
-                                    title={fieldSchema.description}
-                                    aria-label={fieldSchema.description}
-                                    className="text-[9px] text-blue-500 font-bold bg-blue-50 border border-blue-100 px-1.5 py-0.5 rounded-full leading-none shadow-sm"
-                                  >
-                                    i
-                                  </span>
-                                )}
+                                <InfoTooltip text={fieldSchema?.description} />
                                 {fieldSchema?.optional_in_workflow && (
                                   <span className="text-[9px] font-medium normal-case tracking-normal text-slate-400">
                                     (optional — blank uses Admin default)
