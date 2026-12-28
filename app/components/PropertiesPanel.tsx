@@ -4448,7 +4448,18 @@ export default function PropertiesPanel({
                                 className="flex items-center justify-between gap-3 rounded-xl border border-border bg-slate-50/30 px-3.5 py-2.5 text-xs text-slate-700 cursor-pointer shadow-sm hover:border-outline transition-all hover:bg-slate-50"
                                 title={fieldSchema?.description}
                               >
-                                <span className="font-semibold text-slate-655">{label}</span>
+                                <span className="font-semibold text-slate-655 flex items-center gap-1.5">
+                                  {label}
+                                  {fieldSchema?.description && (
+                                    <span
+                                      title={fieldSchema.description}
+                                      aria-label={fieldSchema.description}
+                                      className="text-[9px] text-blue-500 font-bold bg-blue-50 border border-blue-100 px-1.5 py-0.5 rounded-full leading-none shadow-sm cursor-help"
+                                    >
+                                      i
+                                    </span>
+                                  )}
+                                </span>
                                 <input
                                   type="checkbox"
                                   checked={Boolean(value)}
@@ -4475,10 +4486,19 @@ export default function PropertiesPanel({
                               <div key={key} className="space-y-1.5">
                                 <div className="flex items-center justify-between">
                                   <label
-                                    className="block text-[10px] font-bold text-slate-455 uppercase tracking-widest"
+                                    className="flex items-center gap-1.5 text-[10px] font-bold text-slate-455 uppercase tracking-widest cursor-help"
                                     title={fieldSchema?.description}
                                   >
                                     {label}
+                                    {fieldSchema?.description && (
+                                      <span
+                                        title={fieldSchema.description}
+                                        aria-label={fieldSchema.description}
+                                        className="text-[9px] text-blue-500 font-bold bg-blue-50 border border-blue-100 px-1.5 py-0.5 rounded-full leading-none shadow-sm"
+                                      >
+                                        i
+                                      </span>
+                                    )}
                                   </label>
                                   {isProfileReadOnly && (
                                     <span className="text-[9px] font-semibold uppercase tracking-wider text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded">
@@ -4538,10 +4558,19 @@ export default function PropertiesPanel({
                           return (
                             <div key={key} className="space-y-1.5">
                               <label
-                                className="flex items-center gap-1.5 text-[10px] font-bold text-slate-455 uppercase tracking-widest"
+                                className="flex items-center gap-1.5 text-[10px] font-bold text-slate-455 uppercase tracking-widest cursor-help"
                                 title={fieldSchema?.description}
                               >
                                 <span>{label}</span>
+                                {fieldSchema?.description && (
+                                  <span
+                                    title={fieldSchema.description}
+                                    aria-label={fieldSchema.description}
+                                    className="text-[9px] text-blue-500 font-bold bg-blue-50 border border-blue-100 px-1.5 py-0.5 rounded-full leading-none shadow-sm"
+                                  >
+                                    i
+                                  </span>
+                                )}
                                 {fieldSchema?.optional_in_workflow && (
                                   <span className="text-[9px] font-medium normal-case tracking-normal text-slate-400">
                                     (optional — blank uses Admin default)
