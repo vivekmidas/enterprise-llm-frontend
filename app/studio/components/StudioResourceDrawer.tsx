@@ -122,6 +122,7 @@ export default function StudioResourceDrawer({
   const [slugEdited, setSlugEdited] = useState(false);
   const [description, setDescription] = useState('');
   const [categoryId, setCategoryId] = useState('');
+  const [categoryEdited, setCategoryEdited] = useState(false);
   const [resourceMode, setResourceMode] = useState<TenantResourceMode>('BASE_ONLY');
   const [sysProps, setSysProps] = useState<
     Array<{ key: string; value: string; label?: string; description?: string; isSecret?: boolean; isFromManifest?: boolean }>
@@ -148,6 +149,18 @@ export default function StudioResourceDrawer({
     return baseTools.filter((b) => (b.category || '') === nodeCategoryFilter);
   }, [isEdit, nodeCategoryFilter, baseTools]);
 
+  const matchBaseCategoryId = (baseNode?: StudioBaseToolSummary) => {
+    const raw = (baseNode?.category || '').trim();
+    if (!raw) return '';
+    if (categories.some((c) => c.id === raw)) return raw;
+    const lower = raw.toLowerCase();
+    return (
+      categories.find(
+        (c) => (c.group || '').trim().toLowerCase() === lower || c.label.trim().toLowerCase() === lower,
+      )?.id || ''
+    );
+  };
+
   const handleNodeCategoryChange = (nextCategory: string) => {
     setNodeCategoryFilter(nextCategory);
     if (isEdit) return;
@@ -156,7 +169,11 @@ export default function StudioResourceDrawer({
         ? baseTools
         : baseTools.filter((b) => (b.category || '') === nextCategory);
     if (!nextFiltered.some((b) => b.name === baseNodeName)) {
-      setBaseNodeName(nextFiltered[0]?.name || '');
+      const nextBase = nextFiltered[0];
+      setBaseNodeName(nextBase?.name || '');
+      if (!categoryEdited) {
+        setCategoryId(matchBaseCategoryId(nextBase));
+      }
     }
   };
 
@@ -172,14 +189,15 @@ export default function StudioResourceDrawer({
       initializedCreateRef.current = true;
       const initialBase = initialBaseNodeName
         ? baseTools.find((b) => b.name === initialBaseNodeName)
-        : undefined;
+        : baseTools[0];
       setNodeCategoryFilter(initialBase?.category || 'all');
-      setBaseNodeName(initialBaseNodeName || baseTools[0]?.name || '');
+      setBaseNodeName(initialBase?.name || '');
       setName('');
       setSlug('');
       setSlugEdited(false);
       setDescription('');
-      setCategoryId(categories[0]?.id || '');
+      setCategoryEdited(false);
+      setCategoryId(matchBaseCategoryId(initialBase));
       setResourceMode(initialResourceMode);
       setSysProps([]);
     }
@@ -410,7 +428,13 @@ export default function StudioResourceDrawer({
                   id="resource-base-node"
                   value={baseNodeName}
                   disabled={isEdit}
-                  onChange={(e) => setBaseNodeName(e.target.value)}
+                  onChange={(e) => {
+                    const nextName = e.target.value;
+                    setBaseNodeName(nextName);
+                    if (!isEdit && !categoryEdited) {
+                      setCategoryId(matchBaseCategoryId(baseTools.find((b) => b.name === nextName)));
+                    }
+                  }}
                   className="w-full rounded-field border border-border bg-background px-3 py-2 text-xs text-foreground disabled:opacity-60"
                 >
                   {filteredBaseTools.length === 0 ? (
@@ -463,7 +487,10 @@ export default function StudioResourceDrawer({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <StudioCategorySelect
               value={categoryId}
-              onChange={setCategoryId}
+              onChange={(val) => {
+                setCategoryEdited(true);
+                setCategoryId(val);
+              }}
               categories={categories}
               emptyOptionLabel="Uncategorized"
               canCreate={true}

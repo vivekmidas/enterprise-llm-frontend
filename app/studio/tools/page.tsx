@@ -939,7 +939,14 @@ export default function StudioToolsPage() {
                               <div className="flex items-start gap-2.5">
                                 {renderToolAvatar(tool)}
                                 <div className="min-w-0">
-                                  <div className="font-bold text-foreground">{tool.label}</div>
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <span className="font-bold text-foreground">{tool.label}</span>
+                                    {tool.version && (
+                                      <span className="rounded bg-secondary px-1.5 py-0.5 font-mono text-xs font-semibold text-secondary-foreground">
+                                        v{tool.version.replace(/^v/i, '')}
+                                      </span>
+                                    )}
+                                  </div>
                                   <div className="text-xs font-mono text-muted-foreground">
                                     {tool.name}
                                   </div>
@@ -1032,9 +1039,16 @@ export default function StudioToolsPage() {
                           <div className="flex items-start gap-2.5 min-w-0">
                             {renderToolAvatar(tool)}
                             <div className="min-w-0">
-                              <h3 className="text-sm font-bold text-foreground truncate">
-                                {tool.label}
-                              </h3>
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <h3 className="text-sm font-bold text-foreground truncate">
+                                  {tool.label}
+                                </h3>
+                                {tool.version && (
+                                  <span className="shrink-0 rounded bg-secondary px-1.5 py-0.5 font-mono text-xs font-semibold text-secondary-foreground">
+                                    v{tool.version.replace(/^v/i, '')}
+                                  </span>
+                                )}
+                              </div>
                               <p className="text-xs font-mono text-muted-foreground truncate">
                                 {tool.name}
                               </p>
