@@ -737,23 +737,23 @@ export default function RunVisualizerModal({
       : [];
   const isAgentAsset = workflowQuery.data?.asset_type === 'agent';
   // No-graph Studio Agents store execution steps in `trace.agents_executed` with empty workflow nodes.
+  // Also fall back to recorded steps when the workflow definition cannot be loaded.
   const syntheticAgentTrace = useMemo(
     () =>
       !hasExplicitAgentTrace &&
       rawWorkflowNodes.length === 0 &&
-      !workflowQuery.isPending &&
-      !workflowQuery.isError
+      !workflowQuery.isPending
         ? storedTraceToAgentPayload(trace, isAgentAsset)
         : null,
-    [hasExplicitAgentTrace, rawWorkflowNodes.length, workflowQuery.isPending, workflowQuery.isError, trace, isAgentAsset],
+    [hasExplicitAgentTrace, rawWorkflowNodes.length, workflowQuery.isPending, trace, isAgentAsset],
   );
   const effectiveAgentTrace = agentTrace ?? syntheticAgentTrace;
   const isAgentMode = Boolean(effectiveAgentTrace);
   const loading = !hasExplicitAgentTrace && workflowQuery.isPending;
-  const error =
-    !hasExplicitAgentTrace && !syntheticAgentTrace && workflowQuery.isError
-      ? workflowQuery.error?.message || 'Failed to initialize execution visualizer'
-      : null;
+  const hasNoData =
+    !loading &&
+    !isAgentMode &&
+    (workflowQuery.isError || rawWorkflowNodes.length === 0);
 
   // Build synthetic sequential graph when opened in no-graph Agent Trace mode
   useEffect(() => {
@@ -971,11 +971,10 @@ export default function RunVisualizerModal({
                 Loading execution graph...
               </span>
             </div>
-          ) : error ? (
-            <div className="flex flex-col items-center justify-center w-full h-full gap-3 p-6 text-center">
-              <AlertCircle className="h-12 w-12 text-rose-500" />
-              <h3 className="text-lg font-bold text-gray-900">Visualizer Error</h3>
-              <p className="text-sm text-gray-500 max-w-md">{error}</p>
+          ) : hasNoData ? (
+            <div className="flex flex-col items-center justify-center w-full h-full gap-2 p-6 text-center">
+              <Activity className="h-10 w-10 text-muted-foreground/50" aria-hidden="true" />
+              <p className="text-sm font-medium text-muted-foreground">No data to show</p>
             </div>
           ) : (
             <div className="flex w-full h-full relative">
