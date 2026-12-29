@@ -44,6 +44,7 @@ export default function UserHomePage() {
 
   const agents = agentsData?.items ?? [];
   const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null);
+  const [sessionIdsByAgent, setSessionIdsByAgent] = useState<Record<string, string>>({});
   const [prompt, setPrompt] = useState('');
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [connectingServerId, setConnectingServerId] = useState<string | null>(null);
@@ -53,6 +54,7 @@ export default function UserHomePage() {
     severity: SnackbarSeverity;
   }>({ open: false, message: '', severity: 'info' });
   const popupRef = useRef<Window | null>(null);
+  const messagesContainerRef = useRef<HTMLDivElement | null>(null);
 
   const selectedAgent = useMemo(
     () => agents.find((a) => a.id === selectedAgentId) ?? agents[0] ?? null,
@@ -137,8 +139,14 @@ export default function UserHomePage() {
 
   const invokeMutation = useMutation({
     mutationFn: ({ agentId, message }: { agentId: string; message: string }) =>
-      api.invokeStudioAgent(agentId, { message }),
+      api.invokeStudioAgent(agentId, {
+        message,
+        session_id: sessionIdsByAgent[agentId],
+      }),
     onSuccess: (res, vars) => {
+      if (res.session_id) {
+        setSessionIdsByAgent((prev) => ({ ...prev, [vars.agentId]: res.session_id! }));
+      }
       const agent = agents.find((a) => a.id === vars.agentId);
       const answer =
         res.final_answer?.trim() ||
@@ -169,6 +177,13 @@ export default function UserHomePage() {
       ]);
     },
   });
+
+  // Keep the latest message visible inside the bounded execution panel.
+  useEffect(() => {
+    const el = messagesContainerRef.current;
+    if (!el || (turns.length === 0 && !invokeMutation.isPending)) return;
+    el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+  }, [turns, invokeMutation.isPending]);
 
   const handleLogout = async () => {
     try {
@@ -240,7 +255,10 @@ export default function UserHomePage() {
   };
 
   return (
-    <main id="main-content" className="min-h-[calc(100vh-4rem)] bg-background text-foreground">
+    <main
+      id="main-content"
+      className="min-h-[calc(100dvh-4rem)] lg:h-[calc(100dvh-4rem)] lg:overflow-hidden flex flex-col bg-background text-foreground"
+    >
       <Snackbar
         open={snackbar.open}
         message={snackbar.message}
@@ -249,8 +267,8 @@ export default function UserHomePage() {
         onClose={() => setSnackbar((prev) => ({ ...prev, open: false }))}
       />
 
-      <div className="mx-auto max-w-6xl px-6 py-8 space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="mx-auto w-full max-w-6xl px-6 py-8 flex-1 min-h-0 flex flex-col gap-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 shrink-0">
           <div>
             <h1 className="type-headline-small flex items-center gap-2">
               <Sparkles className="h-6 w-6 text-primary" aria-hidden="true" />
@@ -267,9 +285,12 @@ export default function UserHomePage() {
           </Button>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)] gap-6 flex-1 min-h-0 items-stretch">
           {/* Left column: Available agents, per-user OAuth status & recent runs */}
-          <section className="lg:col-span-5 space-y-3" aria-label="Available agents">
+          <section
+            className="lg:col-span-5 min-h-0 lg:overflow-y-auto space-y-3 lg:pr-1"
+            aria-label="Available agents"
+          >
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
                 Available Agents ({agents.length})
@@ -448,9 +469,9 @@ export default function UserHomePage() {
           </section>
 
           {/* Right column: Simple prompt runner */}
-          <section className="lg:col-span-7 flex flex-col" aria-label="Agent runner">
-            <Card className="p-5 flex flex-col min-h-[460px]">
-              <div className="pb-3 mb-4 border-b border-border flex items-center justify-between gap-2">
+          <section className="lg:col-span-7 flex flex-col min-h-0" aria-label="Agent runner">
+            <Card className="p-5 flex flex-col flex-1 min-h-[460px] max-h-[calc(100dvh-6rem)] lg:min-h-0 lg:max-h-none overflow-hidden">
+              <div className="pb-3 mb-4 border-b border-border flex items-center justify-between gap-2 shrink-0">
                 <div>
                   <h2 className="text-sm font-semibold">
                     {selectedAgent ? selectedAgent.name : 'Select an agent'}
@@ -464,7 +485,10 @@ export default function UserHomePage() {
                 )}
               </div>
 
-              <div className="flex-1 space-y-3 overflow-y-auto mb-4">
+              <div
+                ref={messagesContainerRef}
+                className="flex-1 min-h-0 space-y-3 overflow-y-auto mb-4 pr-1"
+              >
                 {turns.length === 0 && (
                   <div className="h-full flex flex-col items-center justify-center text-center py-12 text-muted-foreground">
                     <Link2 className="h-8 w-8 mb-2 opacity-60" aria-hidden="true" />
@@ -523,7 +547,7 @@ export default function UserHomePage() {
                 )}
               </div>
 
-              <form onSubmit={handleSubmit} className="flex items-center gap-2 pt-3 border-t border-border">
+              <form onSubmit={handleSubmit} className="flex items-center gap-2 pt-3 border-t border-border shrink-0">
                 <label htmlFor="home-agent-prompt" className="sr-only">
                   Ask an agent
                 </label>
