@@ -1041,6 +1041,189 @@ class CustomerSupportResolver(AgentNode):
         </div>
       </section>
 
+      {/* ── SECTION 7: BUILT-IN CAPABILITIES & PLATFORM COMPARISON ── */}
+      <section
+        id="comparison"
+        className="px-6 py-20 md:py-28 border-t border-outline-variant bg-surface-container-low"
+      >
+        <div className="max-w-6xl mx-auto">
+          {/* Header */}
+          <div className="text-center max-w-3xl mx-auto mb-14">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-container text-on-primary-container text-xs font-medium mb-4">
+              <Sparkles className="h-3.5 w-3.5" />
+              Why Teams Choose Enterprise LLM Gateway
+            </div>
+            <h2 className="text-headline-large md:text-display-small text-on-surface font-normal tracking-tight text-balance mb-4">
+              Built for production agents, not just prototypes
+            </h2>
+            <p className="text-on-surface-variant text-base md:text-lg leading-relaxed">
+              Combine deterministic orchestration, multi-provider tool calling, cited RAG, and
+              enterprise governance out of the box—without stitching five separate platforms
+              together.
+            </p>
+          </div>
+
+          {/* Built-In Today Pillars */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-16">
+            {[
+              {
+                icon: Bot,
+                title: 'Agents & MCP Hub',
+                accent: 'var(--primary)',
+                items: [
+                  'Multi-provider LLM agents with tool calling',
+                  'Unified MCP Hub with OAuth & auto-discovery',
+                  'Per-tool Agent vs. Gateway governance toggles',
+                ],
+              },
+              {
+                icon: FileText,
+                title: 'Knowledge & Extraction',
+                accent: 'var(--info)',
+                items: [
+                  'Hybrid RAG search with source citations',
+                  'Structured document extraction & chunking',
+                  'Engine-agnostic NLP & NER analysis',
+                ],
+              },
+              {
+                icon: Plug,
+                title: 'Connectors & Channels',
+                accent: 'var(--success)',
+                items: [
+                  'Gmail & Outlook mail readers',
+                  'Email, Webhook & structured Log alerts',
+                  'REST API requests, DB nodes & S3 watcher',
+                ],
+              },
+              {
+                icon: ShieldCheck,
+                title: 'Guardrails & Governance',
+                accent: 'var(--warning)',
+                items: [
+                  'PII, content & output guardrails',
+                  'Human-in-the-loop approval gates',
+                  'End-to-end tracing, cost audit & RBAC',
+                ],
+              },
+            ].map((pillar) => (
+              <div
+                key={pillar.title}
+                className="p-5 rounded-card border border-outline-variant bg-surface-container hover:border-primary/40 transition-colors duration-300"
+              >
+                <div
+                  className="h-9 w-9 rounded-field flex items-center justify-center mb-4"
+                  style={{
+                    backgroundColor: `color-mix(in srgb, ${pillar.accent} 12%, transparent)`,
+                    color: pillar.accent,
+                  }}
+                >
+                  <pillar.icon className="h-4.5 w-4.5" />
+                </div>
+                <h3 className="text-title-medium font-semibold text-on-surface mb-3">
+                  {pillar.title}
+                </h3>
+                <ul className="space-y-2">
+                  {pillar.items.map((item) => (
+                    <li
+                      key={item}
+                      className="flex items-start gap-2 text-xs text-on-surface-variant leading-relaxed"
+                    >
+                      <CheckCircle2
+                        className="h-3.5 w-3.5 shrink-0 mt-0.5"
+                        style={{ color: pillar.accent }}
+                      />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+
+          {/* Capability-First Comparison Matrix */}
+          <div className="rounded-card border border-outline-variant bg-surface-container overflow-hidden shadow-sm">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse min-w-[640px]">
+                <thead>
+                  <tr className="border-b border-outline-variant bg-surface-container-high/60">
+                    <th className="py-4 px-6 text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
+                      Platform Type
+                    </th>
+                    <th className="py-4 px-6 text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
+                      Best For
+                    </th>
+                    <th className="py-4 px-6 text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
+                      Typical Gap We Solve
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-outline-variant">
+                  {[
+                    {
+                      type: 'Workflow Automators',
+                      bestFor: 'Deterministic backend integrations',
+                      gap: 'Enterprise multi-tenant governance, built-in RBAC & compliance guardrails',
+                      highlight: false,
+                    },
+                    {
+                      type: 'No-Code Connector Tools',
+                      bestFor: 'Fast, lightweight SaaS triggers',
+                      gap: 'Multi-step reasoning, cited RAG, HITL approval gates & predictable costs',
+                      highlight: false,
+                    },
+                    {
+                      type: 'RAG App Builders',
+                      bestFor: 'Chatbots & knowledge Q&A UIs',
+                      gap: 'Event-driven streaming, operational workflows & tenant policy enforcement',
+                      highlight: false,
+                    },
+                    {
+                      type: 'Python Flow Frameworks',
+                      bestFor: 'Custom code-first experimentation',
+                      gap: 'Out-of-the-box RBAC, approval gates, MCP federation & execution audit dashboards',
+                      highlight: false,
+                    },
+                    {
+                      type: 'Closed AIOps Suites',
+                      bestFor: 'Turnkey legacy ITSM ecosystems',
+                      gap: 'Open model/tool choice (MCP), custom workflows & lower vendor lock-in',
+                      highlight: false,
+                    },
+                    {
+                      type: 'Enterprise LLM Gateway',
+                      bestFor: 'Governed multi-tenant agentic ops',
+                      gap: 'Deterministic tools + LLM reasoning + cited RAG + MCP Hub + guardrails + MELT tracing',
+                      highlight: true,
+                    },
+                  ].map((row) => (
+                    <tr
+                      key={row.type}
+                      className={
+                        row.highlight
+                          ? 'bg-primary-container/35'
+                          : 'hover:bg-surface-container-high/40 transition-colors'
+                      }
+                    >
+                      <td className="py-4 px-6 text-sm font-semibold text-on-surface whitespace-nowrap">
+                        <div className="flex items-center gap-2">
+                          {row.highlight && (
+                            <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />
+                          )}
+                          <span className={row.highlight ? 'text-primary' : ''}>{row.type}</span>
+                        </div>
+                      </td>
+                      <td className="py-4 px-6 text-sm text-on-surface-variant">{row.bestFor}</td>
+                      <td className="py-4 px-6 text-sm text-on-surface">{row.gap}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* ── FINAL CTA ── */}
       <section className="px-6 py-20 md:py-28 border-t border-outline-variant bg-surface-container">
         <div className="max-w-4xl mx-auto text-center">
