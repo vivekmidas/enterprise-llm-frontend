@@ -55,26 +55,42 @@ export default function UserHomePage() {
   }>({ open: false, message: '', severity: 'info' });
   const popupRef = useRef<Window | null>(null);
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
+  const activeAgentIdRef = useRef<string | null>(null);
 
   const selectedAgent = useMemo(
     () => agents.find((a) => a.id === selectedAgentId) ?? agents[0] ?? null,
     [agents, selectedAgentId],
   );
 
+  useEffect(() => {
+    activeAgentIdRef.current = selectedAgent?.id ?? null;
+  }, [selectedAgent?.id]);
+
+  // Reset the right-hand runner pane whenever an agent card is clicked.
+  const handleSelectAgent = (agentId: string) => {
+    activeAgentIdRef.current = agentId;
+    setSelectedAgentId(agentId);
+    setTurns([]);
+    setPrompt('');
+  };
+
   // Refresh user's OAuth connection status when the OAuth popup finishes.
   useEffect(() => {
     const invalidate = () =>
       queryClient.invalidateQueries({ queryKey: [...studioQueries.all(), 'my-agents'] });
     const onMessage = (event: MessageEvent) => {
-      if (event?.data?.type === 'mcp_oauth_result') {
+      if (event.origin !== window.location.origin) return;
+      if (event.data?.type === 'MCP_OAUTH_CONNECTED' && typeof event.data?.serverId === 'string') {
+        const ok = event.data.status === 'connected';
+        popupRef.current = null;
         setConnectingServerId(null);
         invalidate();
         setSnackbar({
           open: true,
-          message: event.data.ok
+          message: ok
             ? event.data.message || 'Account connected successfully.'
             : event.data.message || 'OAuth authorization failed.',
-          severity: event.data.ok ? 'success' : 'error',
+          severity: ok ? 'success' : 'error',
         });
       }
     };
@@ -125,7 +141,7 @@ export default function UserHomePage() {
   const disconnectMutation = useMutation({
     mutationFn: (serverId: string) => api.disconnectMyMcpServerOAuth(serverId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: studioQueries.myAgents().queryKey });
+      queryClient.invalidateQueries({ queryKey: [...studioQueries.all(), 'my-agents'] });
       setSnackbar({ open: true, message: 'Account disconnected.', severity: 'info' });
     },
     onError: (err: any) => {
@@ -147,6 +163,9 @@ export default function UserHomePage() {
       if (res.session_id) {
         setSessionIdsByAgent((prev) => ({ ...prev, [vars.agentId]: res.session_id! }));
       }
+      // Refresh OAuth status and recent runs after execution regardless of current selection.
+      queryClient.invalidateQueries({ queryKey: [...studioQueries.all(), 'my-agents'] });
+      if (activeAgentIdRef.current !== vars.agentId) return;
       const agent = agents.find((a) => a.id === vars.agentId);
       const answer =
         res.final_answer?.trim() ||
@@ -161,10 +180,9 @@ export default function UserHomePage() {
           latencyMs: res.latency_ms,
         },
       ]);
-      // Refresh OAuth status and recent runs after execution.
-      queryClient.invalidateQueries({ queryKey: [...studioQueries.all(), 'my-agents'] });
     },
     onError: (err: any, vars) => {
+      if (activeAgentIdRef.current !== vars.agentId) return;
       const agent = agents.find((a) => a.id === vars.agentId);
       setTurns((prev) => [
         ...prev,
@@ -224,9 +242,11 @@ export default function UserHomePage() {
       return;
     }
 
+    const isSwitchingAgent = target.id !== selectedAgent?.id;
+    activeAgentIdRef.current = target.id;
     setSelectedAgentId(target.id);
     setTurns((prev) => [
-      ...prev,
+      ...(isSwitchingAgent ? [] : prev),
       { id: `u_${Date.now()}`, role: 'user', text: trimmed },
     ]);
     setPrompt('');
@@ -334,7 +354,7 @@ export default function UserHomePage() {
               return (
                 <Card
                   key={agent.id}
-                  onClick={() => setSelectedAgentId(agent.id)}
+                  onClick={() => handleSelectAgent(agent.id)}
                   className={`p-4 cursor-pointer transition-colors border ${
                     isSelected ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'
                   }`}
@@ -540,7 +560,7 @@ export default function UserHomePage() {
                   </div>
                 ))}
 
-                {invokeMutation.isPending && (
+                {invokeMutation.isPending && invokeMutation.variables?.agentId === selectedAgent?.id && (
                   <div className="rounded-xl px-4 py-3 text-sm bg-muted text-muted-foreground max-w-[70%]">
                     Running {selectedAgent?.name || 'agent'}…
                   </div>
