@@ -522,27 +522,30 @@ export default function StudioMcpPage() {
                             >
                               {effectiveLabel}
                             </Badge>
-                            <Badge
-                              variant={
-                                (srv.tenant_health_status || srv.health_status) === 'healthy'
-                                  ? 'success'
-                                  : (srv.tenant_health_status || srv.health_status) === 'error'
-                                    ? 'error'
-                                    : 'warning'
-                              }
-                              title={
-                                (srv.tenant_health_status || srv.health_status) === 'untested'
-                                  ? 'Not tested yet — click "Test Connection" to check health'
-                                  : srv.tenant_last_error ||
-                                    srv.last_error ||
-                                    (srv.tenant_last_synced_at || srv.last_synced_at
-                                      ? `Last synced: ${new Date(srv.tenant_last_synced_at || srv.last_synced_at || '').toLocaleString()}`
-                                      : 'Not synced yet')
-                              }
-                              className="capitalize"
-                            >
-                              Health: {srv.tenant_health_status || srv.health_status}
-                            </Badge>
+                            {/* Hide redundant Health badge when the primary badge already reports OAuth re-auth */}
+                            {effectiveLabel !== 'Needs OAuth Re-auth' && (
+                              <Badge
+                                variant={
+                                  (srv.tenant_health_status || srv.health_status) === 'healthy'
+                                    ? 'success'
+                                    : (srv.tenant_health_status || srv.health_status) === 'error'
+                                      ? 'error'
+                                      : 'warning'
+                                }
+                                title={
+                                  (srv.tenant_health_status || srv.health_status) === 'untested'
+                                    ? 'Not tested yet — click "Test Connection" to check health'
+                                    : srv.tenant_last_error ||
+                                      srv.last_error ||
+                                      (srv.tenant_last_synced_at || srv.last_synced_at
+                                        ? `Last synced: ${new Date(srv.tenant_last_synced_at || srv.last_synced_at || '').toLocaleString()}`
+                                        : 'Not synced yet')
+                                }
+                                className="capitalize"
+                              >
+                                Health: {(srv.tenant_health_status || srv.health_status).replace(/_/g, ' ')}
+                              </Badge>
+                            )}
                           </>
                         )}
                         {srv.auto_sync_enabled && (
