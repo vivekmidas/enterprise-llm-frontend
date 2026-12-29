@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, BACKEND_URL, getHeaders } from '@/lib/api';
 import { customerQueries } from '@/lib/queries';
+import { Badge } from '@/app/components/ui';
 import { IconMap, renderNodeIcon } from '@/lib/icons';
 import {
   RefreshCw,
@@ -936,13 +937,13 @@ export default function CustomersTab() {
                   ></span>
                   {selectedCustomer.name}
                   {isTenantProtected(selectedCustomer) && (
-                    <span
+                    <Badge
+                      variant="warning"
                       title="Tenant is protected"
                       data-testid="detail-protected-badge"
-                      className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700 border border-amber-200"
                     >
                       <Lock className="h-3 w-3" /> Protected
-                    </span>
+                    </Badge>
                   )}
                 </h3>
               </div>
@@ -1259,15 +1260,12 @@ export default function CustomersTab() {
                         <span className="block text-[10px] text-gray-400 uppercase font-bold tracking-wider">
                           Status
                         </span>
-                        <span
-                          className={`px-2.5 py-1 rounded text-xs font-bold uppercase inline-block mt-1 ${
-                            selectedCustomer.status === 'active'
-                              ? 'bg-success-container-50 text-green-700 border border-green-200'
-                              : 'bg-red-50 text-red-700 border border-red-200'
-                          }`}
+                        <Badge
+                          variant={selectedCustomer.status === 'active' ? 'success' : 'error'}
+                          className="mt-1 uppercase font-bold"
                         >
                           {selectedCustomer.status}
-                        </span>
+                        </Badge>
                       </div>
                     </div>
 
@@ -1316,13 +1314,13 @@ export default function CustomersTab() {
                       </span>
                       <div className="flex items-center gap-2">
                         {selectedCustomer.is_protected ? (
-                          <span className="inline-flex items-center gap-1.5 rounded-md bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-700 border border-amber-200">
+                          <Badge variant="warning" className="py-1 font-bold">
                             <Lock className="h-3.5 w-3.5" /> Protected (Locked)
-                          </span>
+                          </Badge>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700 border border-slate-200">
+                          <Badge variant="neutral" className="py-1 font-bold">
                             <Unlock className="h-3.5 w-3.5" /> Unprotected (Unlocked)
-                          </span>
+                          </Badge>
                         )}
                       </div>
                       <p className="text-xs text-gray-500">
@@ -1755,14 +1753,15 @@ export default function CustomersTab() {
                         ></span>
                         <span>{c.name}</span>
                         {locked && (
-                          <span
+                          <Badge
+                            variant="warning"
                             title="Tenant is protected"
                             aria-label="Protected tenant"
                             data-testid="tenant-protected-lock"
-                            className="inline-flex items-center gap-1 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 border border-amber-200"
+                            className="px-1.5"
                           >
                             <Lock className="h-3 w-3" />
-                          </span>
+                          </Badge>
                         )}
                       </td>
                       <td className="px-4 py-3 text-sm text-gray-600">

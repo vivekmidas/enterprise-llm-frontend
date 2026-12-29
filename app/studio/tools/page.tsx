@@ -23,6 +23,7 @@ import { api } from '@/lib/api';
 import { studioQueries } from '@/lib/queries';
 import { JsonTreeView } from '@/app/components/JsonTreeView';
 import { Tooltip } from '@/app/components/Tooltip';
+import { Badge } from '@/app/components/ui';
 import { getCategory, resolveThemeColor } from '@/app/components/component-categoriees';
 import type {
   StudioBaseToolSummary,
@@ -560,19 +561,11 @@ export default function StudioToolsPage() {
                         <span className="rounded bg-secondary px-2 py-0.5 font-mono text-xs text-secondary-foreground">
                           {r.base_node_label || r.base_node_name}
                         </span>
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-xs font-medium border ${
-                            r.resource_mode === 'RUNNABLE'
-                              ? 'border-success/40 text-success '
-                              : 'border-border text-muted-foreground'
-                          }`}
-                        >
+                        <Badge variant={r.resource_mode === 'RUNNABLE' ? 'success' : 'neutral'}>
                           {r.resource_mode === 'RUNNABLE' ? 'Runnable Tool' : 'Base Only (Parent)'}
-                        </span>
+                        </Badge>
                         {r.category_label && (
-                          <span className="rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">
-                            {r.category_label}
-                          </span>
+                          <Badge variant="neutral">{r.category_label}</Badge>
                         )}
                       </div>
                       <p className="text-xs text-muted-foreground">
@@ -697,19 +690,13 @@ export default function StudioToolsPage() {
                           v{t.active_version_number}
                         </span>
                         {t.is_mcp_exposed && (
-                          <span className="rounded-full border border-success/40 bg-success/10 px-2 py-0.5 text-xs font-medium text-success ">
-                            MCP Exposed
-                          </span>
+                          <Badge variant="success">MCP Exposed</Badge>
                         )}
                         {t.category_label && (
-                          <span className="rounded-full border border-border px-2 py-0.5 text-xs">
-                            {t.category_label}
-                          </span>
+                          <Badge variant="neutral">{t.category_label}</Badge>
                         )}
                         {t.hitl_policy === 'ADMIN_REQUIRED' && (
-                          <span className="rounded-full border border-warning/40 px-2 py-0.5 text-xs font-medium text-warning ">
-                            HITL Locked
-                          </span>
+                          <Badge variant="warning">HITL Locked</Badge>
                         )}
                         <span className="text-xs text-muted-foreground">
                           from{' '}
@@ -864,7 +851,7 @@ export default function StudioToolsPage() {
                       key={pill.id}
                       type="button"
                       onClick={() => setTaxonomy(pill.id)}
-                      className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                      className={`px-3 py-1 rounded-field text-xs font-semibold transition-colors shadow-xs cursor-pointer ${
                         taxonomy === pill.id
                           ? 'bg-primary text-primary-foreground'
                           : 'bg-card border border-border text-muted-foreground hover:bg-secondary'
