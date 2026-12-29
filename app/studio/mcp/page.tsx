@@ -503,11 +503,13 @@ export default function StudioMcpPage() {
                           </span>
                           <span
                             title={
-                              srv.tenant_last_error ||
-                              srv.last_error ||
-                              (srv.tenant_last_synced_at || srv.last_synced_at
-                                ? `Last synced: ${new Date(srv.tenant_last_synced_at || srv.last_synced_at || '').toLocaleString()}`
-                                : 'Not synced yet')
+                              (srv.tenant_health_status || srv.health_status) === 'untested'
+                                ? 'Not tested yet — click "Test Connection" to check health'
+                                : srv.tenant_last_error ||
+                                  srv.last_error ||
+                                  (srv.tenant_last_synced_at || srv.last_synced_at
+                                    ? `Last synced: ${new Date(srv.tenant_last_synced_at || srv.last_synced_at || '').toLocaleString()}`
+                                    : 'Not synced yet')
                             }
                             className={`px-1.5 py-0.5 rounded border text-xs font-medium capitalize ${
                               (srv.tenant_health_status || srv.health_status) === 'healthy'
@@ -527,7 +529,7 @@ export default function StudioMcpPage() {
                           srv.oauth_connection_status === 'connected' ? (
                             <button
                               type="button"
-                              disabled={disconnectOAuthMut.isPending}
+                              disabled={disconnectOAuthMut.isPending && disconnectOAuthMut.variables?.id === srv.id}
                               title="OAuth is connected — click to disconnect and purge stored tokens"
                               onClick={() => {
                                 if (confirm(`Disconnect OAuth for "${srv.name}"? Stored tokens will be purged immediately.`)) {
@@ -541,7 +543,7 @@ export default function StudioMcpPage() {
                           ) : (
                             <button
                               type="button"
-                              disabled={connectOAuthMut.isPending}
+                              disabled={connectOAuthMut.isPending && connectOAuthMut.variables?.id === srv.id}
                               title="Click to connect or re-authenticate OAuth"
                               onClick={() => connectOAuthMut.mutate(srv)}
                               className={`px-2.5 py-1 rounded border text-xs font-semibold cursor-pointer disabled:opacity-40 ${
@@ -674,35 +676,42 @@ export default function StudioMcpPage() {
                           type="button"
                           disabled={
                             sysGlobalView ||
-                            testServerConn.isPending ||
+                            (testServerConn.isPending && testServerConn.variables === srv.id) ||
                             (isGeneric && !isSystemAdmin && srv.disabled_globally)
                           }
                           title={sysGlobalView ? 'Select a tenant first to test connection' : undefined}
                           onClick={() => testServerConn.mutate(srv.id)}
                           className="px-2.5 py-1 rounded border border-outline-variant/800 hover:bg-surface-container-high text-xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                         >
-                          Test Connection
+                          {testServerConn.isPending && testServerConn.variables === srv.id
+                            ? 'Testing...'
+                            : 'Test Connection'}
                         </button>
                         <ArrowRight className="h-3.5 w-3.5 text-primary/80 shrink-0" aria-hidden="true" />
                         <button
                           type="button"
                           disabled={
                             sysGlobalView ||
-                            syncServerMut.isPending ||
+                            (syncServerMut.isPending && syncServerMut.variables === srv.id) ||
                             (isGeneric && !isSystemAdmin && srv.disabled_globally)
                           }
                           title={sysGlobalView ? 'Select a tenant first to sync tools' : undefined}
                           onClick={() => syncServerMut.mutate(srv.id)}
                           className="px-2.5 py-1 rounded border border-outline-variant/900 hover:bg-surface-container-high text-xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                         >
-                          Sync Tools
+                          {syncServerMut.isPending && syncServerMut.variables === srv.id
+                            ? 'Syncing...'
+                            : 'Sync Tools'}
                         </button>
                         <ArrowRight className="h-3.5 w-3.5 text-primary/80 shrink-0" aria-hidden="true" />
                         {isSystemAdmin && isGeneric ? (
                           <>
                             <button
                               type="button"
-                              disabled={toggleGlobalServer.isPending || srv.health_status === 'error'}
+                              disabled={
+                                (toggleGlobalServer.isPending && toggleGlobalServer.variables?.id === srv.id) ||
+                                srv.health_status === 'error'
+                              }
                               title={
                                 srv.health_status === 'error'
                                   ? 'Health check failed — run Test Connection and pass before enabling globally'
