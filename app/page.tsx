@@ -45,6 +45,8 @@ import {
   RotateCcw,
   Calendar,
   Key,
+  Compass,
+  Route,
 } from 'lucide-react';
 
 /* ─── Animated floating node for hero background ─── */
@@ -257,6 +259,158 @@ export default function LandingPage() {
             <StatCounter value="99.95%" label="Uptime SLA" />
             <div className="h-8 w-px bg-outline-variant hidden md:block" />
             <StatCounter value="100%" label="Self-Host or Cloud" />
+          </div>
+        </div>
+      </section>
+
+      {/* ── SERVICES OFFERED ── */}
+      <section
+        id="services"
+        aria-labelledby="services-heading"
+        className="px-6 py-20 md:py-28 border-t border-outline-variant bg-surface-container-low"
+      >
+        <div className="max-w-6xl mx-auto">
+          <div className="text-center max-w-3xl mx-auto mb-14">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-chip bg-primary/10 border border-primary/20 text-primary text-xs font-semibold uppercase tracking-wider mb-3">
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              Services Offered
+            </div>
+            <h2
+              id="services-heading"
+              className="text-headline-large md:text-display-small text-on-surface font-normal tracking-tight text-balance mb-4"
+            >
+              From first discovery to <span className="text-primary">managed agent operations</span>
+            </h2>
+            <p className="text-on-surface-variant text-base md:text-lg leading-relaxed">
+              Partner with our team across every stage of your adoption lifecycle — whether you are
+              exploring your first use case or running governed autonomous agents in production.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {[
+              {
+                step: '01',
+                icon: Compass,
+                title: 'Consulting',
+                tagline: 'Journey to the Agent Land',
+                accent: 'var(--primary)',
+                desc: 'Hands-on advisory to align stakeholders, uncover high-ROI workflows, and guide teams into agentic operations.',
+                points: [
+                  'AI readiness & maturity assessment',
+                  'High-value use-case discovery workshops',
+                  'Team enablement & change onboarding',
+                ],
+              },
+              {
+                step: '02',
+                icon: Route,
+                title: 'Strategy',
+                tagline: 'Path to Agentic AI',
+                accent: 'var(--info)',
+                desc: 'Practical architecture and governance blueprints to move safely from isolated pilots to enterprise-wide scale.',
+                points: [
+                  'Phased roadmap & target architecture',
+                  'Model, RAG & MCP ecosystem selection',
+                  'RBAC, safety & cost-control frameworks',
+                ],
+              },
+              {
+                step: '03',
+                icon: Code2,
+                title: 'Development',
+                tagline: 'Build Production Agents',
+                accent: 'var(--success)',
+                desc: 'Full-cycle engineering to design, integrate, test, and launch reliable multi-step agents inside your stack.',
+                points: [
+                  'Custom agents, tools & Python SDK nodes',
+                  'Enterprise connectors, OAuth & MCP hubs',
+                  'Cited RAG pipelines & approval gates',
+                ],
+              },
+              {
+                step: '04',
+                icon: ShieldCheck,
+                title: 'Management',
+                tagline: 'Operate & Govern at Scale',
+                accent: 'var(--warning)',
+                desc: 'Ongoing operations, monitoring, and optimization so your deployed agents stay accurate, secure, and cost-effective.',
+                points: [
+                  'Managed cloud or private VPC operations',
+                  '24/7 MELT tracing & incident response',
+                  'Guardrail tuning, evals & spend controls',
+                ],
+              },
+            ].map((service) => (
+              <div
+                key={service.title}
+                className="group flex flex-col p-6 rounded-card border border-outline-variant bg-surface-container hover:border-primary/40 hover:shadow-lg transition-all duration-300"
+              >
+                <div className="flex items-center justify-between mb-5">
+                  <div
+                    className="h-11 w-11 rounded-field flex items-center justify-center transition-transform duration-300 group-hover:scale-105"
+                    style={{
+                      backgroundColor: `color-mix(in srgb, ${service.accent} 12%, transparent)`,
+                      color: service.accent,
+                    }}
+                  >
+                    <service.icon className="h-5 w-5" aria-hidden="true" />
+                  </div>
+                  <span className="text-xs font-mono font-semibold text-on-surface-variant">
+                    {service.step}
+                  </span>
+                </div>
+
+                <h3 className="text-title-large font-semibold text-on-surface">{service.title}</h3>
+                <p
+                  className="text-xs font-semibold uppercase tracking-wider mt-1 mb-3"
+                  style={{ color: service.accent }}
+                >
+                  {service.tagline}
+                </p>
+                <p className="text-sm text-on-surface-variant leading-relaxed mb-5">
+                  {service.desc}
+                </p>
+
+                <ul className="space-y-2.5 mt-auto pt-4 border-t border-outline-variant/80">
+                  {service.points.map((point) => (
+                    <li
+                      key={point}
+                      className="flex items-start gap-2 text-xs text-on-surface-variant leading-relaxed"
+                    >
+                      <CheckCircle2
+                        className="h-3.5 w-3.5 shrink-0 mt-0.5"
+                        style={{ color: service.accent }}
+                        aria-hidden="true"
+                      />
+                      <span>{point}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-4 p-6 rounded-card border border-outline-variant bg-surface-container">
+            <div>
+              <h3 className="text-title-medium font-semibold text-on-surface">
+                Not sure where to start your agentic journey?
+              </h3>
+              <p className="text-sm text-on-surface-variant mt-0.5">
+                Start with a focused advisory sprint or engage our engineering team for full
+                end-to-end delivery.
+              </p>
+            </div>
+            <Link
+              href="/signup"
+              className="group shrink-0 inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground px-6 py-3 rounded-card text-sm font-bold transition-all duration-300 shadow-md shadow-primary/20 hover:shadow-primary/30"
+            >
+              Start a Conversation
+              <ArrowRight
+                className="h-4 w-4 transition-transform group-hover:translate-x-1"
+                aria-hidden="true"
+              />
+            </Link>
           </div>
         </div>
       </section>
