@@ -635,6 +635,14 @@ const SourcePropertyField = ({
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  const handleCopyText = (copyId: string, text: string) => {
+    if (!text) return;
+    navigator.clipboard?.writeText(text).catch(() => {});
+    setCopiedKey(copyId);
+    setTimeout(() => setCopiedKey((prev) => (prev === copyId ? null : prev)), 1500);
+  };
 
   const effectiveSourceUrl = field.source || '';
 
@@ -762,13 +770,22 @@ const SourcePropertyField = ({
     onResolvedItemChange(resolvedProfileParams);
   }, [isLlmProfileSource, selectValue, resolvedData]);
 
+  const rawSelectedObj =
+    selectedItem && typeof selectedItem === 'object' && !Array.isArray(selectedItem)
+      ? (selectedItem as Record<string, any>)
+      : null;
+  const hasToolDetails =
+    Array.isArray(rawSelectedObj?.attached_tools_detail) &&
+    rawSelectedObj.attached_tools_detail.length > 0;
+
   const displayKeyValuePairs =
     resolvedProfileParams && Object.keys(resolvedProfileParams).length > 0
       ? Object.entries(resolvedProfileParams)
-      : selectedItem && typeof selectedItem === 'object' && !Array.isArray(selectedItem)
-        ? Object.entries(selectedItem).filter(
-            ([k]) =>
-              ![
+      : rawSelectedObj
+        ? Object.entries(rawSelectedObj).filter(([k]) => {
+            const lower = k.toLowerCase();
+            if (
+              [
                 'id',
                 'created_at',
                 'updated_at',
@@ -778,8 +795,16 @@ const SourcePropertyField = ({
                 'api_key',
                 'password',
                 'secret',
-              ].includes(k.toLowerCase()),
-          )
+              ].includes(lower)
+            ) {
+              return false;
+            }
+            // Rendered inline alongside `bound_profile_id` and `attached_tools_detail`
+            if (lower === 'bound_profile_name' && rawSelectedObj.bound_profile_id) return false;
+            if (lower === 'attached_tools' && hasToolDetails) return false;
+            if (lower === 'attached_tools_detail' && !hasToolDetails) return false;
+            return true;
+          })
         : [];
 
   return (
@@ -869,22 +894,147 @@ const SourcePropertyField = ({
           <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
             Details (Read-Only)
           </div>
-          {displayKeyValuePairs.map(([k, v]) => (
-            <div
-              key={k}
-              className="flex justify-between items-center text-xs border-b border-slate-200/50 pb-1 last:border-0 last:pb-0"
-            >
-              <span className="font-semibold text-slate-600 capitalize text-[11px]">
-                {k.replace(/_/g, ' ')}
-              </span>
-              <span
-                className="font-mono text-[11px] text-slate-800 bg-white px-2 py-0.5 rounded border border-slate-200 truncate max-w-[65%]"
-                title={typeof v === 'object' ? JSON.stringify(v) : String(v ?? '')}
+          {displayKeyValuePairs.map(([k, v]) => {
+            const lower = k.toLowerCase();
+            const isBoundProfile = lower === 'bound_profile_id' && v !== null && v !== undefined && String(v).trim() !== '';
+            const isToolDetailsRow = lower === 'attached_tools_detail' && Array.isArray(v);
+            const isIdField =
+              (lower === 'id' || lower.endsWith('_id')) &&
+              v !== null &&
+              v !== undefined &&
+              String(v).trim() !== '';
+            const profileName =
+              rawSelectedObj?.bound_profile_name || rawSelectedObj?.bound_model || null;
+
+            if (isToolDetailsRow) {
+              return (
+                <div
+                  key={k}
+                  className="space-y-1 border-b border-slate-200/50 pb-1.5 last:border-0 last:pb-0"
+                >
+                  <span className="font-semibold text-slate-600 capitalize text-[11px] block">
+                    Attached Tools
+                  </span>
+                  <div className="space-y-1">
+                    {v.map((tool: any, idx: number) => {
+                      const tid = String(tool?.id ?? '');
+                      const tname = String(tool?.name ?? tid);
+                      const ckey = `tool-${tid}-${idx}`;
+                      return (
+                        <div
+                          key={ckey}
+                          className="flex items-center justify-between gap-2 bg-white px-2 py-1 rounded border border-slate-200 text-[11px]"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="font-medium text-slate-800 truncate" title={tname}>
+                              {tname}
+                            </div>
+                            {tid && (
+                              <div className="font-mono text-[10px] text-slate-500 truncate" title={tid}>
+                                {tid}
+                              </div>
+                            )}
+                          </div>
+                          {tid && (
+                            <button
+                              type="button"
+                              onClick={() => handleCopyText(ckey, tid)}
+                              className="shrink-0 p-1 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+                              title={`Copy tool ID: ${tid}`}
+                              aria-label={`Copy ID for ${tname}`}
+                            >
+                              {copiedKey === ckey ? (
+                                <Check className="w-3 h-3 text-emerald-600" />
+                              ) : (
+                                <Copy className="w-3 h-3" />
+                              )}
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            }
+
+            if (isBoundProfile) {
+              const pid = String(v);
+              const ckey = `prop-${k}`;
+              return (
+                <div
+                  key={k}
+                  className="flex justify-between items-center gap-2 text-xs border-b border-slate-200/50 pb-1 last:border-0 last:pb-0"
+                >
+                  <span className="font-semibold text-slate-600 capitalize text-[11px] shrink-0">
+                    Bound Profile
+                  </span>
+                  <div className="flex items-center gap-1.5 min-w-0 max-w-[65%]">
+                    <div
+                      className="text-right min-w-0 bg-white px-2 py-0.5 rounded border border-slate-200"
+                      title={profileName ? `${profileName} (${pid})` : pid}
+                    >
+                      {profileName && (
+                        <div className="text-[11px] font-medium text-slate-800 truncate">
+                          {profileName}
+                        </div>
+                      )}
+                      <div className="font-mono text-[10px] text-slate-500 truncate">{pid}</div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyText(ckey, pid)}
+                      className="shrink-0 p-1 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+                      title={`Copy ID: ${pid}`}
+                      aria-label="Copy bound profile ID"
+                    >
+                      {copiedKey === ckey ? (
+                        <Check className="w-3 h-3 text-emerald-600" />
+                      ) : (
+                        <Copy className="w-3 h-3" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+              );
+            }
+
+            const strVal = typeof v === 'object' ? JSON.stringify(v) : String(v ?? '');
+            const ckey = `prop-${k}`;
+            return (
+              <div
+                key={k}
+                className="flex justify-between items-center gap-2 text-xs border-b border-slate-200/50 pb-1 last:border-0 last:pb-0"
               >
-                {typeof v === 'object' ? JSON.stringify(v) : String(v ?? '')}
-              </span>
-            </div>
-          ))}
+                <span className="font-semibold text-slate-600 capitalize text-[11px] shrink-0">
+                  {k.replace(/_/g, ' ')}
+                </span>
+                <div className="flex items-center gap-1 min-w-0 max-w-[65%]">
+                  <span
+                    className="font-mono text-[11px] text-slate-800 bg-white px-2 py-0.5 rounded border border-slate-200 truncate"
+                    title={strVal}
+                  >
+                    {strVal}
+                  </span>
+                  {isIdField && (
+                    <button
+                      type="button"
+                      onClick={() => handleCopyText(ckey, strVal)}
+                      className="shrink-0 p-1 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+                      title={`Copy ID: ${strVal}`}
+                      aria-label={`Copy ${k.replace(/_/g, ' ')}`}
+                    >
+                      {copiedKey === ckey ? (
+                        <Check className="w-3 h-3 text-emerald-600" />
+                      ) : (
+                        <Copy className="w-3 h-3" />
+                      )}
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>
