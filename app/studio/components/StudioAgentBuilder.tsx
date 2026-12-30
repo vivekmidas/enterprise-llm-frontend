@@ -846,6 +846,11 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                               MCP
                             </span>
                           )}
+                          {b.target_type === 'WORKFLOW_AS_TOOL' && (
+                            <span className="rounded bg-primary/10 px-1.5 py-0.5 font-mono text-xs font-medium text-primary">
+                              Workflow
+                            </span>
+                          )}
                           {b.pinned_version_number && (
                             <span className="rounded bg-secondary px-1.5 py-0.5 font-mono text-xs">
                               v{b.pinned_version_number}
@@ -902,6 +907,13 @@ export default function StudioAgentBuilder({ agentId }: { agentId?: string | nul
                       </div>
 
                       {b.description && <p className="text-muted-foreground">{b.description}</p>}
+
+                      {/* Warn when a bound workflow trigger has no input_contract fields */}
+                      {b.target_type === 'WORKFLOW_AS_TOOL' && b.exposed_param_names.length === 0 && (
+                        <p className="rounded border border-warning/40 bg-warning/10 px-2 py-1 text-xs text-on-warning-container">
+                          Trigger defines no input schema — add trigger fields in Workflow Builder for reliable LLM calls.
+                        </p>
+                      )}
 
                       {/* LLM-filled vs Pinned Params */}
                       {b.exposed_param_names.length > 0 && (
