@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { api, BACKEND_URL, getHeaders } from '@/lib/api';
 import { IconMap } from '@/lib/icons';
 import {
+  Brain,
   Workflow,
   List,
   LayoutGrid,
@@ -33,6 +34,32 @@ function downloadJsonFile(data: any, defaultFilename: string) {
   link.click();
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
+}
+
+function renderAssetIcon(assetType: string | undefined, size: 'sm' | 'md') {
+  const isAgent = assetType === 'agent';
+  const boxClass = size === 'sm' ? 'h-8 w-8 rounded-md' : 'h-10 w-10 rounded-lg';
+  const iconClass = size === 'sm' ? 'h-4 w-4' : 'h-6 w-6';
+  // Match /admin/nodes icon box styling (${color}40 border, ${color}10 fill, solid glyph)
+  const color = isAgent ? '#5E0CEC' : '#2563EB';
+  return (
+    <div
+      title={isAgent ? 'Agent' : 'Workflow'}
+      data-testid={isAgent ? 'asset-icon-agent' : 'asset-icon-workflow'}
+      className={`${boxClass} flex shrink-0 items-center justify-center border shadow-sm`}
+      style={{
+        borderColor: `${color}40`,
+        backgroundColor: `${color}10`,
+        color,
+      }}
+    >
+      {isAgent ? (
+        <Brain className={iconClass} aria-hidden="true" />
+      ) : (
+        <Workflow className={iconClass} aria-hidden="true" />
+      )}
+    </div>
+  );
 }
 
 export default function WorkflowsTab({ userRole, customerId }: WorkflowsTabProps) {
@@ -366,9 +393,7 @@ export default function WorkflowsTab({ userRole, customerId }: WorkflowsTabProps
                 <tr key={wf.id} className="hover:bg-gray-50 transition-colors">
                   <td className="px-4 py-3 text-sm font-medium text-black">
                     <div className="flex items-center gap-3">
-                      <div className="h-8 w-8 rounded bg-primary/5 flex items-center justify-center text-primary border border-primary/20 flex-shrink-0">
-                        <Workflow className="h-4 w-4" />
-                      </div>
+                      {renderAssetIcon(wf.asset_type, 'sm')}
                       <div className="flex flex-col">
                         <span className="font-bold text-black">{wf.name}</span>
                         <span className="text-[10px] text-gray-400 font-mono">{wf.id}</span>
@@ -474,9 +499,7 @@ export default function WorkflowsTab({ userRole, customerId }: WorkflowsTabProps
             >
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-lg bg-primary/5 flex items-center justify-center text-primary border border-primary/20">
-                    <Workflow className="h-6 w-6" />
-                  </div>
+                  {renderAssetIcon(wf.asset_type, 'md')}
                   <div>
                     <h3 className="font-bold text-black">{wf.name}</h3>
                     <p className="text-[10px] text-gray-400 font-mono">{wf.id}</p>
