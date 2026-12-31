@@ -931,6 +931,8 @@ export interface DraftToolDescriptionResponse {
 
 /* EPIC-MCP-001 / STORY-MCP-002 (Issue #11): External MCP Server Registry */
 export type McpServerScope = 'generic' | 'tenant';
+export type McpServerKind = 'external' | 'hosted';
+export type McpBindingTargetType = 'TIER2_TOOL' | 'WORKFLOW' | 'RESOURCE';
 export type McpAuthType = 'none' | 'bearer' | 'api_key_header' | 'oauth2';
 export type McpAuthMode = 'inherit' | 'override';
 export type McpOAuthPreset = 'google' | 'microsoft' | 'github' | 'custom';
@@ -995,6 +997,8 @@ export interface UpdateMcpOAuthAppPayload {
 export interface McpServerSummary {
   id: string;
   scope: McpServerScope;
+  server_kind?: McpServerKind;
+  require_auth_for_list?: boolean;
   customer_id?: string | null;
   customer_name?: string | null;
   slug: string;
@@ -1045,8 +1049,10 @@ export interface CreateMcpServerPayload {
   slug: string;
   description?: string | null;
   scope: McpServerScope;
+  server_kind?: McpServerKind;
+  require_auth_for_list?: boolean;
   customer_id?: string | null;
-  endpoint_url: string;
+  endpoint_url?: string | null;
   allowed_hosts?: string[];
   auth_type: McpAuthType;
   auth_header_name?: string | null;
@@ -1059,6 +1065,7 @@ export interface UpdateMcpServerPayload {
   name?: string;
   description?: string | null;
   endpoint_url?: string;
+  require_auth_for_list?: boolean;
   allowed_hosts?: string[];
   auth_type?: McpAuthType;
   auth_header_name?: string | null;
@@ -1161,6 +1168,40 @@ export interface ToggleMcpToolPayload {
   customer_id?: string | null;
   enabled_for_agent?: boolean;
   exposed_via_gateway?: boolean;
+}
+
+/* EPIC-MCP-HOSTED-001: Hosted MCP Server Tool Bindings */
+export interface McpServerToolBindingSummary {
+  id: string;
+  server_id: string;
+  target_type: McpBindingTargetType;
+  target_id: string;
+  tool_name?: string | null;
+  tool_name_override?: string | null;
+  description?: string | null;
+  required_scopes: string[];
+  is_enabled: boolean;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface McpServerToolBindingListResponse {
+  items: McpServerToolBindingSummary[];
+  total: number;
+}
+
+export interface CreateMcpServerToolBindingPayload {
+  target_type?: McpBindingTargetType;
+  target_id: string;
+  tool_name_override?: string | null;
+  required_scopes?: string[];
+  is_enabled?: boolean;
+}
+
+export interface UpdateMcpServerToolBindingPayload {
+  tool_name_override?: string | null;
+  required_scopes?: string[];
+  is_enabled?: boolean;
 }
 
 export interface BulkToggleMcpToolsPayload {

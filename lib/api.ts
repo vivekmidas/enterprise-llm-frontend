@@ -2722,6 +2722,74 @@ export const api = {
     return handleResponse(res, 'Failed to delete MCP server');
   },
 
+  /* EPIC-MCP-HOSTED-001: Hosted MCP Server Tool Bindings */
+  listMcpServerBindings: async (serverId: string, signal?: AbortSignal) => {
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/mcp-servers/${encodeURIComponent(serverId)}/bindings`,
+      {
+        credentials: 'include',
+        headers: getHeaders(),
+        signal,
+      },
+    );
+    return handleResponse(res, 'Failed to load hosted MCP tool bindings');
+  },
+
+  createMcpServerBinding: async (
+    serverId: string,
+    payload: {
+      target_type?: 'TIER2_TOOL' | 'WORKFLOW' | 'RESOURCE';
+      target_id: string;
+      tool_name_override?: string | null;
+      required_scopes?: string[];
+      is_enabled?: boolean;
+    },
+  ) => {
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/mcp-servers/${encodeURIComponent(serverId)}/bindings`,
+      {
+        method: 'POST',
+        credentials: 'include',
+        headers: getHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(payload),
+      },
+    );
+    return handleResponse(res, 'Failed to attach tool to hosted MCP server');
+  },
+
+  updateMcpServerBinding: async (
+    serverId: string,
+    bindingId: string,
+    payload: {
+      tool_name_override?: string | null;
+      required_scopes?: string[];
+      is_enabled?: boolean;
+    },
+  ) => {
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/mcp-servers/${encodeURIComponent(serverId)}/bindings/${encodeURIComponent(bindingId)}`,
+      {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: getHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(payload),
+      },
+    );
+    return handleResponse(res, 'Failed to update tool binding');
+  },
+
+  deleteMcpServerBinding: async (serverId: string, bindingId: string) => {
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/mcp-servers/${encodeURIComponent(serverId)}/bindings/${encodeURIComponent(bindingId)}`,
+      {
+        method: 'DELETE',
+        credentials: 'include',
+        headers: getHeaders(),
+      },
+    );
+    return handleResponse(res, 'Failed to detach tool from hosted MCP server');
+  },
+
   /* STORY-MCP-007 (Issue #16): Tenant-scoped named OAuth 2.0 apps & server connect/disconnect */
   listMcpOAuthPresets: async (signal?: AbortSignal) => {
     const res = await fetch(`${BACKEND_URL}/api/studio/mcp-oauth-apps/presets`, {

@@ -10,6 +10,7 @@ import { studioQueries } from '@/lib/queries';
 import { useStudio } from '../context/StudioContext';
 import StudioToolMcpModal, { type McpModalTool } from '../components/StudioToolMcpModal';
 import StudioMcpServerDrawer from '../components/StudioMcpServerDrawer';
+import StudioHostedMcpDrawer from '../components/StudioHostedMcpDrawer';
 import StudioMcpOverrideDrawer from '../components/StudioMcpOverrideDrawer';
 import StudioMcpTenantsDrawer from '../components/StudioMcpTenantsDrawer';
 import StudioMcpToolsDrawer from '../components/StudioMcpToolsDrawer';
@@ -31,6 +32,8 @@ export default function StudioMcpPage() {
   const [scopeFilter, setScopeFilter] = useState<'all' | McpServerScope>('all');
   const [serverDrawerOpen, setServerDrawerOpen] = useState(false);
   const [editingServer, setEditingServer] = useState<McpServerSummary | null>(null);
+  const [hostedDrawerOpen, setHostedDrawerOpen] = useState(false);
+  const [editingHostedServer, setEditingHostedServer] = useState<McpServerSummary | null>(null);
   const [overrideServer, setOverrideServer] = useState<McpServerSummary | null>(null);
   const [tenantsDrawerServer, setTenantsDrawerServer] = useState<McpServerSummary | null>(null);
   const [toolsDrawerServer, setToolsDrawerServer] = useState<McpServerSummary | null>(null);
@@ -229,7 +232,9 @@ export default function StudioMcpPage() {
 
   const tools = toolsQuery.data?.items ?? [];
   const resources = resourcesQuery.data?.items ?? [];
-  const externalServers = mcpServersQuery.data?.items ?? [];
+  const allServers = mcpServersQuery.data?.items ?? [];
+  const hostedServers = allServers.filter((s) => s.server_kind === 'hosted');
+  const externalServers = allServers.filter((s) => s.server_kind !== 'hosted');
   const exposedToolsCount = tools.filter((t) => t.is_mcp_exposed).length;
   const exposedResourcesCount = resources.filter((r) => r.is_mcp_exposed).length;
 
@@ -258,6 +263,17 @@ export default function StudioMcpPage() {
               <KeyRound className="h-4 w-4 text-primary" />
               OAuth Apps
             </Link>
+            <button
+              type="button"
+              onClick={() => {
+                setEditingHostedServer(null);
+                setHostedDrawerOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-field border border-primary/40 bg-primary/10 text-primary text-xs font-semibold hover:bg-primary/20 cursor-pointer"
+            >
+              <Plus className="h-4 w-4" />
+              Create Hosted MCP Server
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -383,6 +399,80 @@ export default function StudioMcpPage() {
         isSystemAdmin={isSystemAdmin}
         canManage={canManage}
       />
+
+      {/* Gateway-Hosted MCP Servers (EPIC-MCP-HOSTED-001) */}
+      <section className="rounded-card border border-outline-variant/50 bg-surface-container-low p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+              <Plug className="h-4 w-4 text-primary" />
+              Gateway-Hosted MCP Servers
+              <Badge variant="neutral">{hostedServers.length}</Badge>
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Expose multiple MCP endpoints (<span className="font-mono">/api/mcp/&lt;tenant&gt;/&lt;slug&gt;</span>) with per-server auth and per-tool scopes.
+            </p>
+          </div>
+          {canManage && (
+            <button
+              type="button"
+              onClick={() => {
+                setEditingHostedServer(null);
+                setHostedDrawerOpen(true);
+              }}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-field bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Create New MCP Server
+            </button>
+          )}
+        </div>
+
+        {hostedServers.length === 0 ? (
+          <div className="rounded-card border border-dashed border-outline-variant/60 p-5 text-center text-xs text-muted-foreground">
+            No Gateway-hosted MCP servers yet. Create one to expose internal tools with custom auth and scopes.
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {hostedServers.map((srv) => (
+              <div
+                key={srv.id}
+                className="rounded-field border border-outline-variant/50 bg-surface-container p-3 flex flex-wrap items-center justify-between gap-3 text-xs"
+              >
+                <div className="min-w-0 space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-semibold text-foreground">{srv.name}</span>
+                    <Badge variant="neutral">Hosted</Badge>
+                    <Badge variant={srv.is_enabled ? 'success' : 'neutral'}>
+                      {srv.is_enabled ? 'Enabled' : 'Disabled'}
+                    </Badge>
+                    <span className="px-1.5 py-0.5 rounded bg-secondary text-xs font-mono">
+                      auth: {srv.auth_type || 'bearer'}
+                    </span>
+                  </div>
+                  <div className="font-mono text-muted-foreground break-all">
+                    POST {srv.endpoint_url}
+                  </div>
+                </div>
+                {canManage && (
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingHostedServer(srv);
+                        setHostedDrawerOpen(true);
+                      }}
+                      className="px-2.5 py-1 rounded border border-outline-variant/60 hover:bg-surface-container-high font-medium cursor-pointer"
+                    >
+                      Manage &amp; Test
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       {/* External MCP Servers (EPIC-MCP-001 / STORY-MCP-002 / Issue #11) */}
       <section className="rounded-card border border-outline-variant/50 bg-surface-container-low p-4 space-y-3">
@@ -996,6 +1086,14 @@ export default function StudioMcpPage() {
         selectedCustomerId={selectedCustomerId}
         onClose={() => setServerDrawerOpen(false)}
         onSaved={refreshMcpServers}
+      />
+
+      <StudioHostedMcpDrawer
+        open={hostedDrawerOpen}
+        server={editingHostedServer}
+        selectedCustomerId={selectedCustomerId}
+        availableTools={tools}
+        onClose={() => setHostedDrawerOpen(false)}
       />
 
       <StudioMcpOverrideDrawer
