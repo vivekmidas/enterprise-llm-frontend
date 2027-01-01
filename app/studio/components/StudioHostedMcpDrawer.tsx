@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Copy, Play, Plus, Server, Trash2, X } from 'lucide-react';
-import { api } from '@/lib/api';
+import { api, BACKEND_URL } from '@/lib/api';
 import { studioQueries } from '@/lib/queries';
 import { useStudio } from '../context/StudioContext';
 import type {
@@ -41,7 +41,7 @@ export default function StudioHostedMcpDrawer({
   const [customerId, setCustomerId] = useState('');
   const [authType, setAuthType] = useState<McpAuthType>('bearer');
   const [oauthAppId, setOauthAppId] = useState('');
-  const [requireAuthForList, setRequireAuthForList] = useState(true);
+  const [requireAuthForList, setRequireAuthForList] = useState(false);
   const [isEnabled, setIsEnabled] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -78,7 +78,7 @@ export default function StudioHostedMcpDrawer({
       setCustomerId(server.customer_id || '');
       setAuthType((server.auth_type as McpAuthType) || 'bearer');
       setOauthAppId(server.oauth_app_id || '');
-      setRequireAuthForList(server.require_auth_for_list ?? true);
+      setRequireAuthForList(server.require_auth_for_list ?? false);
       setIsEnabled(Boolean(server.is_enabled));
     } else {
       setTab('config');
@@ -92,10 +92,12 @@ export default function StudioHostedMcpDrawer({
       );
       setAuthType('bearer');
       setOauthAppId('');
-      setRequireAuthForList(true);
+      setRequireAuthForList(false);
       setIsEnabled(false);
     }
-  }, [open, server, selectedCustomerId, customers]);
+    // Intentionally exclude `customers` so background fetches never wipe in-progress form typing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, server?.id, selectedCustomerId]);
 
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: [...studioQueries.all(), 'mcp-servers'] });
@@ -194,14 +196,24 @@ export default function StudioHostedMcpDrawer({
               method: 'tools/call',
               params: { name: testToolName.trim(), arguments: JSON.parse(testArgsJson || '{}') },
             };
-      const res = await fetch(server.endpoint_url, {
+      const targetUrl = server.endpoint_url.startsWith('http')
+        ? server.endpoint_url
+        : `${BACKEND_URL}${server.endpoint_url}`;
+      const res = await fetch(targetUrl, {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(rpc),
       });
-      const json = await res.json();
-      setTestOutput(JSON.stringify({ status: res.status, body: json }, null, 2));
+      const rawText = await res.text();
+      let parsed: unknown = rawText;
+      try {
+        parsed = JSON.parse(rawText);
+      } catch {
+        // Non-JSON response (e.g. HTML error page) — display raw snippet safely
+        parsed = rawText.slice(0, 500);
+      }
+      setTestOutput(JSON.stringify({ status: res.status, body: parsed }, null, 2));
     } catch (e: any) {
       setError(e?.message || 'Test request failed.');
     }
@@ -211,6 +223,31 @@ export default function StudioHostedMcpDrawer({
 
   const oauthApps = (oauthAppsQuery.data?.items ?? []) as McpOAuthAppSummary[];
   const bindings = (bindingsQuery.data?.items ?? []) as McpServerToolBindingSummary[];
+  const enabledBindings = bindings.filter((b) => b.is_enabled);
+  const getBindingExposedName = (b: McpServerToolBindingSummary) =>
+    b.tool_name_override || b.tool_name || b.target_id;
+  const selectedTestBinding = enabledBindings.find(
+    (b) => getBindingExposedName(b) === testToolName,
+  );
+  const selectedTestTool = selectedTestBinding
+    ? availableTools.find((t) => t.id === selectedTestBinding.target_id)
+    : undefined;
+  const selectedTestParams = selectedTestTool?.exposed_param_names ?? [];
+
+  const selectTestTool = (nextName: string) => {
+    setTestToolName(nextName);
+    setTestOutput(null);
+    setError(null);
+    const binding = enabledBindings.find((b) => getBindingExposedName(b) === nextName);
+    const tool = binding ? availableTools.find((t) => t.id === binding.target_id) : undefined;
+    const params = tool?.exposed_param_names ?? [];
+    if (params.length > 0) {
+      const template = Object.fromEntries(params.map((p) => [p, '']));
+      setTestArgsJson(JSON.stringify(template, null, 2));
+    } else {
+      setTestArgsJson('{}');
+    }
+  };
 
   return (
     <div
@@ -262,7 +299,7 @@ export default function StudioHostedMcpDrawer({
                 key={t}
                 type="button"
                 onClick={() => setTab(t)}
-                className={`pb-2 border-b-2 font-medium capitalize cursor-pointer ${
+                className={`pb-2 rounded-none border-b-2 font-medium capitalize cursor-pointer ${
                   tab === t ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'
                 }`}
               >
@@ -531,28 +568,83 @@ export default function StudioHostedMcpDrawer({
               <div className="flex items-center gap-2">
                 <select
                   value={testMethod}
-                  onChange={(e) => setTestMethod(e.target.value as 'tools/list' | 'tools/call')}
+                  onChange={(e) => {
+                    const next = e.target.value as 'tools/list' | 'tools/call';
+                    setTestMethod(next);
+                    setTestOutput(null);
+                    setError(null);
+                    if (next === 'tools/call' && !testToolName && enabledBindings.length > 0) {
+                      selectTestTool(getBindingExposedName(enabledBindings[0]));
+                    }
+                  }}
                   className="px-2.5 py-1.5 rounded-field border border-outline-variant/60 bg-surface-container"
                 >
                   <option value="tools/list">tools/list</option>
                   <option value="tools/call">tools/call</option>
                 </select>
                 {testMethod === 'tools/call' && (
-                  <input
+                  <select
                     value={testToolName}
-                    onChange={(e) => setTestToolName(e.target.value)}
-                    placeholder="Tool name"
+                    onChange={(e) => selectTestTool(e.target.value)}
+                    aria-label="Select tool to call"
                     className="flex-1 px-2.5 py-1.5 rounded-field border border-outline-variant/60 bg-surface-container font-mono"
-                  />
+                  >
+                    <option value="">
+                      {enabledBindings.length === 0 ? 'No enabled tools attached' : 'Select a tool...'}
+                    </option>
+                    {enabledBindings.map((b) => {
+                      const exposedName = getBindingExposedName(b);
+                      return (
+                        <option key={b.id} value={exposedName}>
+                          {exposedName}
+                        </option>
+                      );
+                    })}
+                  </select>
                 )}
                 <button
                   type="button"
                   onClick={runTest}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-field bg-primary text-primary-foreground font-semibold cursor-pointer"
+                  disabled={testMethod === 'tools/call' && !testToolName.trim()}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-field bg-primary text-primary-foreground font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Play className="h-3.5 w-3.5" /> Run
                 </button>
               </div>
+              {testMethod === 'tools/call' && selectedTestBinding && (
+                <div className="rounded-field border border-outline-variant/50 bg-surface-container p-2.5 space-y-1.5 text-xs">
+                  {(selectedTestBinding.description || selectedTestTool?.description) && (
+                    <p className="text-muted-foreground">
+                      {selectedTestBinding.description || selectedTestTool?.description}
+                    </p>
+                  )}
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span className="text-muted-foreground font-medium">Params:</span>
+                    {selectedTestParams.length > 0 ? (
+                      <div className="flex flex-wrap gap-1">
+                        {selectedTestParams.map((p) => (
+                          <code
+                            key={p}
+                            className="px-1.5 py-0.5 rounded bg-surface-container-low border border-outline-variant/50 font-mono"
+                          >
+                            {p}
+                          </code>
+                        ))}
+                      </div>
+                    ) : (
+                      <span className="text-muted-foreground">None exposed (defaults to {'{}'})</span>
+                    )}
+                  </div>
+                  {(selectedTestBinding.required_scopes || []).length > 0 && (
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className="text-muted-foreground font-medium">Required scopes:</span>
+                      <code className="font-mono text-primary">
+                        {selectedTestBinding.required_scopes.join(', ')}
+                      </code>
+                    </div>
+                  )}
+                </div>
+              )}
               {testMethod === 'tools/call' && (
                 <textarea
                   rows={5}
