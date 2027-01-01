@@ -3,12 +3,43 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { KeyRound, Pencil, Plus, Trash2 } from 'lucide-react';
+import { KeyRound, Layers, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { authQueries, customerQueries, studioQueries } from '@/lib/queries';
 import { IconMap } from '@/lib/icons';
 import StudioOAuthAppDrawer from '@/app/studio/components/StudioOAuthAppDrawer';
-import type { McpOAuthAppSummary } from '@/lib/types/studio';
+import { buildOAuthPresetOptions, resolveOAuthPreset } from '@/app/studio/components/oauthPresets';
+import type {
+  McpOAuthAppSummary,
+  McpOAuthPreset,
+  McpOAuthPresetSummary,
+} from '@/lib/types/studio';
+
+interface PresetFormState {
+  isNew: boolean;
+  key: string;
+  label: string;
+  auth_url: string;
+  token_url: string;
+  revocation_url: string;
+  default_scopes: string;
+  use_pkce: boolean;
+  hint: string;
+  allowed_hosts_text: string;
+  is_enabled: boolean;
+  sort_order: string;
+}
+
+const isValidHttpUrl = (raw: string): boolean => {
+  const trimmed = raw.trim();
+  if (!trimmed || /<[^>]+>/.test(trimmed)) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+};
 
 export default function OAuthTab() {
   const queryClient = useQueryClient();
@@ -16,9 +47,20 @@ export default function OAuthTab() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [editingProvider, setEditingProvider] = useState<any | null>(null);
+  const [providerPreset, setProviderPreset] = useState<McpOAuthPreset>('custom');
+  const [providerTestResult, setProviderTestResult] = useState<{
+    ok: boolean;
+    message: string;
+    scopes_supported: string[];
+  } | null>(null);
+  const [providerTestError, setProviderTestError] = useState<string | null>(null);
+  const [providerFieldErrors, setProviderFieldErrors] = useState<Record<string, string>>({});
   const [tenantDrawerOpen, setTenantDrawerOpen] = useState(false);
   const [editingTenantApp, setEditingTenantApp] = useState<McpOAuthAppSummary | null>(null);
   const [tenantActionError, setTenantActionError] = useState<string | null>(null);
+  const [presetForm, setPresetForm] = useState<PresetFormState | null>(null);
+  const [presetActionError, setPresetActionError] = useState<string | null>(null);
+  const [presetActionNotice, setPresetActionNotice] = useState<string | null>(null);
 
   const meQuery = useQuery(authQueries.me(true));
   const isSystemAdmin =
@@ -29,6 +71,211 @@ export default function OAuthTab() {
     ...customerQueries.list(),
     enabled: isSystemAdmin,
   });
+
+  // Enabled DB presets for dropdowns (also include disabled for system_admin preset management).
+  const presetsQuery = useQuery({
+    ...studioQueries.mcpOAuthPresets(false),
+    enabled: Boolean(editingProvider),
+  });
+  const presets = (presetsQuery.data ?? []) as McpOAuthPresetSummary[];
+
+  const adminPresetsQuery = useQuery({
+    ...studioQueries.mcpOAuthPresets(true),
+    enabled: isSystemAdmin,
+  });
+  const adminPresets = (adminPresetsQuery.data ?? []) as McpOAuthPresetSummary[];
+
+  const invalidatePresets = () => {
+    queryClient.invalidateQueries({ queryKey: [...studioQueries.all(), 'mcp-oauth-presets'] });
+  };
+
+  const savePresetMut = useMutation({
+    mutationFn: async (form: PresetFormState) => {
+      const allowedHosts = form.allowed_hosts_text
+        .split(',')
+        .map((h) => h.trim().toLowerCase())
+        .filter(Boolean);
+      const parsedOrder = Number.parseInt(form.sort_order, 10);
+      const sortOrder = Number.isFinite(parsedOrder) ? parsedOrder : 100;
+      if (form.isNew) {
+        return api.createMcpOAuthPreset({
+          key: form.key.trim().toLowerCase(),
+          label: form.label.trim(),
+          auth_url: form.auth_url.trim(),
+          token_url: form.token_url.trim(),
+          revocation_url: form.revocation_url.trim(),
+          default_scopes: form.default_scopes.trim(),
+          use_pkce: form.use_pkce,
+          hint: form.hint.trim() || null,
+          allowed_hosts: allowedHosts,
+          is_enabled: form.is_enabled,
+          sort_order: sortOrder,
+        });
+      }
+      return api.updateMcpOAuthPreset(form.key, {
+        label: form.label.trim(),
+        auth_url: form.auth_url.trim(),
+        token_url: form.token_url.trim(),
+        revocation_url: form.revocation_url.trim(),
+        default_scopes: form.default_scopes.trim(),
+        use_pkce: form.use_pkce,
+        hint: form.hint.trim() || null,
+        allowed_hosts: allowedHosts,
+        is_enabled: form.is_enabled,
+        sort_order: sortOrder,
+      });
+    },
+    onSuccess: () => {
+      setPresetActionError(null);
+      setPresetActionNotice('Preset saved. Existing tenant OAuth apps were not modified.');
+      setPresetForm(null);
+      invalidatePresets();
+    },
+    onError: (err: any) => {
+      setPresetActionError(err?.message || 'Failed to save OAuth preset.');
+    },
+  });
+
+  const deletePresetMut = useMutation({
+    mutationFn: (key: string) => api.deleteMcpOAuthPreset(key),
+    onSuccess: () => {
+      setPresetActionError(null);
+      setPresetActionNotice('Preset deleted. Existing tenant OAuth apps retain their saved settings.');
+      invalidatePresets();
+    },
+    onError: (err: any) => {
+      setPresetActionError(err?.message || 'Failed to delete OAuth preset.');
+    },
+  });
+
+  const seedPresetsMut = useMutation({
+    mutationFn: () => api.seedMcpOAuthPresets(),
+    onSuccess: (res: any) => {
+      setPresetActionError(null);
+      setPresetActionNotice(
+        res?.seeded
+          ? `Restored ${res.seeded} missing default preset(s).`
+          : 'All default presets are already present.',
+      );
+      invalidatePresets();
+    },
+    onError: (err: any) => {
+      setPresetActionError(err?.message || 'Failed to restore default presets.');
+    },
+  });
+
+  const testProviderMut = useMutation({
+    mutationFn: () =>
+      api.testMcpOAuthAppConfig({
+        auth_url: String(editingProvider?.auth_url || '').trim(),
+        token_url: String(editingProvider?.token_url || '').trim(),
+        provider_preset: providerPreset,
+      }),
+    onSuccess: (res) => {
+      setProviderTestError(null);
+      setProviderTestResult(res);
+    },
+    onError: (err: any) => {
+      setProviderTestResult(null);
+      setProviderTestError(err?.message || 'OAuth test connection failed.');
+    },
+  });
+
+  const clearProviderFieldError = (key: string) => {
+    setProviderFieldErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
+
+  const computeProviderErrors = (mode: 'test' | 'save'): Record<string, string> => {
+    const errs: Record<string, string> = {};
+    if (!editingProvider) return errs;
+    if (mode === 'save') {
+      if (!String(editingProvider.name || '').trim()) {
+        errs.name = 'Provider name (ID) is required.';
+      }
+      if (!String(editingProvider.label || '').trim()) {
+        errs.label = 'Display label is required.';
+      }
+      if (!String(editingProvider.client_id || '').trim()) {
+        errs.client_id = 'Client ID is required.';
+      }
+      if (!editingProvider.has_client_secret && !String(editingProvider.client_secret || '').trim()) {
+        errs.client_secret = 'Client Secret is required.';
+      }
+      const callbackUrl = String(editingProvider.callback_url || '').trim();
+      if (!callbackUrl) {
+        errs.callback_url = 'Callback URL is required.';
+      } else if (!isValidHttpUrl(callbackUrl)) {
+        errs.callback_url = 'Enter a valid Callback URL (replace any <placeholder>).';
+      }
+    }
+    const authUrl = String(editingProvider.auth_url || '').trim();
+    if (!authUrl) {
+      errs.auth_url = 'Authorization URL is required.';
+    } else if (!isValidHttpUrl(authUrl)) {
+      errs.auth_url = 'Enter a valid Authorization URL (replace any <placeholder>).';
+    }
+    const tokenUrl = String(editingProvider.token_url || '').trim();
+    if (!tokenUrl) {
+      errs.token_url = 'Token URL is required.';
+    } else if (!isValidHttpUrl(tokenUrl)) {
+      errs.token_url = 'Enter a valid Token URL (replace any <placeholder>).';
+    }
+    return errs;
+  };
+
+  const openProviderModal = (provider: any) => {
+    const isNew = !provider?.id;
+    const rawName = String(provider?.name || '').toLowerCase();
+    const availablePresets = presets.length > 0 ? presets : adminPresets;
+    const matchedPreset: McpOAuthPreset = isNew
+      ? availablePresets[0]?.key || 'google'
+      : availablePresets.some((p) => p.key === rawName)
+        ? rawName
+        : 'custom';
+    const presetDefaults = resolveOAuthPreset(matchedPreset, availablePresets);
+    setProviderPreset(matchedPreset);
+    setProviderTestResult(null);
+    setProviderTestError(null);
+    setProviderFieldErrors({});
+    if (isNew && presetDefaults) {
+      setEditingProvider({
+        ...provider,
+        auth_url: provider.auth_url || presetDefaults.auth_url,
+        token_url: provider.token_url || presetDefaults.token_url,
+        default_scopes: provider.default_scopes || presetDefaults.default_scopes,
+      });
+      return;
+    }
+    setEditingProvider(provider);
+  };
+
+  const applyProviderPreset = (key: McpOAuthPreset) => {
+    setProviderPreset(key);
+    setProviderTestResult(null);
+    setProviderTestError(null);
+    setProviderFieldErrors({});
+    const match = resolveOAuthPreset(key, presets);
+    if (!match) return;
+    setEditingProvider((prev: any) => {
+      if (!prev) return prev;
+      const isNew = !prev.id;
+      return {
+        ...prev,
+        ...(isNew && !String(prev.name || '').trim() && key !== 'custom' ? { name: key } : {}),
+        ...(isNew && !String(prev.label || '').trim() && key !== 'custom'
+          ? { label: match.label }
+          : {}),
+        auth_url: match.auth_url,
+        token_url: match.token_url,
+        default_scopes: match.default_scopes || '',
+      };
+    });
+  };
 
   // Fetch all tenant OAuth apps (no customer_id => system_admin gets every tenant).
   // Shares the exact same table & React Query cache key as /studio/oauth.
@@ -104,6 +351,14 @@ export default function OAuthTab() {
 
   const handleSaveProvider = async () => {
     if (!editingProvider) return;
+    const errs = computeProviderErrors('save');
+    setProviderFieldErrors(errs);
+    if (Object.keys(errs).length > 0) {
+      setProviderTestResult(null);
+      setProviderTestError('Please fix the highlighted required fields before saving.');
+      return;
+    }
+    setProviderTestError(null);
     try {
       const payload = {
         ...editingProvider,
@@ -117,9 +372,13 @@ export default function OAuthTab() {
       }
       await fetchProviders();
       setEditingProvider(null);
+      setProviderTestResult(null);
+      setProviderTestError(null);
+      setProviderFieldErrors({});
     } catch (err: any) {
       console.error('Failed to save provider:', err);
-      alert(err?.message || 'Failed to save provider configuration.');
+      setProviderTestResult(null);
+      setProviderTestError(err?.message || 'Failed to save provider configuration.');
     }
   };
 
@@ -136,7 +395,7 @@ export default function OAuthTab() {
         </div>
         <button
           onClick={() =>
-            setEditingProvider({
+            openProviderModal({
               name: '',
               label: '',
               auth_url: '',
@@ -204,7 +463,7 @@ export default function OAuthTab() {
             </div>
             <button
               onClick={() =>
-                setEditingProvider({
+                openProviderModal({
                   ...provider,
                   client_id: provider.client_id || '',
                   client_secret: '',
@@ -234,97 +493,215 @@ export default function OAuthTab() {
                 <IconMap.X className="h-6 w-6" />
               </button>
             </div>
+            {(providerTestError || providerTestResult) && (
+              <div className="px-6 pt-3">
+                {providerTestError && (
+                  <div
+                    role="alert"
+                    className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
+                  >
+                    {providerTestError}
+                  </div>
+                )}
+                {providerTestResult && (
+                  <div
+                    role="status"
+                    className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800 space-y-1"
+                  >
+                    <div>{providerTestResult.message}</div>
+                    {providerTestResult.scopes_supported.length > 0 && (
+                      <div className="font-mono break-all">
+                        Scopes: {providerTestResult.scopes_supported.slice(0, 12).join(', ')}
+                        {providerTestResult.scopes_supported.length > 12
+                          ? ` (+${providerTestResult.scopes_supported.length - 12} more)`
+                          : ''}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
             <div className="p-6 grid grid-cols-2 gap-4 max-h-[70vh] overflow-y-auto">
+              <div className="col-span-2 space-y-1">
+                <label className="text-[10px] font-bold text-gray-500 uppercase">
+                  Provider Preset (all URLs editable)
+                </label>
+                <select
+                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-black bg-white"
+                  value={providerPreset}
+                  onChange={(e) => applyProviderPreset(e.target.value as McpOAuthPreset)}
+                >
+                  {buildOAuthPresetOptions(presets.length > 0 ? presets : adminPresets, providerPreset).map(
+                    (opt) => (
+                      <option key={opt.key} value={opt.key}>
+                        {opt.label}
+                      </option>
+                    ),
+                  )}
+                </select>
+                {(() => {
+                  const activePreset = resolveOAuthPreset(
+                    providerPreset,
+                    presets.length > 0 ? presets : adminPresets,
+                  );
+                  if (activePreset?.hint) {
+                    return <p className="text-xs text-gray-500">{activePreset.hint}</p>;
+                  }
+                  return null;
+                })()}
+              </div>
               <div className="space-y-1">
                 <label className="text-[10px] font-bold text-gray-500 uppercase">
-                  Provider Name (ID)
+                  Provider Name (ID) *
                 </label>
                 <input
+                  required
                   disabled={Boolean(editingProvider.id)}
-                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-black bg-white disabled:bg-gray-50 disabled:text-gray-500"
+                  aria-invalid={Boolean(providerFieldErrors.name)}
+                  className={`w-full rounded-lg border px-3 py-2 text-sm text-black bg-white disabled:bg-gray-50 disabled:text-gray-500 ${
+                    providerFieldErrors.name ? 'border-red-500' : 'border-gray-200'
+                  }`}
                   value={editingProvider.name}
-                  onChange={(e) => setEditingProvider({ ...editingProvider, name: e.target.value })}
+                  onChange={(e) => {
+                    setEditingProvider({ ...editingProvider, name: e.target.value });
+                    clearProviderFieldError('name');
+                  }}
                   placeholder="google"
                 />
+                {providerFieldErrors.name && (
+                  <p className="text-xs text-red-600">{providerFieldErrors.name}</p>
+                )}
               </div>
               <div className="space-y-1">
                 <label className="text-[10px] font-bold text-gray-500 uppercase">
-                  Display Label
+                  Display Label *
                 </label>
                 <input
-                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-black bg-white"
+                  required
+                  aria-invalid={Boolean(providerFieldErrors.label)}
+                  className={`w-full rounded-lg border px-3 py-2 text-sm text-black bg-white ${
+                    providerFieldErrors.label ? 'border-red-500' : 'border-gray-200'
+                  }`}
                   value={editingProvider.label}
-                  onChange={(e) =>
-                    setEditingProvider({ ...editingProvider, label: e.target.value })
-                  }
+                  onChange={(e) => {
+                    setEditingProvider({ ...editingProvider, label: e.target.value });
+                    clearProviderFieldError('label');
+                  }}
                   placeholder="Google / Gmail"
                 />
-              </div>
-              <div className="space-y-1">
-                <label className="text-[10px] font-bold text-gray-500 uppercase">Client ID</label>
-                <input
-                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-black bg-white"
-                  value={editingProvider.client_id || ''}
-                  onChange={(e) =>
-                    setEditingProvider({ ...editingProvider, client_id: e.target.value })
-                  }
-                  placeholder="OAuth app client ID"
-                />
+                {providerFieldErrors.label && (
+                  <p className="text-xs text-red-600">{providerFieldErrors.label}</p>
+                )}
               </div>
               <div className="space-y-1">
                 <label className="text-[10px] font-bold text-gray-500 uppercase">
-                  Client Secret
+                  Client ID *
                 </label>
                 <input
+                  required
+                  aria-invalid={Boolean(providerFieldErrors.client_id)}
+                  className={`w-full rounded-lg border px-3 py-2 text-sm text-black bg-white ${
+                    providerFieldErrors.client_id ? 'border-red-500' : 'border-gray-200'
+                  }`}
+                  value={editingProvider.client_id || ''}
+                  onChange={(e) => {
+                    setEditingProvider({ ...editingProvider, client_id: e.target.value });
+                    clearProviderFieldError('client_id');
+                  }}
+                  placeholder="OAuth app client ID"
+                />
+                {providerFieldErrors.client_id && (
+                  <p className="text-xs text-red-600">{providerFieldErrors.client_id}</p>
+                )}
+              </div>
+              <div className="space-y-1">
+                <label className="text-[10px] font-bold text-gray-500 uppercase">
+                  Client Secret {editingProvider.has_client_secret ? '' : '*'}
+                </label>
+                <input
+                  required={!editingProvider.has_client_secret}
                   type="password"
-                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-black bg-white"
+                  aria-invalid={Boolean(providerFieldErrors.client_secret)}
+                  className={`w-full rounded-lg border px-3 py-2 text-sm text-black bg-white ${
+                    providerFieldErrors.client_secret ? 'border-red-500' : 'border-gray-200'
+                  }`}
                   value={editingProvider.client_secret || ''}
-                  onChange={(e) =>
-                    setEditingProvider({ ...editingProvider, client_secret: e.target.value })
-                  }
+                  onChange={(e) => {
+                    setEditingProvider({ ...editingProvider, client_secret: e.target.value });
+                    clearProviderFieldError('client_secret');
+                  }}
                   placeholder={
                     editingProvider.has_client_secret
                       ? 'Leave blank to keep existing secret'
                       : 'Enter OAuth app client secret'
                   }
                 />
+                {providerFieldErrors.client_secret && (
+                  <p className="text-xs text-red-600">{providerFieldErrors.client_secret}</p>
+                )}
               </div>
               <div className="col-span-2 space-y-1">
                 <label className="text-[10px] font-bold text-gray-500 uppercase">
-                  Authorization URL
+                  Authorization URL *
                 </label>
                 <input
-                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-black bg-white"
+                  required
+                  aria-invalid={Boolean(providerFieldErrors.auth_url)}
+                  className={`w-full rounded-lg border px-3 py-2 text-sm text-black bg-white ${
+                    providerFieldErrors.auth_url ? 'border-red-500' : 'border-gray-200'
+                  }`}
                   value={editingProvider.auth_url || ''}
-                  onChange={(e) =>
-                    setEditingProvider({ ...editingProvider, auth_url: e.target.value })
-                  }
-                  placeholder="https://accounts.google.com/o/oauth2/v2/auth"
+                  onChange={(e) => {
+                    setEditingProvider({ ...editingProvider, auth_url: e.target.value });
+                    clearProviderFieldError('auth_url');
+                  }}
+                  placeholder="https://..."
                 />
-              </div>
-              <div className="col-span-2 space-y-1">
-                <label className="text-[10px] font-bold text-gray-500 uppercase">Token URL</label>
-                <input
-                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-black bg-white"
-                  value={editingProvider.token_url || ''}
-                  onChange={(e) =>
-                    setEditingProvider({ ...editingProvider, token_url: e.target.value })
-                  }
-                  placeholder="https://oauth2.googleapis.com/token"
-                />
+                {providerFieldErrors.auth_url && (
+                  <p className="text-xs text-red-600">{providerFieldErrors.auth_url}</p>
+                )}
               </div>
               <div className="col-span-2 space-y-1">
                 <label className="text-[10px] font-bold text-gray-500 uppercase">
-                  Callback URL
+                  Token URL *
                 </label>
                 <input
-                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-black bg-white"
-                  value={editingProvider.callback_url || ''}
-                  onChange={(e) =>
-                    setEditingProvider({ ...editingProvider, callback_url: e.target.value })
-                  }
-                  placeholder="https://your-gateway.example.com/admin/oauth/callback/google"
+                  required
+                  aria-invalid={Boolean(providerFieldErrors.token_url)}
+                  className={`w-full rounded-lg border px-3 py-2 text-sm text-black bg-white ${
+                    providerFieldErrors.token_url ? 'border-red-500' : 'border-gray-200'
+                  }`}
+                  value={editingProvider.token_url || ''}
+                  onChange={(e) => {
+                    setEditingProvider({ ...editingProvider, token_url: e.target.value });
+                    clearProviderFieldError('token_url');
+                  }}
+                  placeholder="https://..."
                 />
+                {providerFieldErrors.token_url && (
+                  <p className="text-xs text-red-600">{providerFieldErrors.token_url}</p>
+                )}
+              </div>
+              <div className="col-span-2 space-y-1">
+                <label className="text-[10px] font-bold text-gray-500 uppercase">
+                  Callback URL *
+                </label>
+                <input
+                  required
+                  aria-invalid={Boolean(providerFieldErrors.callback_url)}
+                  className={`w-full rounded-lg border px-3 py-2 text-sm text-black bg-white ${
+                    providerFieldErrors.callback_url ? 'border-red-500' : 'border-gray-200'
+                  }`}
+                  value={editingProvider.callback_url || ''}
+                  onChange={(e) => {
+                    setEditingProvider({ ...editingProvider, callback_url: e.target.value });
+                    clearProviderFieldError('callback_url');
+                  }}
+                  placeholder="https://your-gateway.example.com/api/admin/oauth/callback/google"
+                />
+                {providerFieldErrors.callback_url && (
+                  <p className="text-xs text-red-600">{providerFieldErrors.callback_url}</p>
+                )}
               </div>
               <div className="col-span-2 space-y-1">
                 <label className="text-[10px] font-bold text-gray-500 uppercase">
@@ -358,23 +735,384 @@ export default function OAuthTab() {
                 Provider Enabled
               </label>
             </div>
-            <div className="border-t bg-gray-50 px-4 py-3 flex justify-end gap-3">
+            <div className="border-t bg-gray-50 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
               <button
-                onClick={() => setEditingProvider(null)}
+                type="button"
+                disabled={testProviderMut.isPending}
+                onClick={() => {
+                  const errs = computeProviderErrors('test');
+                  setProviderFieldErrors(errs);
+                  if (Object.keys(errs).length > 0) {
+                    setProviderTestResult(null);
+                    setProviderTestError('Enter valid Authorization and Token URLs before testing.');
+                    return;
+                  }
+                  testProviderMut.mutate();
+                }}
+                className="px-4 py-2 text-sm font-semibold text-primary border border-primary/40 bg-primary/10 rounded-lg hover:bg-primary/20 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              >
+                {testProviderMut.isPending ? 'Testing...' : 'Test Connection'}
+              </button>
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={() => {
+                    setEditingProvider(null);
+                    setProviderTestResult(null);
+                    setProviderTestError(null);
+                  }}
+                  className="px-4 py-2 text-sm font-semibold text-gray-600 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleSaveProvider}
+                  className="bg-primary px-6 py-2 text-sm font-bold text-primary-foreground rounded-lg shadow-md hover:bg-primary/90 transition-all cursor-pointer"
+                >
+                  {editingProvider.id ? 'Update Provider' : 'Create Provider'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Central OAuth Provider Presets (DB-backed templates) — system_admin only */}
+      {isSystemAdmin && (
+        <div className="pt-8 border-t border-outline-variant/50 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
+                <Layers className="h-5 w-5 text-primary" />
+                OAuth Provider Presets (Templates)
+              </h2>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Central DB templates copied into new tenant OAuth apps. Editing or deleting a preset
+                does <strong>not</strong> modify existing tenant OAuth apps or connections.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={seedPresetsMut.isPending}
+                onClick={() => {
+                  setPresetActionNotice(null);
+                  setPresetActionError(null);
+                  seedPresetsMut.mutate();
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant/60 bg-surface-container-low px-3 py-2 text-xs font-semibold text-foreground hover:bg-surface-container disabled:opacity-50 cursor-pointer"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Restore Defaults
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPresetActionNotice(null);
+                  setPresetActionError(null);
+                  setPresetForm({
+                    isNew: true,
+                    key: '',
+                    label: '',
+                    auth_url: '',
+                    token_url: '',
+                    revocation_url: '',
+                    default_scopes: '',
+                    use_pkce: true,
+                    hint: '',
+                    allowed_hosts_text: '',
+                    is_enabled: true,
+                    sort_order: '100',
+                  });
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 cursor-pointer"
+              >
+                <Plus className="h-4 w-4" />
+                Add Preset
+              </button>
+            </div>
+          </div>
+
+          {presetActionError && (
+            <div className="rounded-lg border border-error/40 bg-error/10 px-4 py-2.5 text-xs text-error">
+              {presetActionError}
+            </div>
+          )}
+          {presetActionNotice && (
+            <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs text-emerald-800">
+              {presetActionNotice}
+            </div>
+          )}
+
+          {adminPresetsQuery.isLoading ? (
+            <div className="rounded-xl border border-outline-variant/50 bg-surface-container-low p-6 text-xs text-muted-foreground">
+              Loading OAuth provider presets...
+            </div>
+          ) : (
+            <div className="rounded-xl border border-outline-variant/50 bg-surface-container-low overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-outline-variant/40 bg-surface-container text-muted-foreground">
+                    <tr>
+                      <th className="px-4 py-2 font-semibold">Preset</th>
+                      <th className="px-4 py-2 font-semibold">Auth / Token URLs</th>
+                      <th className="px-4 py-2 font-semibold">PKCE</th>
+                      <th className="px-4 py-2 font-semibold">Allowed Hosts</th>
+                      <th className="px-4 py-2 font-semibold">Status</th>
+                      <th className="px-4 py-2 font-semibold text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-outline-variant/40">
+                    {adminPresets.map((p) => (
+                      <tr key={p.key} className="hover:bg-surface-container/60">
+                        <td className="px-4 py-2.5 whitespace-nowrap">
+                          <div className="font-semibold text-foreground">{p.label}</div>
+                          <div className="font-mono text-muted-foreground">{p.key}</div>
+                        </td>
+                        <td className="px-4 py-2.5 max-w-[300px]">
+                          <div className="font-mono text-foreground truncate" title={p.auth_url}>
+                            {p.auth_url || '—'}
+                          </div>
+                          <div className="font-mono text-muted-foreground truncate" title={p.token_url}>
+                            {p.token_url || '—'}
+                          </div>
+                        </td>
+                        <td className="px-4 py-2.5 whitespace-nowrap text-muted-foreground">
+                          {p.use_pkce ? 'S256' : 'Off'}
+                        </td>
+                        <td className="px-4 py-2.5 text-muted-foreground max-w-[200px] truncate">
+                          {p.allowed_hosts && p.allowed_hosts.length > 0
+                            ? p.allowed_hosts.join(', ')
+                            : 'Same domain'}
+                        </td>
+                        <td className="px-4 py-2.5 whitespace-nowrap">
+                          <span
+                            className={`px-2 py-0.5 rounded-chip font-medium ${
+                              p.is_enabled !== false
+                                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                                : 'bg-secondary text-muted-foreground'
+                            }`}
+                          >
+                            {p.is_enabled !== false ? 'Enabled' : 'Disabled'}
+                          </span>
+                        </td>
+                        <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPresetActionNotice(null);
+                                setPresetActionError(null);
+                                setPresetForm({
+                                  isNew: false,
+                                  key: p.key,
+                                  label: p.label,
+                                  auth_url: p.auth_url || '',
+                                  token_url: p.token_url || '',
+                                  revocation_url: p.revocation_url || '',
+                                  default_scopes: p.default_scopes || '',
+                                  use_pkce: Boolean(p.use_pkce),
+                                  hint: p.hint || '',
+                                  allowed_hosts_text: (p.allowed_hosts || []).join(', '),
+                                  is_enabled: p.is_enabled !== false,
+                                  sort_order: String(p.sort_order ?? 100),
+                                });
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-field border border-outline-variant/60 hover:bg-surface-container-high cursor-pointer"
+                            >
+                              <Pencil className="h-3 w-3" />
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (
+                                  confirm(
+                                    `Delete preset "${p.label}" (${p.key})? Existing tenant OAuth apps using it will keep their copied URLs and credentials.`,
+                                  )
+                                ) {
+                                  deletePresetMut.mutate(p.key);
+                                }
+                              }}
+                              className="p-1.5 rounded-field border border-error/40 text-error hover:bg-error/10 cursor-pointer"
+                              aria-label={`Delete preset ${p.key}`}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Preset Create/Edit Modal */}
+      {presetForm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-2xl rounded-2xl bg-white shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between border-b bg-gray-50 px-4 py-3">
+              <h3 className="text-lg font-bold text-black">
+                {presetForm.isNew ? 'Add OAuth Provider Preset' : `Edit Preset: ${presetForm.key}`}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setPresetForm(null)}
+                className="text-gray-400 hover:text-gray-600 cursor-pointer"
+              >
+                <IconMap.X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="p-6 grid grid-cols-2 gap-4 max-h-[70vh] overflow-y-auto text-sm">
+              {presetActionError && (
+                <div className="col-span-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                  {presetActionError}
+                </div>
+              )}
+              <div className="space-y-1">
+                <label className="text-[10px] font-bold text-gray-500 uppercase">Preset Key *</label>
+                <input
+                  required
+                  disabled={!presetForm.isNew}
+                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-black bg-white disabled:bg-gray-50 disabled:text-gray-500 font-mono"
+                  value={presetForm.key}
+                  onChange={(e) => setPresetForm({ ...presetForm, key: e.target.value })}
+                  placeholder="salesforce"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-[10px] font-bold text-gray-500 uppercase">Display Label *</label>
+                <input
+                  required
+                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-black bg-white"
+                  value={presetForm.label}
+                  onChange={(e) => setPresetForm({ ...presetForm, label: e.target.value })}
+                  placeholder="Salesforce"
+                />
+              </div>
+              <div className="col-span-2 space-y-1">
+                <label className="text-[10px] font-bold text-gray-500 uppercase">
+                  Authorization URL Template
+                </label>
+                <input
+                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-black bg-white font-mono"
+                  value={presetForm.auth_url}
+                  onChange={(e) => setPresetForm({ ...presetForm, auth_url: e.target.value })}
+                  placeholder="https://login.salesforce.com/services/oauth2/authorize"
+                />
+              </div>
+              <div className="col-span-2 space-y-1">
+                <label className="text-[10px] font-bold text-gray-500 uppercase">
+                  Token URL Template
+                </label>
+                <input
+                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-black bg-white font-mono"
+                  value={presetForm.token_url}
+                  onChange={(e) => setPresetForm({ ...presetForm, token_url: e.target.value })}
+                  placeholder="https://login.salesforce.com/services/oauth2/token"
+                />
+              </div>
+              <div className="col-span-2 space-y-1">
+                <label className="text-[10px] font-bold text-gray-500 uppercase">
+                  Revocation URL Template (optional)
+                </label>
+                <input
+                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-black bg-white font-mono"
+                  value={presetForm.revocation_url}
+                  onChange={(e) => setPresetForm({ ...presetForm, revocation_url: e.target.value })}
+                  placeholder="https://..."
+                />
+              </div>
+              <div className="col-span-2 space-y-1">
+                <label className="text-[10px] font-bold text-gray-500 uppercase">Default Scopes</label>
+                <input
+                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-black bg-white"
+                  value={presetForm.default_scopes}
+                  onChange={(e) => setPresetForm({ ...presetForm, default_scopes: e.target.value })}
+                  placeholder="openid email"
+                />
+              </div>
+              <div className="col-span-2 space-y-1">
+                <label className="text-[10px] font-bold text-gray-500 uppercase">
+                  Allowed Hosts (comma-separated, optional)
+                </label>
+                <input
+                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-black bg-white font-mono"
+                  value={presetForm.allowed_hosts_text}
+                  onChange={(e) =>
+                    setPresetForm({ ...presetForm, allowed_hosts_text: e.target.value })
+                  }
+                  placeholder="Leave blank to enforce same base domain"
+                />
+              </div>
+              <div className="col-span-2 space-y-1">
+                <label className="text-[10px] font-bold text-gray-500 uppercase">
+                  Helper Hint (shown under dropdown)
+                </label>
+                <input
+                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-black bg-white"
+                  value={presetForm.hint}
+                  onChange={(e) => setPresetForm({ ...presetForm, hint: e.target.value })}
+                  placeholder="Optional guidance for tenant admins"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-[10px] font-bold text-gray-500 uppercase">Sort Order</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={9999}
+                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-black bg-white"
+                  value={presetForm.sort_order}
+                  onChange={(e) => setPresetForm({ ...presetForm, sort_order: e.target.value })}
+                />
+              </div>
+              <div className="flex items-center gap-4 pt-5">
+                <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={presetForm.use_pkce}
+                    onChange={(e) => setPresetForm({ ...presetForm, use_pkce: e.target.checked })}
+                  />
+                  Use PKCE (S256)
+                </label>
+                <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={presetForm.is_enabled}
+                    onChange={(e) => setPresetForm({ ...presetForm, is_enabled: e.target.checked })}
+                  />
+                  Enabled
+                </label>
+              </div>
+            </div>
+            <div className="border-t bg-gray-50 px-4 py-3 flex items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setPresetForm(null)}
                 className="px-4 py-2 text-sm font-semibold text-gray-600 cursor-pointer"
               >
                 Cancel
               </button>
               <button
-                onClick={handleSaveProvider}
-                className="bg-primary px-6 py-2 text-sm font-bold text-primary-foreground rounded-lg shadow-md hover:bg-primary/90 transition-all cursor-pointer"
+                type="button"
+                disabled={savePresetMut.isPending || !presetForm.key.trim() || !presetForm.label.trim()}
+                onClick={() => savePresetMut.mutate(presetForm)}
+                className="bg-primary px-6 py-2 text-sm font-bold text-primary-foreground rounded-lg shadow-md hover:bg-primary/90 disabled:opacity-50 cursor-pointer"
               >
-                {editingProvider.id ? 'Update Provider' : 'Create Provider'}
+                {savePresetMut.isPending
+                  ? 'Saving...'
+                  : presetForm.isNew
+                    ? 'Create Preset'
+                    : 'Update Preset'}
               </button>
             </div>
           </div>
         </div>
       )}
+
       {/* Tenant OAuth Apps (Studio) — live unified view over mcp_oauth_apps */}
       {isSystemAdmin && (
         <div className="pt-8 border-t border-outline-variant/50 space-y-4">

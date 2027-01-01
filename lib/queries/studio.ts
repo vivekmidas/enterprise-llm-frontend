@@ -263,11 +263,11 @@ export const studioQueries = {
       staleTime: 15 * 1000,
     }),
 
-  mcpOAuthPresets: () =>
+  mcpOAuthPresets: (includeDisabled = false) =>
     queryOptions({
-      queryKey: [...studioQueries.all(), 'mcp-oauth-presets'] as const,
-      queryFn: ({ signal }) => api.listMcpOAuthPresets(signal),
-      staleTime: 10 * 60 * 1000,
+      queryKey: [...studioQueries.all(), 'mcp-oauth-presets', { includeDisabled }] as const,
+      queryFn: ({ signal }) => api.listMcpOAuthPresets(includeDisabled, signal),
+      staleTime: includeDisabled ? 30 * 1000 : 10 * 60 * 1000,
     }),
 
   mcpOAuthApps: (customerId?: string | null) =>

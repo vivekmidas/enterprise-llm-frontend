@@ -11,6 +11,7 @@ import type {
   McpOAuthPresetSummary,
 } from '@/lib/types/studio';
 import { useModalFocus } from './useModalFocus';
+import { buildOAuthPresetOptions, resolveOAuthPreset } from './oauthPresets';
 
 export interface OAuthTenantOption {
   id: string;
@@ -49,7 +50,77 @@ export default function StudioOAuthAppDrawer({
   const [usePkce, setUsePkce] = useState(true);
   const [clientId, setClientId] = useState('');
   const [clientSecret, setClientSecret] = useState('');
+  const [issuer, setIssuer] = useState('');
+  const [audience, setAudience] = useState('');
+  const [jwksUrl, setJwksUrl] = useState('');
+  const [introspectionUrl, setIntrospectionUrl] = useState('');
+  const [testResult, setTestResult] = useState<{
+    ok: boolean;
+    message: string;
+    scopes_supported: string[];
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  const isValidUrl = (raw: string): boolean => {
+    const trimmed = raw.trim();
+    if (!trimmed || /<[^>]+>/.test(trimmed)) return false;
+    try {
+      const parsed = new URL(trimmed);
+      return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+    } catch {
+      return false;
+    }
+  };
+
+  const computeErrors = (mode: 'test' | 'save'): Record<string, string> => {
+    const errs: Record<string, string> = {};
+    if (mode === 'save' && !name.trim()) {
+      errs.name = 'App name is required.';
+    }
+    const needsClientId = !editing;
+    if (needsClientId && !clientId.trim()) {
+      errs.clientId = 'Client ID is required.';
+    }
+    const needsClientSecret = !usePkce && !(editing && editing.has_client_secret);
+    if (needsClientSecret && !clientSecret.trim()) {
+      errs.clientSecret = 'Client Secret is required when PKCE is disabled.';
+    }
+    if (!authUrl.trim()) {
+      errs.authUrl = 'Authorization URL is required.';
+    } else if (!isValidUrl(authUrl)) {
+      errs.authUrl = 'Enter a valid Authorization URL (replace any <placeholder>).';
+    }
+    if (!tokenUrl.trim()) {
+      errs.tokenUrl = 'Token URL is required.';
+    } else if (!isValidUrl(tokenUrl)) {
+      errs.tokenUrl = 'Enter a valid Token URL (replace any <placeholder>).';
+    }
+    if (mode === 'save' && revocationUrl.trim() && !isValidUrl(revocationUrl)) {
+      errs.revocationUrl = 'Enter a valid Revocation URL.';
+    }
+    if (issuer.trim() && !isValidUrl(issuer)) {
+      errs.issuer = 'Enter a valid Issuer URL.';
+    }
+    if (jwksUrl.trim() && !isValidUrl(jwksUrl)) {
+      errs.jwksUrl = 'Enter a valid JWKS URL.';
+    }
+    if (introspectionUrl.trim() && !isValidUrl(introspectionUrl)) {
+      errs.introspectionUrl = 'Enter a valid Introspection URL.';
+    }
+    return errs;
+  };
+
+  const clearFieldError = (key: string) => {
+    setFieldErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
+
+  const canRunTest = Object.keys(computeErrors('test')).length === 0;
 
   const presetsQuery = useQuery({
     ...studioQueries.mcpOAuthPresets(),
@@ -60,6 +131,8 @@ export default function StudioOAuthAppDrawer({
   useEffect(() => {
     if (!open) return;
     setError(null);
+    setFieldErrors({});
+    setTestResult(null);
     setClientId('');
     setClientSecret('');
     if (editing) {
@@ -71,6 +144,10 @@ export default function StudioOAuthAppDrawer({
       setRevocationUrl(editing.revocation_url || '');
       setScopes(editing.scopes || '');
       setUsePkce(editing.use_pkce);
+      setIssuer(editing.issuer || '');
+      setAudience(editing.audience || '');
+      setJwksUrl(editing.jwks_url || '');
+      setIntrospectionUrl(editing.introspection_url || '');
     } else {
       const initialCid =
         defaultCustomerId && defaultCustomerId !== 'all'
@@ -78,15 +155,17 @@ export default function StudioOAuthAppDrawer({
           : customers[0]?.id || '';
       setTargetCustomerId(initialCid);
       setName('');
-      const google = presets.find((p) => p.key === 'google');
+      const google = resolveOAuthPreset('google', presets);
       setPreset('google');
-      setAuthUrl(google?.auth_url || 'https://accounts.google.com/o/oauth2/v2/auth');
-      setTokenUrl(google?.token_url || 'https://oauth2.googleapis.com/token');
-      setRevocationUrl(google?.revocation_url || 'https://oauth2.googleapis.com/revoke');
-      setScopes(
-        google?.default_scopes || 'openid email https://www.googleapis.com/auth/gmail.readonly',
-      );
+      setAuthUrl(google?.auth_url || '');
+      setTokenUrl(google?.token_url || '');
+      setRevocationUrl(google?.revocation_url || '');
+      setScopes(google?.default_scopes || '');
       setUsePkce(google?.use_pkce ?? true);
+      setIssuer('');
+      setAudience('');
+      setJwksUrl('');
+      setIntrospectionUrl('');
     }
     // Intentionally exclude `presets` so async preset fetch doesn't wipe in-progress edits.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -94,7 +173,7 @@ export default function StudioOAuthAppDrawer({
 
   const applyPreset = (key: McpOAuthPreset) => {
     setPreset(key);
-    const match = presets.find((p) => p.key === key);
+    const match = resolveOAuthPreset(key, presets);
     if (!match) return;
     setAuthUrl(match.auth_url);
     setTokenUrl(match.token_url);
@@ -114,6 +193,10 @@ export default function StudioOAuthAppDrawer({
           revocation_url: revocationUrl.trim() || null,
           scopes: scopes.trim() || null,
           use_pkce: usePkce,
+          issuer: issuer.trim() || null,
+          audience: audience.trim() || null,
+          jwks_url: jwksUrl.trim() || null,
+          introspection_url: introspectionUrl.trim() || null,
           ...(clientId.trim() ? { client_id: clientId.trim() } : {}),
           ...(clientSecret.trim() ? { client_secret: clientSecret.trim() } : {}),
         });
@@ -129,6 +212,10 @@ export default function StudioOAuthAppDrawer({
         revocation_url: revocationUrl.trim() || null,
         scopes: scopes.trim() || null,
         use_pkce: usePkce,
+        issuer: issuer.trim() || null,
+        audience: audience.trim() || null,
+        jwks_url: jwksUrl.trim() || null,
+        introspection_url: introspectionUrl.trim() || null,
         client_id: clientId.trim(),
         client_secret: clientSecret.trim() || null,
       });
@@ -139,6 +226,28 @@ export default function StudioOAuthAppDrawer({
       onClose();
     },
     onError: (err: any) => setError(err?.message || 'Failed to save OAuth app.'),
+  });
+
+  const testMut = useMutation({
+    mutationFn: () =>
+      api.testMcpOAuthAppConfig({
+        auth_url: authUrl.trim(),
+        token_url: tokenUrl.trim(),
+        issuer: issuer.trim() || null,
+        jwks_url: jwksUrl.trim() || null,
+        introspection_url: introspectionUrl.trim() || null,
+        provider_preset: preset,
+      }),
+    onSuccess: (res) => {
+      setError(null);
+      setTestResult(res);
+      if (res.discovered_issuer && !issuer.trim()) setIssuer(res.discovered_issuer);
+      if (res.discovered_jwks_url && !jwksUrl.trim()) setJwksUrl(res.discovered_jwks_url);
+    },
+    onError: (err: any) => {
+      setTestResult(null);
+      setError(err?.message || 'OAuth test connection failed.');
+    },
   });
 
   if (!open) return null;
@@ -173,21 +282,46 @@ export default function StudioOAuthAppDrawer({
           </button>
         </div>
 
+        {(error || testResult) && (
+          <div className="px-6 pt-3 text-xs space-y-2">
+            {error && (
+              <div
+                role="alert"
+                className="rounded-field border border-error/40 bg-error/10 p-2.5 text-error"
+              >
+                {error}
+              </div>
+            )}
+            {testResult && (
+              <div
+                role="status"
+                className="rounded-field border border-primary/40 bg-primary/10 p-2.5 text-primary space-y-1"
+              >
+                <div>{testResult.message}</div>
+                {testResult.scopes_supported.length > 0 && (
+                  <div className="font-mono text-xs break-all">
+                    Scopes: {testResult.scopes_supported.slice(0, 12).join(', ')}
+                    {testResult.scopes_supported.length > 12
+                      ? ` (+${testResult.scopes_supported.length - 12} more)`
+                      : ''}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
         <form
+          noValidate
           onSubmit={(e) => {
             e.preventDefault();
+            const errs = computeErrors('save');
+            setFieldErrors(errs);
+            if (Object.keys(errs).length > 0) return;
             saveMut.mutate();
           }}
           className="flex-1 overflow-y-auto p-6 space-y-3.5 text-xs"
         >
-          {error && (
-            <div
-              role="alert"
-              className="rounded-field border border-error/40 bg-error/10 p-2.5 text-error"
-            >
-              {error}
-            </div>
-          )}
 
           {!editing && showTenantSelect && (
             <label className="block space-y-1">
@@ -213,24 +347,39 @@ export default function StudioOAuthAppDrawer({
             <input
               required
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                setName(e.target.value);
+                clearFieldError('name');
+              }}
+              aria-invalid={Boolean(fieldErrors.name)}
               placeholder="e.g., Support Gmail App"
-              className="w-full px-3 py-2 rounded-field border border-border bg-background"
+              className={`w-full px-3 py-2 rounded-field border bg-background ${
+                fieldErrors.name ? 'border-error' : 'border-border'
+              }`}
             />
+            {fieldErrors.name && <p className="text-xs text-error">{fieldErrors.name}</p>}
           </label>
 
           <label className="block space-y-1">
-            <span className="font-medium text-foreground">Provider Preset</span>
+            <span className="font-medium text-foreground">Provider Preset (all URLs editable)</span>
             <select
               value={preset}
               onChange={(e) => applyPreset(e.target.value as McpOAuthPreset)}
               className="w-full px-3 py-2 rounded-field border border-border bg-background"
             >
-              <option value="google">Google / Workspace</option>
-              <option value="microsoft">Microsoft / Entra ID</option>
-              <option value="github">GitHub</option>
-              <option value="custom">Custom OAuth 2.0</option>
+              {buildOAuthPresetOptions(presets, preset).map((opt) => (
+                <option key={opt.key} value={opt.key}>
+                  {opt.label}
+                </option>
+              ))}
             </select>
+            {(() => {
+              const activePreset = resolveOAuthPreset(preset, presets);
+              if (activePreset?.hint) {
+                return <p className="text-xs text-muted-foreground">{activePreset.hint}</p>;
+              }
+              return null;
+            })()}
           </label>
 
           <label className="block space-y-1">
@@ -241,12 +390,19 @@ export default function StudioOAuthAppDrawer({
               autoComplete="off"
               data-lpignore="true"
               value={clientId}
-              onChange={(e) => setClientId(e.target.value)}
+              onChange={(e) => {
+                setClientId(e.target.value);
+                clearFieldError('clientId');
+              }}
+              aria-invalid={Boolean(fieldErrors.clientId)}
               placeholder={
                 editing ? `${editing.client_id_hint} — leave blank to keep` : 'Paste client_id'
               }
-              className="w-full px-3 py-2 rounded-field border border-border bg-background font-mono"
+              className={`w-full px-3 py-2 rounded-field border bg-background font-mono ${
+                fieldErrors.clientId ? 'border-error' : 'border-border'
+              }`}
             />
+            {fieldErrors.clientId && <p className="text-xs text-error">{fieldErrors.clientId}</p>}
             {editing && (
               <p className="text-xs text-muted-foreground">
                 Changing client_id invalidates existing tokens (requires re-auth).
@@ -256,7 +412,7 @@ export default function StudioOAuthAppDrawer({
 
           <label className="block space-y-1">
             <span className="font-medium text-foreground">
-              Client Secret (optional for public PKCE)
+              Client Secret {!usePkce && !(editing && editing.has_client_secret) ? '*' : '(optional for public PKCE)'}
             </span>
             <input
               type="password"
@@ -264,14 +420,23 @@ export default function StudioOAuthAppDrawer({
               autoComplete="new-password"
               data-lpignore="true"
               value={clientSecret}
-              onChange={(e) => setClientSecret(e.target.value)}
+              onChange={(e) => {
+                setClientSecret(e.target.value);
+                clearFieldError('clientSecret');
+              }}
+              aria-invalid={Boolean(fieldErrors.clientSecret)}
               placeholder={
                 editing?.has_client_secret
                   ? 'Secret set — leave blank to keep'
                   : 'Paste client_secret'
               }
-              className="w-full px-3 py-2 rounded-field border border-border bg-background font-mono"
+              className={`w-full px-3 py-2 rounded-field border bg-background font-mono ${
+                fieldErrors.clientSecret ? 'border-error' : 'border-border'
+              }`}
             />
+            {fieldErrors.clientSecret && (
+              <p className="text-xs text-error">{fieldErrors.clientSecret}</p>
+            )}
           </label>
 
           <label className="block space-y-1">
@@ -279,9 +444,16 @@ export default function StudioOAuthAppDrawer({
             <input
               required
               value={authUrl}
-              onChange={(e) => setAuthUrl(e.target.value)}
-              className="w-full px-3 py-2 rounded-field border border-border bg-background font-mono"
+              onChange={(e) => {
+                setAuthUrl(e.target.value);
+                clearFieldError('authUrl');
+              }}
+              aria-invalid={Boolean(fieldErrors.authUrl)}
+              className={`w-full px-3 py-2 rounded-field border bg-background font-mono ${
+                fieldErrors.authUrl ? 'border-error' : 'border-border'
+              }`}
             />
+            {fieldErrors.authUrl && <p className="text-xs text-error">{fieldErrors.authUrl}</p>}
           </label>
 
           <label className="block space-y-1">
@@ -289,9 +461,16 @@ export default function StudioOAuthAppDrawer({
             <input
               required
               value={tokenUrl}
-              onChange={(e) => setTokenUrl(e.target.value)}
-              className="w-full px-3 py-2 rounded-field border border-border bg-background font-mono"
+              onChange={(e) => {
+                setTokenUrl(e.target.value);
+                clearFieldError('tokenUrl');
+              }}
+              aria-invalid={Boolean(fieldErrors.tokenUrl)}
+              className={`w-full px-3 py-2 rounded-field border bg-background font-mono ${
+                fieldErrors.tokenUrl ? 'border-error' : 'border-border'
+              }`}
             />
+            {fieldErrors.tokenUrl && <p className="text-xs text-error">{fieldErrors.tokenUrl}</p>}
           </label>
 
           <label className="block space-y-1">
@@ -299,7 +478,7 @@ export default function StudioOAuthAppDrawer({
             <input
               value={revocationUrl}
               onChange={(e) => setRevocationUrl(e.target.value)}
-              placeholder="https://oauth2.googleapis.com/revoke"
+              placeholder="https://idp.example.com/oauth2/revoke"
               className="w-full px-3 py-2 rounded-field border border-border bg-background font-mono"
             />
           </label>
@@ -324,25 +503,92 @@ export default function StudioOAuthAppDrawer({
             <span>Use PKCE (S256) — recommended</span>
           </label>
 
-          <div className="flex justify-end gap-2 pt-4 border-t border-border">
+          <div className="pt-3 border-t border-border space-y-2.5">
+            <div className="font-medium text-foreground">
+              Inbound Validation (optional — for Gateway-hosted MCP servers)
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <label className="block space-y-1">
+                <span className="text-muted-foreground">Issuer</span>
+                <input
+                  value={issuer}
+                  onChange={(e) => {
+                    setIssuer(e.target.value);
+                    clearFieldError('issuer');
+                  }}
+                  aria-invalid={Boolean(fieldErrors.issuer)}
+                  placeholder="https://idp.example.com"
+                  className={`w-full px-2.5 py-1.5 rounded-field border bg-background font-mono ${
+                    fieldErrors.issuer ? 'border-error' : 'border-border'
+                  }`}
+                />
+                {fieldErrors.issuer && <p className="text-xs text-error">{fieldErrors.issuer}</p>}
+              </label>
+              <label className="block space-y-1">
+                <span className="text-muted-foreground">Audience</span>
+                <input
+                  value={audience}
+                  onChange={(e) => setAudience(e.target.value)}
+                  placeholder="api://my-mcp-server"
+                  className="w-full px-2.5 py-1.5 rounded-field border border-border bg-background font-mono"
+                />
+              </label>
+            </div>
+            <label className="block space-y-1">
+              <span className="text-muted-foreground">JWKS URL (JWT validation)</span>
+              <input
+                value={jwksUrl}
+                onChange={(e) => setJwksUrl(e.target.value)}
+                placeholder="Auto-filled on Test Connection if provider supports OIDC"
+                className="w-full px-2.5 py-1.5 rounded-field border border-border bg-background font-mono"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-muted-foreground">Introspection URL (opaque tokens, optional)</span>
+              <input
+                value={introspectionUrl}
+                onChange={(e) => setIntrospectionUrl(e.target.value)}
+                placeholder="https://idp.example.com/oauth2/introspect"
+                className="w-full px-2.5 py-1.5 rounded-field border border-border bg-background font-mono"
+              />
+            </label>
+          </div>
+
+          <div className="flex flex-wrap justify-between items-center gap-2 pt-4 border-t border-border">
             <button
               type="button"
-              onClick={onClose}
-              className="px-3 py-1.5 rounded-field border border-border hover:bg-secondary cursor-pointer"
+              disabled={!canRunTest || testMut.isPending}
+              title={!canRunTest ? 'Fill required Client ID, Client Secret (if PKCE off), and valid URLs first.' : undefined}
+              onClick={() => {
+                const errs = computeErrors('test');
+                setFieldErrors(errs);
+                if (Object.keys(errs).length > 0) return;
+                testMut.mutate();
+              }}
+              className="px-3 py-1.5 rounded-field border border-primary/40 bg-primary/10 text-primary font-semibold hover:bg-primary/20 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
-              Cancel
+              {testMut.isPending ? 'Testing...' : 'Test Connection'}
             </button>
-            <button
-              type="submit"
-              disabled={saveMut.isPending}
-              className="px-4 py-1.5 rounded-field bg-primary text-primary-foreground font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
-            >
-              {saveMut.isPending
-                ? 'Saving...'
-                : editing
-                  ? 'Save Changes'
-                  : 'Create OAuth App'}
-            </button>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-3 py-1.5 rounded-field border border-border hover:bg-secondary cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={saveMut.isPending}
+                className="px-4 py-1.5 rounded-field bg-primary text-primary-foreground font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
+              >
+                {saveMut.isPending
+                  ? 'Saving...'
+                  : editing
+                    ? 'Save Changes'
+                    : 'Create OAuth App'}
+              </button>
+            </div>
           </div>
         </form>
       </div>

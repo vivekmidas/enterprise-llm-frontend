@@ -11,6 +11,7 @@ import type {
   McpOAuthPreset,
   McpOAuthPresetSummary,
 } from '@/lib/types/studio';
+import { buildOAuthPresetOptions, resolveOAuthPreset } from './oauthPresets';
 import { useModalFocus } from './useModalFocus';
 
 interface StudioMcpOAuthAppsDrawerProps {
@@ -40,6 +41,11 @@ export default function StudioMcpOAuthAppsDrawer({
   const [usePkce, setUsePkce] = useState(true);
   const [clientId, setClientId] = useState('');
   const [clientSecret, setClientSecret] = useState('');
+  const [issuer, setIssuer] = useState('');
+  const [audience, setAudience] = useState('');
+  const [jwksUrl, setJwksUrl] = useState('');
+  const [introspectionUrl, setIntrospectionUrl] = useState('');
+  const [testResult, setTestResult] = useState<{ ok: boolean; message: string; scopes_supported: string[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -70,6 +76,7 @@ export default function StudioMcpOAuthAppsDrawer({
 
   const resetForm = (app?: McpOAuthAppSummary) => {
     setError(null);
+    setTestResult(null);
     setClientId('');
     setClientSecret('');
     if (app) {
@@ -81,6 +88,10 @@ export default function StudioMcpOAuthAppsDrawer({
       setRevocationUrl(app.revocation_url || '');
       setScopes(app.scopes || '');
       setUsePkce(app.use_pkce);
+      setIssuer(app.issuer || '');
+      setAudience(app.audience || '');
+      setJwksUrl(app.jwks_url || '');
+      setIntrospectionUrl(app.introspection_url || '');
     } else {
       setEditing(null);
       setName('');
@@ -91,13 +102,17 @@ export default function StudioMcpOAuthAppsDrawer({
       setRevocationUrl(google?.revocation_url || 'https://oauth2.googleapis.com/revoke');
       setScopes(google?.default_scopes || 'openid email https://www.googleapis.com/auth/gmail.readonly');
       setUsePkce(google?.use_pkce ?? true);
+      setIssuer('');
+      setAudience('');
+      setJwksUrl('');
+      setIntrospectionUrl('');
     }
     setShowForm(true);
   };
 
   const applyPreset = (key: McpOAuthPreset) => {
     setPreset(key);
-    const match = presets.find((p) => p.key === key);
+    const match = resolveOAuthPreset(key, presets);
     if (!match) return;
     setAuthUrl(match.auth_url);
     setTokenUrl(match.token_url);
@@ -117,6 +132,10 @@ export default function StudioMcpOAuthAppsDrawer({
           revocation_url: revocationUrl.trim() || null,
           scopes: scopes.trim() || null,
           use_pkce: usePkce,
+          issuer: issuer.trim() || null,
+          audience: audience.trim() || null,
+          jwks_url: jwksUrl.trim() || null,
+          introspection_url: introspectionUrl.trim() || null,
           ...(clientId.trim() ? { client_id: clientId.trim() } : {}),
           ...(clientSecret.trim() ? { client_secret: clientSecret.trim() } : {}),
         });
@@ -132,6 +151,10 @@ export default function StudioMcpOAuthAppsDrawer({
         revocation_url: revocationUrl.trim() || null,
         scopes: scopes.trim() || null,
         use_pkce: usePkce,
+        issuer: issuer.trim() || null,
+        audience: audience.trim() || null,
+        jwks_url: jwksUrl.trim() || null,
+        introspection_url: introspectionUrl.trim() || null,
         client_id: clientId.trim(),
         client_secret: clientSecret.trim() || null,
       });
@@ -143,6 +166,28 @@ export default function StudioMcpOAuthAppsDrawer({
       invalidate();
     },
     onError: (err: any) => setError(err?.message || 'Failed to save OAuth app.'),
+  });
+
+  const testMut = useMutation({
+    mutationFn: () =>
+      api.testMcpOAuthAppConfig({
+        auth_url: authUrl.trim(),
+        token_url: tokenUrl.trim(),
+        issuer: issuer.trim() || null,
+        jwks_url: jwksUrl.trim() || null,
+        introspection_url: introspectionUrl.trim() || null,
+        provider_preset: preset,
+      }),
+    onSuccess: (res) => {
+      setError(null);
+      setTestResult(res);
+      if (res.discovered_issuer && !issuer.trim()) setIssuer(res.discovered_issuer);
+      if (res.discovered_jwks_url && !jwksUrl.trim()) setJwksUrl(res.discovered_jwks_url);
+    },
+    onError: (err: any) => {
+      setTestResult(null);
+      setError(err?.message || 'OAuth test connection failed.');
+    },
   });
 
   const deleteMut = useMutation({
@@ -253,17 +298,25 @@ export default function StudioMcpOAuthAppsDrawer({
               </label>
 
               <label className="block space-y-1">
-                <span className="font-medium">Provider Preset</span>
+                <span className="font-medium">Provider Preset (all URLs editable)</span>
                 <select
                   value={preset}
                   onChange={(e) => applyPreset(e.target.value as McpOAuthPreset)}
                   className="w-full px-3 py-2 rounded-field border border-border bg-card"
                 >
-                  <option value="google">Google / Workspace</option>
-                  <option value="microsoft">Microsoft / Entra ID</option>
-                  <option value="github">GitHub</option>
-                  <option value="custom">Custom OAuth 2.0</option>
+                  {buildOAuthPresetOptions(presets, preset).map((opt) => (
+                    <option key={opt.key} value={opt.key}>
+                      {opt.label}
+                    </option>
+                  ))}
                 </select>
+                {(() => {
+                  const activePreset = resolveOAuthPreset(preset, presets);
+                  if (activePreset?.hint) {
+                    return <p className="text-xs text-muted-foreground">{activePreset.hint}</p>;
+                  }
+                  return null;
+                })()}
               </label>
 
               <label className="block space-y-1">
@@ -349,7 +402,72 @@ export default function StudioMcpOAuthAppsDrawer({
                 <span>Use PKCE (S256) — recommended</span>
               </label>
 
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="pt-2 border-t border-border space-y-2.5">
+                <div className="font-medium text-foreground">
+                  Inbound Validation (optional — for Gateway-hosted MCP servers)
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <label className="block space-y-1">
+                    <span className="text-muted-foreground">Issuer</span>
+                    <input
+                      value={issuer}
+                      onChange={(e) => setIssuer(e.target.value)}
+                      placeholder="https://accounts.google.com"
+                      className="w-full px-2.5 py-1.5 rounded-field border border-border bg-card font-mono"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-muted-foreground">Audience</span>
+                    <input
+                      value={audience}
+                      onChange={(e) => setAudience(e.target.value)}
+                      placeholder="api://my-mcp-server"
+                      className="w-full px-2.5 py-1.5 rounded-field border border-border bg-card font-mono"
+                    />
+                  </label>
+                </div>
+                <label className="block space-y-1">
+                  <span className="text-muted-foreground">JWKS URL (JWT validation)</span>
+                  <input
+                    value={jwksUrl}
+                    onChange={(e) => setJwksUrl(e.target.value)}
+                    placeholder="Auto-filled on Test Connection if provider supports OIDC"
+                    className="w-full px-2.5 py-1.5 rounded-field border border-border bg-card font-mono"
+                  />
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-muted-foreground">Introspection URL (opaque tokens, optional)</span>
+                  <input
+                    value={introspectionUrl}
+                    onChange={(e) => setIntrospectionUrl(e.target.value)}
+                    placeholder="https://idp.example.com/oauth2/introspect"
+                    className="w-full px-2.5 py-1.5 rounded-field border border-border bg-card font-mono"
+                  />
+                </label>
+              </div>
+
+              {testResult && (
+                <div className="rounded-field border border-primary/40 bg-primary/10 p-2.5 text-primary space-y-1">
+                  <div>{testResult.message}</div>
+                  {testResult.scopes_supported.length > 0 && (
+                    <div className="font-mono text-[11px] break-all">
+                      Scopes: {testResult.scopes_supported.slice(0, 12).join(', ')}
+                      {testResult.scopes_supported.length > 12 ? ` (+${testResult.scopes_supported.length - 12} more)` : ''}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="flex flex-wrap justify-between items-center gap-2 pt-2">
+                <button
+                  type="button"
+                  disabled={!authUrl.trim() || !tokenUrl.trim() || testMut.isPending}
+                  onClick={() => testMut.mutate()}
+                  className="px-3 py-1.5 rounded-field border border-primary/40 bg-primary/10 text-primary font-semibold hover:bg-primary/20 disabled:opacity-50 cursor-pointer"
+                >
+                  {testMut.isPending ? 'Testing...' : 'Test Connection'}
+                </button>
+                <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={() => {
@@ -368,6 +486,7 @@ export default function StudioMcpOAuthAppsDrawer({
                 >
                   {saveMut.isPending ? 'Saving...' : editing ? 'Save Changes' : 'Create OAuth App'}
                 </button>
+                </div>
               </div>
             </form>
           ) : appsQuery.isLoading ? (

@@ -2790,14 +2790,88 @@ export const api = {
     return handleResponse(res, 'Failed to detach tool from hosted MCP server');
   },
 
-  /* STORY-MCP-007 (Issue #16): Tenant-scoped named OAuth 2.0 apps & server connect/disconnect */
-  listMcpOAuthPresets: async (signal?: AbortSignal) => {
-    const res = await fetch(`${BACKEND_URL}/api/studio/mcp-oauth-apps/presets`, {
+  /* STORY-MCP-007 (Issue #16) / Issue #84: DB-backed OAuth presets & tenant-scoped named OAuth 2.0 apps */
+  listMcpOAuthPresets: async (includeDisabled = false, signal?: AbortSignal) => {
+    const sp = new URLSearchParams();
+    if (includeDisabled) sp.set('include_disabled', 'true');
+    const qs = sp.toString();
+    const res = await fetch(`${BACKEND_URL}/api/studio/mcp-oauth-apps/presets${qs ? `?${qs}` : ''}`, {
       credentials: 'include',
       headers: getHeaders(),
       signal,
     });
     return handleResponse(res, 'Failed to load OAuth presets');
+  },
+
+  createMcpOAuthPreset: async (payload: import('./types/studio').CreateMcpOAuthPresetPayload) => {
+    const res = await fetch(`${BACKEND_URL}/api/studio/mcp-oauth-apps/presets`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: getHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(payload),
+    });
+    return handleResponse(res, 'Failed to create OAuth preset');
+  },
+
+  updateMcpOAuthPreset: async (
+    key: string,
+    payload: import('./types/studio').UpdateMcpOAuthPresetPayload,
+  ) => {
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/mcp-oauth-apps/presets/${encodeURIComponent(key)}`,
+      {
+        method: 'PUT',
+        credentials: 'include',
+        headers: getHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(payload),
+      },
+    );
+    return handleResponse(res, 'Failed to update OAuth preset');
+  },
+
+  deleteMcpOAuthPreset: async (key: string) => {
+    const res = await fetch(
+      `${BACKEND_URL}/api/studio/mcp-oauth-apps/presets/${encodeURIComponent(key)}`,
+      {
+        method: 'DELETE',
+        credentials: 'include',
+        headers: getHeaders(),
+      },
+    );
+    return handleResponse(res, 'Failed to delete OAuth preset');
+  },
+
+  seedMcpOAuthPresets: async () => {
+    const res = await fetch(`${BACKEND_URL}/api/studio/mcp-oauth-apps/presets/seed`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: getHeaders(),
+    });
+    return handleResponse(res, 'Failed to restore default OAuth presets');
+  },
+
+  testMcpOAuthAppConfig: async (payload: {
+    auth_url: string;
+    token_url: string;
+    issuer?: string | null;
+    jwks_url?: string | null;
+    introspection_url?: string | null;
+    provider_preset?: string;
+  }): Promise<{
+    ok: boolean;
+    message: string;
+    discovery_url?: string | null;
+    discovered_issuer?: string | null;
+    discovered_jwks_url?: string | null;
+    scopes_supported: string[];
+  }> => {
+    const res = await fetch(`${BACKEND_URL}/api/studio/mcp-oauth-apps/test`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: getHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(payload),
+    });
+    return handleResponse(res, 'Failed to test OAuth configuration');
   },
 
   listMcpOAuthApps: async (customerId?: string, signal?: AbortSignal) => {
