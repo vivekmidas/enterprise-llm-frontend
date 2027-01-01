@@ -945,10 +945,12 @@ export type McpServerKind = 'external' | 'hosted';
 export type McpBindingTargetType = 'TIER2_TOOL' | 'WORKFLOW' | 'RESOURCE';
 export type McpAuthType = 'none' | 'bearer' | 'api_key_header' | 'oauth2';
 export type McpAuthMode = 'inherit' | 'override';
-export type McpOAuthPreset = 'google' | 'microsoft' | 'github' | 'custom';
+// Free-form validated preset slug backed by the central oauth_provider_presets DB table.
+export type McpOAuthPreset = string;
 export type McpOAuthConnectionStatus = 'connected' | 'needs_reauth' | 'disconnected' | 'unconfigured';
 
 export interface McpOAuthPresetSummary {
+  id?: string | null;
   key: McpOAuthPreset;
   label: string;
   auth_url: string;
@@ -956,6 +958,39 @@ export interface McpOAuthPresetSummary {
   revocation_url: string;
   default_scopes: string;
   use_pkce: boolean;
+  hint?: string | null;
+  allowed_hosts?: string[];
+  is_enabled?: boolean;
+  sort_order?: number;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface CreateMcpOAuthPresetPayload {
+  key: string;
+  label: string;
+  auth_url?: string;
+  token_url?: string;
+  revocation_url?: string;
+  default_scopes?: string;
+  use_pkce?: boolean;
+  hint?: string | null;
+  allowed_hosts?: string[];
+  is_enabled?: boolean;
+  sort_order?: number;
+}
+
+export interface UpdateMcpOAuthPresetPayload {
+  label?: string;
+  auth_url?: string;
+  token_url?: string;
+  revocation_url?: string;
+  default_scopes?: string;
+  use_pkce?: boolean;
+  hint?: string | null;
+  allowed_hosts?: string[];
+  is_enabled?: boolean;
+  sort_order?: number;
 }
 
 export interface McpOAuthAppSummary {
@@ -970,6 +1005,10 @@ export interface McpOAuthAppSummary {
   use_pkce: boolean;
   client_id_hint: string;
   has_client_secret: boolean;
+  issuer?: string | null;
+  audience?: string | null;
+  jwks_url?: string | null;
+  introspection_url?: string | null;
   created_at?: string | null;
   updated_at?: string | null;
 }
@@ -990,6 +1029,10 @@ export interface CreateMcpOAuthAppPayload {
   use_pkce?: boolean;
   client_id: string;
   client_secret?: string | null;
+  issuer?: string | null;
+  audience?: string | null;
+  jwks_url?: string | null;
+  introspection_url?: string | null;
 }
 
 export interface UpdateMcpOAuthAppPayload {
@@ -1002,6 +1045,10 @@ export interface UpdateMcpOAuthAppPayload {
   use_pkce?: boolean;
   client_id?: string | null;
   client_secret?: string | null;
+  issuer?: string | null;
+  audience?: string | null;
+  jwks_url?: string | null;
+  introspection_url?: string | null;
 }
 
 export interface McpServerSummary {
