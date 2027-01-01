@@ -33,6 +33,7 @@ import type {
 import { useStudio } from '../context/StudioContext';
 import StudioConfigToolsDrawer from '../components/StudioConfigToolsDrawer';
 import StudioToolMcpModal, { type McpModalTool } from '../components/StudioToolMcpModal';
+import StudioAssignToolMcpModal from '../components/StudioAssignToolMcpModal';
 import StudioToolTestDrawer, { type ToolTestTarget } from '../components/StudioToolTestDrawer';
 import StudioResourceDrawer from '../components/StudioResourceDrawer';
 import StudioV2ToolDrawer from '../components/StudioV2ToolDrawer';
@@ -123,6 +124,7 @@ export default function StudioToolsPage() {
   const [selectedContractTool, setSelectedContractTool] = useState<StudioBaseToolSummary | null>(null);
   const [testTarget, setTestTarget] = useState<ToolTestTarget | null>(null);
   const [mcpModalTool, setMcpModalTool] = useState<McpModalTool | null>(null);
+  const [assignMcpTool, setAssignMcpTool] = useState<TenantToolSummary | null>(null);
   const [deleteConfirmTool, setDeleteConfirmTool] = useState<TenantToolSummary | null>(null);
 
   useEffect(() => {
@@ -690,8 +692,22 @@ export default function StudioToolsPage() {
                           v{t.active_version_number}
                         </span>
                         {t.is_mcp_exposed && (
-                          <Badge variant="success">MCP Exposed</Badge>
+                          <Badge variant="success" title="Exposed on default /api/mcp endpoint">
+                            MCP: default (/api/mcp)
+                          </Badge>
                         )}
+                        {(t.hosted_mcp_bindings ?? []).map((b) => (
+                          <Badge
+                            key={`${t.id}-${b.server_id}`}
+                            variant={b.is_enabled ? 'success' : 'neutral'}
+                            title={`${b.endpoint_url} · Auth: ${b.auth_required ? b.auth_type : 'none'}${b.required_scopes.length ? ` · Scopes: ${b.required_scopes.join(', ')}` : ''}`}
+                          >
+                            MCP: {b.server_slug}
+                            {b.auth_required
+                              ? ` · ${b.auth_type}${b.required_scopes.length ? ` (${b.required_scopes.join(', ')})` : ''}`
+                              : ' · no auth'}
+                          </Badge>
+                        ))}
                         {t.category_label && (
                           <Badge variant="neutral">{t.category_label}</Badge>
                         )}
@@ -772,21 +788,19 @@ export default function StudioToolsPage() {
                       {(isSystemAdmin || isTenantAdmin) && (
                         <button
                           type="button"
-                          disabled={toggleMcpMutation.isPending}
-                          onClick={() =>
-                            toggleMcpMutation.mutate({
-                              toolId: t.id,
-                              nextExposed: !t.is_mcp_exposed,
-                            })
-                          }
+                          onClick={() => setAssignMcpTool(t)}
                           className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-field border text-xs font-semibold cursor-pointer ${
-                            t.is_mcp_exposed
+                            t.is_mcp_exposed || (t.hosted_mcp_bindings?.length ?? 0) > 0
                               ? 'border-success/30 bg-success-container text-on-success-container'
                               : 'border-border bg-background text-foreground hover:bg-secondary'
                           }`}
                         >
                           <Plug className="h-3.5 w-3.5" />
-                          <span>{t.is_mcp_exposed ? 'MCP Exposed' : 'Expose to MCP'}</span>
+                          <span>
+                            {t.is_mcp_exposed || (t.hosted_mcp_bindings?.length ?? 0) > 0
+                              ? 'Manage MCP'
+                              : 'Expose to MCP'}
+                          </span>
                         </button>
                       )}
 
@@ -1312,6 +1326,12 @@ export default function StudioToolsPage() {
         customerId={selectedCustomerId}
         zIndexClass={resourceDrawer.zIndexClass}
         backdropClassName={resourceDrawer.backdropClassName}
+      />
+      <StudioAssignToolMcpModal
+        open={Boolean(assignMcpTool)}
+        tool={assignMcpTool}
+        customerId={selectedCustomerId}
+        onClose={() => setAssignMcpTool(null)}
       />
       <StudioV2ToolDrawer
         open={v2ToolDrawer.open}

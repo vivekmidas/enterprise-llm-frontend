@@ -447,6 +447,16 @@ export interface TenantToolSummary {
   is_mcp_exposed: boolean;
   is_enabled: boolean;
   exposed_param_names: string[];
+  hosted_mcp_bindings?: {
+    server_id: string;
+    server_name: string;
+    server_slug: string;
+    endpoint_url: string;
+    auth_type: string;
+    auth_required: boolean;
+    required_scopes: string[];
+    is_enabled: boolean;
+  }[];
   created_at?: string | null;
   updated_at?: string | null;
 }
